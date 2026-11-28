@@ -1178,10 +1178,11 @@ export function TaskCalendarView({
                   ? undefined
                   : formatDay(arg.day),
               );
+              const itemKind = item.data?.kind;
               const kind = localizedEntryKind(
                 calendarEntryKind(
-                  item.data?.kind,
-                  item.data?.details ?? [],
+                  itemKind,
+                  itemKind === "Due" ? (item.data?.details ?? []) : [],
                   true,
                   configuration,
                 ),

@@ -26,13 +26,18 @@ it("keeps whole-board group counts and page snapshots while projecting pages on 
   expect((await iterator.next()).done).toBe(true);
 });
 
-it("keeps projected values private and refreshes them with the task version", async () => {
+it("projects selected columns and keeps their values detached", async () => {
   const repository = new DemoTaskRepository(1);
-  const view = (await repository.listViews())
+  const board = (await repository.listViews())
     .flatMap((doc) => doc.views)
     .find((view) => view.id === "work-board")!;
+  const view = {
+    ...board,
+    properties: [{ key: "note.tags" }],
+  };
   const { rows } = await repository.executeView(view);
   const row = rows[0]!;
+  expect(Object.keys(row.values).sort()).toEqual(["note.tags", "status"]);
   (row.values["note.tags"] as string[]).push("external");
   const next = (await repository.executeView(view)).rows[0]!;
   expect(next.values["note.tags"]).not.toContain("external");

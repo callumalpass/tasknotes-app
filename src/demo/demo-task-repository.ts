@@ -53,6 +53,7 @@ import {
 import { summarizeTask, todayString } from "../domain/task";
 import { readViewDraft, type EditableViewDraft } from "../domain/view-document";
 import { computedViewValues, tasksForViewDraft } from "../domain/view-preview";
+import { resolvedViewProperties } from "../domain/view-values";
 import { DemoFileStore } from "./demo-file-store";
 import { BoundedCache, viewExecutionBytes } from "../storage/bounded-cache";
 import { demoTasks } from "./demo-tasks";
@@ -134,10 +135,6 @@ export class DemoTaskRepository implements TaskRepository {
   private readonly tasks = new Map<string, Task>();
   private ordered?: Task[];
   private readonly metadata = new WeakMap<Task, string>();
-  private readonly projectedValues = new WeakMap<
-    Task,
-    Record<string, unknown>
-  >();
   private readonly viewExecutions = new BoundedCache<TaskViewExecution>(
     16,
     8 * 1024 * 1024,
@@ -675,25 +672,27 @@ export class DemoTaskRepository implements TaskRepository {
   private prepareView(view: TaskView) {
     const draft = this.viewDraft(view);
     const tasks = this.tasksForView(view, draft);
-    const row = (task: Task) => {
-      let base = this.projectedValues.get(task);
-      if (!base) {
-        base = taskViewValues(task);
-        this.projectedValues.set(task, base);
-      }
-      return {
-        task,
-        values: draft?.computedProperties.length
-          ? { ...base, ...computedViewValues(draft, task) }
-          : base,
-      };
-    };
     const groupProperty =
       view.presentation?.type === "tasknotes.kanban"
         ? (view.presentation.mappings.column ?? "status")
         : view.presentation?.type === "tasknotes.projects"
           ? this.model.configuration().fieldMapping.projects
           : null;
+    // Match the authority-backed view contract: rows project the selected
+    // columns and group key. Other record fields remain on task.frontmatter.
+    const columns = new Set(
+      resolvedViewProperties(view.properties).map(({ key }) => key),
+    );
+    if (groupProperty) columns.add(groupProperty);
+    const fields = [...columns].map(
+      (key) => [key, key.replace(/^note\./, "")] as const,
+    );
+    const row = (task: Task) => {
+      const values = taskViewValues(task, fields);
+      if (draft?.computedProperties.length)
+        Object.assign(values, computedViewValues(draft, task));
+      return { task, values };
+    };
     const counts = new Map<string, { value: unknown; count: number }>();
     if (groupProperty) {
       for (const task of tasks) {
@@ -1387,23 +1386,38 @@ function viewIdentifier(value: string): string {
   return /^[a-z]/.test(normalized) ? normalized : `view-${normalized}`;
 }
 
-function taskViewValues(task: Task): Record<string, unknown> {
-  const values: Record<string, unknown> = {
-    ...task.frontmatter,
-    ...task.customProperties,
+function taskViewValues(
+  task: Task,
+  fields: readonly (readonly [key: string, field: string])[],
+): Record<string, unknown> {
+  const canonical: Record<string, unknown> = {
     title: task.title,
     status: task.status,
     priority: task.priority,
     scheduled: task.scheduled ?? null,
     due: task.due ?? null,
-    projects: [...task.projects],
-    contexts: [...task.contexts],
-    tags: [...task.tags],
+    projects: task.projects,
+    contexts: task.contexts,
+    tags: task.tags,
     archived: task.archived,
     completed: task.completed,
     sortOrder: task.sortOrder ?? null,
   };
-  for (const key of Object.keys(values)) values[`note.${key}`] = values[key];
+  const origin = (field: string) => {
+    if (Object.hasOwn(canonical, field)) return canonical;
+    if (Object.hasOwn(task.customProperties, field))
+      return task.customProperties;
+    if (Object.hasOwn(task.frontmatter, field)) return task.frontmatter;
+  };
+  const values: Record<string, unknown> = Object.create(null);
+  for (const [key, field] of fields) {
+    const source = origin(field);
+    if (source) values[key] = source[field];
+    else if (key !== field) {
+      const literal = origin(key);
+      if (literal) values[key] = literal[key];
+    }
+  }
   return values;
 }
 
