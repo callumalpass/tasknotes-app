@@ -127,7 +127,7 @@ import {
   SEARCH_NAVIGATION_KEY,
 } from "./navigation-views";
 import { transitionSidebar } from "./navigation-transition";
-import { TaskScreen, warmTaskNotesEditor } from "./task-screen";
+import { TaskScreen } from "./task-screen";
 import {
   useNavigationViews,
   type ViewDiscoveryFailure,
@@ -171,27 +171,15 @@ export function AppShell() {
   const projectLinks = useProjectShortcuts();
   const [sidebarCollapsed, setSidebarCollapsed] =
     useState(readSidebarCollapsed);
-  // Warm the calendar for workspace navigation. Give the heavier notes
-  // editor a short grace period so it doesn't compete with the first view.
+  // Warm the calendar for workspace navigation while the app is idle.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
-    if (typeof window.requestIdleCallback !== "function") {
-      const timer = window.setTimeout(() => {
-        warmCalendarView();
-        warmTaskNotesEditor();
-      }, 1500);
-      return () => window.clearTimeout(timer);
+    if (typeof window.requestIdleCallback === "function") {
+      const calendar = window.requestIdleCallback(warmCalendarView);
+      return () => window.cancelIdleCallback(calendar);
     }
-    const calendar = window.requestIdleCallback(warmCalendarView);
-    let editor: number | undefined;
-    const timer = window.setTimeout(() => {
-      editor = window.requestIdleCallback(warmTaskNotesEditor);
-    }, 1500);
-    return () => {
-      window.cancelIdleCallback(calendar);
-      window.clearTimeout(timer);
-      if (editor !== undefined) window.cancelIdleCallback(editor);
-    };
+    const timer = window.setTimeout(warmCalendarView, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
   const toggleSidebar = useCallback(
     () =>

@@ -73,10 +73,6 @@ const taskNotesEditor = preloadable(
   async () => (await import("../components/task-notes-editor")).TaskNotesEditor,
 );
 
-export function warmTaskNotesEditor(): void {
-  taskNotesEditor.preload();
-}
-
 type SaveState = "saved" | "saving" | "error";
 type TaskEditorProps = {
   task: Task;
@@ -101,6 +97,10 @@ export function TaskScreen({
   const { task, loading, error } = useTask(id);
   const { repository } = useRepository();
   const openedId = task?.id;
+  // Start loading the editor when opening a task, alongside its details read.
+  useEffect(() => {
+    if (import.meta.env.MODE !== "test") taskNotesEditor.preload();
+  }, []);
   // Search offers recently opened tasks; only tasks that actually loaded count.
   useEffect(() => {
     if (openedId) rememberOpenedTask(repository, openedId);
