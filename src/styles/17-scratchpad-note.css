@@ -232,7 +232,7 @@
 }
 
 .cm-scratch-prompt {
-  color: var(--ink-faint);
+  color: var(--ink-muted);
   pointer-events: none;
   user-select: none;
 }

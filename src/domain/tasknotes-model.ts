@@ -1126,23 +1126,22 @@ export class TaskNotesTaskModel {
    * is still refused.
    */
   private assertValid(task: Partial<TaskInfo>, kept?: Partial<TaskInfo>): void {
+    const { issues } = evaluateCoreValidation(task, this.config.statuses);
+    if (!issues.some((issue) => issue.severity === "error")) return;
+    if (!kept) throw new TaskNotesValidationError(issues);
+
     const key = (issue: TaskValidationIssue) =>
       `${issue.code}\u0000${issue.field ?? ""}\u0000${issue.message}`;
     const existing = new Set(
-      kept
-        ? evaluateCoreValidation(kept, this.config.statuses)
-            .issues.filter((issue) => issue.severity === "error")
-            .map(key)
-        : [],
+      evaluateCoreValidation(kept, this.config.statuses)
+        .issues.filter((issue) => issue.severity === "error")
+        .map(key),
     );
-    const issues = evaluateCoreValidation(
-      task,
-      this.config.statuses,
-    ).issues.filter(
+    const introduced = issues.filter(
       (issue) => issue.severity !== "error" || !existing.has(key(issue)),
     );
-    if (issues.some((issue) => issue.severity === "error"))
-      throw new TaskNotesValidationError(issues);
+    if (introduced.some((issue) => issue.severity === "error"))
+      throw new TaskNotesValidationError(introduced);
   }
 
   private assertCustomFields(

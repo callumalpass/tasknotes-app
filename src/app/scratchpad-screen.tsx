@@ -88,7 +88,7 @@ export function ScratchpadScreen({
   const imageActionRef = useRef<HTMLButtonElement | null>(null);
   const imageCaptureRef = useRef<HTMLElement | null>(null);
   const screenRef = useRef<HTMLElement | null>(null);
-  const historyRef = useRef<HTMLDivElement | null>(null);
+  const historyRef = useRef<HTMLElement | null>(null);
   const currentCardRef = useRef<HTMLElement | null>(null);
   const prependAnchor = useRef<
     { height: number; top: number; wasAtBottom: boolean } | undefined
@@ -1020,7 +1020,7 @@ export function ScratchpadScreen({
                 : t({ message: "Load older" })}
             </button>
           ) : null}
-          <div
+          <section
             aria-busy={loadingHistory}
             aria-label={t({ message: "Scratchpad history" })}
             className={`scratchpad-history${historyLoaded ? " is-loaded" : ""}`}
@@ -1115,7 +1115,7 @@ export function ScratchpadScreen({
                 </article>
               );
             })}
-          </div>
+          </section>
           {currentDocument ? (
             <div aria-hidden="true" className="scratchpad-current-spacer" />
           ) : null}
