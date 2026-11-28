@@ -47,6 +47,26 @@ describe("TaskNotesEditor", () => {
     expect(notesView().state.doc.toString()).toBe(source);
   });
 
+  it("renders Markdown on the first edit of an empty note and can undo it", () => {
+    renderNotes(
+      <TaskNotesEditor
+        source=""
+        onChange={vi.fn()}
+        resolveImage={unavailable}
+      />,
+    );
+    const editor = notesView();
+    changeNotes(editor.contentDOM, "**First**");
+    act(() => {
+      forceParsing(editor, editor.state.doc.length, 5000);
+    });
+    expect(screen.getByText("First")).toHaveClass("cm-lp-strong");
+    act(() => {
+      undo(editor);
+    });
+    expect(editor.state.doc.toString()).toBe("");
+  });
+
   it("updates the same editor without echoing an incoming value, and keeps user undo", () => {
     const onChange = vi.fn();
     const view = renderNotes(

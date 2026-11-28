@@ -277,7 +277,11 @@ describe("TaskScreen across an immediate reload", () => {
         const scope = vi
           .spyOn(page.repository, "collectionInfo")
           .mockReturnValue(pending);
-        const get = vi.spyOn(page.repository, "get").mockResolvedValue(task);
+        let releaseTask: () => void = () => undefined;
+        const read = new Promise<typeof task>((resolve) => {
+          releaseTask = () => resolve(task);
+        });
+        const get = vi.spyOn(page.repository, "get").mockReturnValue(read);
         await act(async () => {
           view.rerender(
             <RepositoryProvider
@@ -298,6 +302,7 @@ describe("TaskScreen across an immediate reload", () => {
           screen.queryByLabelText("Task title", { exact: true }),
         ).not.toBeInTheDocument();
         if (outcome === "unavailable") {
+          await act(async () => releaseTask());
           await act(async () =>
             rejectInfo(new Error("Recovery identity unavailable")),
           );
@@ -318,6 +323,10 @@ describe("TaskScreen across an immediate reload", () => {
           return;
         }
         await act(async () => releaseInfo());
+        expect(
+          screen.queryByLabelText("Task title", { exact: true }),
+        ).toBeNull();
+        await act(async () => releaseTask());
         expect(await titleField()).toHaveValue("[test] original title");
       } finally {
         await act(async () => {

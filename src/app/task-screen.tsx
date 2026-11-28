@@ -105,13 +105,7 @@ export function TaskScreen({
   useEffect(() => {
     if (openedId) rememberOpenedTask(repository, openedId);
   }, [openedId, repository]);
-  if (loading)
-    return (
-      <section className="screen task-screen">
-        <LoadingRows count={5} />
-      </section>
-    );
-  if (error || !task)
+  if (!loading && (error || !task))
     return (
       <section className="screen task-screen">
         <button className="back-action" type="button" onClick={onBack}>
@@ -132,21 +126,27 @@ export function TaskScreen({
     );
   return (
     <TaskEditRecoveryBoundary
-      key={`${task.id}:${occurrenceDate ?? "record"}`}
+      key={`${id}:${occurrenceDate ?? "record"}`}
       onBack={onBack}
     >
-      {(recoveryScope) => (
-        <TaskEditor
-          key={recoveryScope}
-          task={task}
-          occurrenceDate={occurrenceDate}
-          onBack={onBack}
-          onMaterialized={onMaterialized}
-          taskOrder={taskOrder}
-          onNavigate={onNavigate}
-          recoveryScope={recoveryScope}
-        />
-      )}
+      {(recoveryScope) =>
+        loading || !task ? (
+          <section className="screen task-screen">
+            <LoadingRows count={5} />
+          </section>
+        ) : (
+          <TaskEditor
+            key={recoveryScope}
+            task={task}
+            occurrenceDate={occurrenceDate}
+            onBack={onBack}
+            onMaterialized={onMaterialized}
+            taskOrder={taskOrder}
+            onNavigate={onNavigate}
+            recoveryScope={recoveryScope}
+          />
+        )
+      }
     </TaskEditRecoveryBoundary>
   );
 }

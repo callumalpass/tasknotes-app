@@ -82,13 +82,16 @@ export function boundCalendarPreviews(
       const cells = [
         ...row.querySelectorAll<HTMLElement>(".tnc-dh, .tnc-dg-day"),
       ];
+      const bounds = overflow.map((item) => item.getBoundingClientRect());
+      const centers = cells.map((cell) => {
+        const rect = cell.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      });
       cells.forEach((cell, index) => {
-        const bounds = cell.getBoundingClientRect();
-        const center = bounds.left + bounds.width / 2;
-        const hidden = overflow.filter((item) => {
-          const itemBounds = item.getBoundingClientRect();
-          return itemBounds.left < center && itemBounds.right > center;
-        });
+        const center = centers[index]!;
+        const hidden = overflow.filter(
+          (_, i) => bounds[i]!.left < center && bounds[i]!.right > center,
+        );
         if (!hidden.length) return;
         const button = document.createElement("button");
         button.type = "button";

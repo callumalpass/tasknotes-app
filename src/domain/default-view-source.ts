@@ -64,7 +64,7 @@ export function taskNotesDefaultBaseDocument(
 
 function defaultBaseDefinition(configuration: TaskCollectionConfiguration) {
   const fields = configuration.fieldMapping;
-  // Filters are expressions, so they read fields as `note["name"]`. `order`,
+  // Filters are expressions, so they read fields on `note`. `order`,
   // `sort`, `groupBy` and `properties` take property ids instead, which
   // Obsidian shows as an unknown property when written in expression form.
   const scheduled = note(fields.scheduled);
@@ -453,7 +453,11 @@ function archivedTaskFilter(
 }
 
 function note(field: string): string {
-  return `note[${literal(field)}]`;
+  // Bases can read a named member directly. A computed subscript first
+  // materializes the whole note, including unrelated dates and links.
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(field)
+    ? `note.${field}`
+    : `note[${literal(field)}]`;
 }
 
 /**

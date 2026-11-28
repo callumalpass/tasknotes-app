@@ -338,11 +338,9 @@ export class TaskNotesTaskModel {
     this.assertValid(info);
     this.assertCustomFields(info.customProperties);
     const frontmatter = this.writeFrontmatter({}, info, context.id, 1);
-    const withPath = {
-      ...info,
-      path: this.taskPath(frontmatter, title, context.id, new Date(now)),
-    };
-    return this.toTask(withPath, frontmatter, 1);
+    if (this.pathPattern)
+      info.path = this.taskPath(frontmatter, title, context.id, new Date(now));
+    return this.toTask(info, frontmatter, 1);
   }
 
   async createWithTemplate(
