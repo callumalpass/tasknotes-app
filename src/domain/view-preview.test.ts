@@ -29,6 +29,18 @@ describe("previewViewDraft", () => {
     });
   });
 
+  it("resolves the current note by filename while filtering on file and task fields", () => {
+    const model = new TaskNotesTaskModel();
+    const task = model.create({ title: "Planning" }, { id: "planning" });
+    const draft = {
+      ...emptyViewDraft("obsidian-bases"),
+      filter:
+        'link("PLANNING").asFile().path == file.path && note.title == "Planning"',
+    };
+
+    expect(previewViewDraft(draft, [task]).tasks).toEqual([task]);
+  });
+
   it("does not claim a live result for CEL drafts", () => {
     expect(previewViewDraft(emptyViewDraft("mdbase-cel"), [])).toEqual({
       kind: "unavailable",

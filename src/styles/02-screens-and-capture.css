@@ -130,6 +130,11 @@
   scrollbar-color: var(--ink-faint) transparent;
 }
 
+.quick-capture .capture-field textarea:placeholder-shown {
+  field-sizing: content;
+  max-height: clamp(44px, 24dvh, 135px);
+}
+
 .quick-capture .capture-field textarea::selection {
   color: transparent;
   background: color-mix(in srgb, var(--accent) 28%, transparent);

@@ -1,6 +1,7 @@
 import {
   compileFilter,
-  createEvaluationContext,
+  createFileContext,
+  createLinkResolutionMap,
   evaluateToPlain,
 } from "obsidian-bases-expression";
 
@@ -134,15 +135,23 @@ function evaluationContext(
   task: TaskSummary,
   formulas: Record<string, string>,
 ) {
-  return createEvaluationContext({
-    note: taskProperties(task),
-    file: {
-      path: task.path,
-      properties: task.frontmatter,
-      tags: task.tags,
-    },
-    formulas,
+  const file = createFileContext({
+    path: task.path,
+    properties: task.frontmatter,
+    tags: task.tags,
   });
+  const files = file.path ? [file] : [];
+  let resolutions: ReturnType<typeof createLinkResolutionMap> | undefined;
+  return {
+    note: taskProperties(task),
+    file,
+    files,
+    formulas,
+    // A filter on task fields or file tags never resolves a link.
+    get linkResolutions() {
+      return (resolutions ??= createLinkResolutionMap(files));
+    },
+  };
 }
 
 function propertyKey(reference: string): string {

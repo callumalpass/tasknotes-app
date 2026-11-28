@@ -155,3 +155,8 @@
 .scratchpad-note-text .cm-lp-table-controls:not(.cm-lp-table-controls-visible) {
   display: none;
 }
+
+/* Switch table backgrounds with their text when the color scheme changes. */
+.scratchpad-note-text .cm-lp-td {
+  transition: none;
+}

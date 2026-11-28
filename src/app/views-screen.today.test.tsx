@@ -487,6 +487,63 @@ it("loads the full task list only after Today's view has answered", async () => 
   expect(await screen.findByText("No tasks yet")).toBeInTheDocument();
 });
 
+it("reads Today summaries when paging makes completion progress visible", async () => {
+  const day = todayString();
+  const open = task("open", "Work due today", { due: day });
+  const done = task("done", "Finished today", {
+    due: day,
+    completed: true,
+    completedDate: day,
+  });
+  const listSummaries = vi.fn(async () => [open, done]);
+  const repo = repository([open], { listSummaries });
+  repo.iterateView = async function* (view) {
+    const page = {
+      view,
+      rows: [{ task: open, values: {} }],
+      totalCount: 2,
+      groups: [],
+    };
+    yield { ...page, hasMore: true };
+    yield {
+      ...page,
+      rows: [...page.rows, { task: task("later", "Later", {}), values: {} }],
+      hasMore: false,
+    };
+  };
+  renderToday(repo);
+  const more = await screen.findByRole("button", { name: "Load more tasks" });
+  expect(listSummaries).not.toHaveBeenCalled();
+  fireEvent.click(more);
+  expect(await screen.findByText(/1 of 2 done/)).toBeVisible();
+  expect(listSummaries).toHaveBeenCalledTimes(1);
+});
+
+it("reads the next suggestion for a partial page with empty Today and Overdue lanes", async () => {
+  const later = task("later", "Future work", {
+    scheduled: shiftTaskDate(todayString(), 1),
+  });
+  const listSummaries = vi.fn(async () => [later]);
+  const repo = repository([later], { listSummaries });
+  repo.iterateView = async function* (view) {
+    yield {
+      view,
+      rows: [{ task: later, values: {} }],
+      totalCount: 2,
+      groups: [],
+      hasMore: true,
+    };
+  };
+  renderToday(repo);
+  expect(await screen.findByText("Today is clear")).toBeVisible();
+  await waitFor(() =>
+    expect(document.querySelector(".today-clear-next")).toHaveTextContent(
+      "Future work",
+    ),
+  );
+  expect(listSummaries).toHaveBeenCalledTimes(1);
+});
+
 it("keeps missed deadlines when asked to move only the plan", async () => {
   const today = todayString();
   const tasks = [
