@@ -38,11 +38,16 @@ export interface CalendarEntry {
 export function calendarItem(
   entry: ModelCalendarEntry,
   timezone: string,
+  timedDates?: Map<string, string>,
 ): CalendarItem<{ entry: ModelCalendarEntry }> {
-  const date = (value: string) =>
-    entry.allDay
-      ? value
-      : (dateFromStorage(value, timezone)?.toISOString() ?? value);
+  const date = (value: string) => {
+    if (entry.allDay) return value;
+    const cached = timedDates?.get(value);
+    if (cached !== undefined) return cached;
+    const resolved = dateFromStorage(value, timezone)?.toISOString() ?? value;
+    timedDates?.set(value, resolved);
+    return resolved;
+  };
   return {
     id: entry.id,
     title: entry.title,
@@ -177,7 +182,9 @@ export class AppCalendarEntryIndex {
       this.index.upsert(id, info, task.revision);
     }
     if (membershipChanged) {
-      this.index.setTasks(ids.map((id) => this.tasks.get(id)!.info));
+      // On the first population, upserts already installed rows in view order.
+      if (this.order.length)
+        this.index.setTasks(ids.map((id) => this.tasks.get(id)!.info));
       this.order = ids;
     }
     return groupCalendarEntries(
@@ -270,10 +277,11 @@ function groupCalendarEntries(
     today &&
     today >= calendarInstantToDate(rangeStart, timezone, true) &&
     today < calendarInstantToDate(rangeEnd, timezone, true);
-  for (const modelEntry of [
-    ...entries,
-    ...(inRange ? missedRepeats(entries, rows, today) : []),
-  ]) {
+  if (inRange) {
+    for (const repeat of missedRepeats(entries, rows, today))
+      entries.push(repeat);
+  }
+  for (const modelEntry of entries) {
     const row = rows.get(modelEntry.taskId);
     if (!row) continue;
     const entry: CalendarEntry = {
@@ -350,34 +358,35 @@ function missedRepeats(
       .filter((entry) => entry.isOverdueOnToday)
       .map(({ taskId }) => taskId),
   );
-  return [...rows].flatMap(([taskId, { task }]) => {
-    if (!task.recurrence) return [];
+  const missed: ModelCalendarEntry[] = [];
+  for (const [taskId, { task }] of rows) {
+    if (!task.recurrence) continue;
     const instanceDate = taskDatePart(task.scheduled, task.timezone);
-    return instanceDate &&
+    if (
+      instanceDate &&
       !task.completed &&
       !task.archived &&
       !overdue.has(taskId) &&
       taskDayStanding(task, today) === "overdue"
-      ? [
-          {
-            id: `${taskId}-missed-repeat`,
-            taskId,
-            title: task.title,
-            type: "scheduled" as const,
-            start: today,
-            allDay: true,
-            durationMinutes: 1440,
-            isCompleted: false,
-            isSkipped: false,
-            isOverdueOnToday: true,
-            startEditable: false,
-            durationEditable: false,
-            editReason: "next-occurrence" as const,
-            instanceDate,
-          },
-        ]
-      : [];
-  });
+    )
+      missed.push({
+        id: `${taskId}-missed-repeat`,
+        taskId,
+        title: task.title,
+        type: "scheduled" as const,
+        start: today,
+        allDay: true,
+        durationMinutes: 1440,
+        isCompleted: false,
+        isSkipped: false,
+        isOverdueOnToday: true,
+        startEditable: false,
+        durationEditable: false,
+        editReason: "next-occurrence" as const,
+        instanceDate,
+      });
+  }
+  return missed;
 }
 
 function shiftCalendarDay(day: string, days: number): string {

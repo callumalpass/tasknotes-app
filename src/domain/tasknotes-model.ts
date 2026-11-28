@@ -253,9 +253,10 @@ export class TaskNotesTaskModel {
     frontmatter: Record<string, unknown>;
     body?: string;
   }): TaskInfo {
-    const readable = this.canonicalizeAliases(input.frontmatter, false);
+    let readable = this.canonicalizeAliases(input.frontmatter, false);
     const projectsField = this.config.fieldMapping.projects;
-    if (readable[projectsField] === null) readable[projectsField] = [];
+    if (readable[projectsField] === null)
+      readable = { ...readable, [projectsField]: [] };
     const mapped = mapTaskFromFrontmatter(
       this.config.fieldMapping,
       readable,
@@ -1084,13 +1085,16 @@ export class TaskNotesTaskModel {
     source: Record<string, unknown>,
     removeAliases: boolean,
   ): Record<string, unknown> {
-    const result = { ...source };
+    let result = removeAliases ? { ...source } : source;
     for (const { canonical, aliases } of this.fieldAliases) {
       if (!Object.prototype.hasOwnProperty.call(result, canonical)) {
         const alias = aliases.find((candidate) =>
           Object.prototype.hasOwnProperty.call(result, candidate),
         );
-        if (alias) result[canonical] = result[alias];
+        if (alias) {
+          if (result === source) result = { ...source };
+          result[canonical] = result[alias];
+        }
       }
       if (removeAliases) {
         for (const alias of aliases)
@@ -1107,6 +1111,7 @@ export class TaskNotesTaskModel {
         );
         if (!matches.length) continue;
         if (!Object.prototype.hasOwnProperty.call(result, key)) {
+          if (result === source) result = { ...source };
           result[key] = result[matches[0]!];
         }
         if (removeAliases) {

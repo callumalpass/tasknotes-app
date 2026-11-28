@@ -294,10 +294,16 @@ export function TaskCalendarView({
   }, [execution]);
   const built = useMemo(
     () => ({
-      ...calendarItems(entries, execution, titleProperty, configuration),
+      ...calendarItems(
+        entries,
+        execution,
+        titleProperty,
+        configuration,
+        agenda,
+      ),
       locale,
     }),
-    [configuration, entries, execution, titleProperty, locale],
+    [configuration, entries, execution, titleProperty, locale, agenda],
   );
   // Forget moves once view data shows them, so a later Undo is drawn as is.
   const [prunedFor, setPrunedFor] = useState(built);
@@ -307,16 +313,25 @@ export function TaskCalendarView({
     if (kept !== pendingMoves) setPendingMoves(kept);
   }
   const google = useGoogleCalendarOverlay(range);
-  const items = useMemo(
-    () =>
-      [
-        ...withPendingMoves(built.items, pendingMoves, execution).filter(
-          (item) => !repeatsToday(item),
-        ),
-        ...google.items,
-      ].map(withRevision),
-    [built, execution, pendingMoves, google.items],
-  );
+  const items = useMemo(() => {
+    const todayByZone = new Map<string | undefined, string>();
+    const now = new Date();
+    const placed = withPendingMoves(built.items, pendingMoves, execution);
+    return [
+      ...placed.filter(({ data }) => {
+        const entry = data?.metadata?.entry;
+        if (!entry?.modelEntry.isOverdueOnToday) return true;
+        const { scheduled, timezone } = entry.task;
+        let today = todayByZone.get(timezone);
+        if (today === undefined) {
+          today = todayString(now, timezone);
+          todayByZone.set(timezone, today);
+        }
+        return taskDatePart(scheduled, timezone) !== today;
+      }),
+      ...google.items,
+    ].map((item) => withRevision(item, agenda));
+  }, [built, execution, pendingMoves, google.items, agenda]);
   const agendaItems = useMemo(
     () => (agenda ? new Map(items.map((item) => [item.id, item])) : null),
     [agenda, items],
@@ -1088,7 +1103,14 @@ export function TaskCalendarView({
                     : calendarEventContent(arg, configuration, eventLabels)
               }
               itemDidMount={(arg) => {
-                describeEvent(arg, configuration, eventLabels);
+                if (
+                  agenda &&
+                  arg.variant === "list" &&
+                  !arg.isMirror &&
+                  arg.item.data?.metadata
+                )
+                  arg.el.dataset.date = calendarDay(arg.item.start, timezone);
+                else describeEvent(arg, configuration, eventLabels);
                 if (agenda) agendaRows.mount(arg);
               }}
               itemWillUnmount={agendaRows.unmount}
@@ -1150,6 +1172,12 @@ export function TaskCalendarView({
                 );
               const entry = item.data?.metadata?.entry;
               if (!entry) return null;
+              const details = inspectorDetails(
+                entry,
+                entry.modelEntry.isOverdueOnToday
+                  ? undefined
+                  : formatDay(arg.day),
+              );
               const kind = localizedEntryKind(
                 calendarEntryKind(
                   item.data?.kind,
@@ -1173,12 +1201,7 @@ export function TaskCalendarView({
                   }}
                 >
                   <TaskRow
-                    details={inspectorDetails(
-                      entry,
-                      entry.modelEntry.isOverdueOnToday
-                        ? undefined
-                        : formatDay(arg.day),
-                    )}
+                    details={details}
                     occurrence={entry.occurrence}
                     supportingInline
                     supportingText={
@@ -1344,22 +1367,15 @@ function calendarView(mode: CalendarMode): ViewType {
 }
 
 /** Stamps what an item draws as its `rev`, leaving the task records out. */
-/** A task scheduled today already has its row; a missed Due date adds no other. */
-function repeatsToday(item: TaskCalendarItem): boolean {
-  const entry = item.data?.metadata?.entry;
-  return (
-    !!entry?.modelEntry.isOverdueOnToday &&
-    taskDatePart(entry.row.task.scheduled, entry.row.task.timezone) ===
-      todayString(new Date(), entry.row.task.timezone)
-  );
-}
-
-function withRevision(item: TaskCalendarItem): TaskCalendarItem {
+function withRevision(
+  item: TaskCalendarItem,
+  agenda: boolean,
+): TaskCalendarItem {
   const { data, ...placement } = item;
   const rev = JSON.stringify([
     placement,
     data?.marker,
-    data?.details,
+    agenda && data?.metadata ? undefined : data?.details,
     data?.kind,
     data?.recurring,
   ]);

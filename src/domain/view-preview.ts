@@ -62,15 +62,16 @@ export function tasksForViewDraft<Value extends TaskSummary>(
     ]),
   );
   const functions = calendarFunctions(filter.dependencies.functions);
-  const matching =
+  return sortTasks(
+    tasks,
+    draft,
     draft.filter == null
-      ? tasks
-      : tasks.filter((task) =>
-          filter.evaluateToBoolean(
-            evaluationContext(task, formulas, functions),
-          ),
-        );
-  return sortTasks(matching, draft);
+      ? undefined
+      : (task) => {
+          const context = evaluationContext(task, formulas, functions);
+          return filter.evaluateToBoolean(context) ? context : undefined;
+        },
+  );
 }
 
 export function computedViewValues(
@@ -117,22 +118,27 @@ function taskProperties(task: TaskSummary): Record<string, unknown> {
 function sortTasks<Value extends TaskSummary>(
   tasks: readonly Value[],
   draft: PreviewQuery,
+  match?: (task: Value) => ReturnType<typeof evaluationContext> | undefined,
 ): Value[] {
-  if (!draft.sort.length) return [...tasks];
+  if (!draft.sort.length)
+    return match ? tasks.filter((task) => Boolean(match(task))) : [...tasks];
   const rules = draft.sort.map((rule) => ({
     key: propertyKey(rule.property),
-    direction: rule.direction,
+    direction: rule.direction === "desc" ? -1 : 1,
   }));
-  const sorted = tasks.map((task) => {
-    const values = taskProperties(task);
+  const sorted: { task: Value; keys: unknown[] }[] = [];
+  for (const task of tasks) {
+    const context = match?.(task);
+    if (match && !context) continue;
+    const values = context?.note ?? taskProperties(task);
     if (draft.computedProperties.length)
       Object.assign(values, computedViewValues(draft, task));
-    return { task, keys: rules.map(({ key }) => values[key]) };
-  });
+    sorted.push({ task, keys: rules.map(({ key }) => values[key]) });
+  }
   sorted.sort((left, right) => {
-    for (const [index, rule] of rules.entries()) {
+    for (let index = 0; index < rules.length; index++) {
       const compared = compare(left.keys[index], right.keys[index]);
-      if (compared) return rule.direction === "desc" ? -compared : compared;
+      if (compared) return rules[index].direction * compared;
     }
     return 0;
   });
@@ -169,22 +175,27 @@ function evaluationContext(
   formulas: Record<string, string>,
   functions?: EvaluationContext["functions"],
 ) {
-  const file = createFileContext({
+  let note: Record<string, unknown> | undefined;
+  let files: NonNullable<EvaluationContext["files"]> | undefined;
+  const file = {
     path: task.path,
     properties: task.frontmatter,
     tags: task.tags,
-  });
-  const files = file.path ? [file] : [];
+  };
   let resolutions: ReturnType<typeof createLinkResolutionMap> | undefined;
   return {
-    note: taskProperties(task),
+    get note() {
+      return (note ??= taskProperties(task));
+    },
     file,
-    files,
+    get files() {
+      return (files ??= file.path ? [createFileContext(file)] : []);
+    },
     formulas,
     functions,
     // A filter on task fields or file tags never resolves a link.
     get linkResolutions() {
-      return (resolutions ??= createLinkResolutionMap(files));
+      return (resolutions ??= createLinkResolutionMap(this.files));
     },
   };
 }

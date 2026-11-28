@@ -171,20 +171,27 @@ export function AppShell() {
   const projectLinks = useProjectShortcuts();
   const [sidebarCollapsed, setSidebarCollapsed] =
     useState(readSidebarCollapsed);
-  // The note renderer and the calendar load while the app is idle, so the
-  // first task and the first calendar open without a loading state.
+  // Warm the calendar for workspace navigation. Give the heavier notes
+  // editor a short grace period so it doesn't compete with the first view.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
-    const warm = () => {
-      warmTaskNotesEditor();
-      warmCalendarView();
-    };
-    if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(warm);
-      return () => window.cancelIdleCallback(handle);
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = window.setTimeout(() => {
+        warmCalendarView();
+        warmTaskNotesEditor();
+      }, 1500);
+      return () => window.clearTimeout(timer);
     }
-    const timer = window.setTimeout(warm, 1500);
-    return () => window.clearTimeout(timer);
+    const calendar = window.requestIdleCallback(warmCalendarView);
+    let editor: number | undefined;
+    const timer = window.setTimeout(() => {
+      editor = window.requestIdleCallback(warmTaskNotesEditor);
+    }, 1500);
+    return () => {
+      window.cancelIdleCallback(calendar);
+      window.clearTimeout(timer);
+      if (editor !== undefined) window.cancelIdleCallback(editor);
+    };
   }, []);
   const toggleSidebar = useCallback(
     () =>

@@ -134,6 +134,10 @@ export class DemoTaskRepository implements TaskRepository {
   private readonly tasks = new Map<string, Task>();
   private ordered?: Task[];
   private readonly metadata = new WeakMap<Task, string>();
+  private readonly projectedValues = new WeakMap<
+    Task,
+    Record<string, unknown>
+  >();
   private readonly viewExecutions = new BoundedCache<TaskViewExecution>(
     16,
     8 * 1024 * 1024,
@@ -659,25 +663,30 @@ export class DemoTaskRepository implements TaskRepository {
     const { tasks, row, groups } = this.prepareView(view);
     const execution = {
       ...clone({ view, groups }),
-      // Detach the records before projecting their fields. Larger views are
-      // never admitted to the cache and need just this one independent copy.
-      rows: clone(tasks).map(row),
+      rows: tasks.map(row),
       totalCount: tasks.length,
       hasMore: false,
     };
-    return this.viewExecutions.set(view.key, execution)
-      ? clone(execution)
-      : execution;
+    this.viewExecutions.set(view.key, execution);
+    // The repository's immutable task versions and projections stay private.
+    return clone(execution);
   }
 
   private prepareView(view: TaskView) {
     const draft = this.viewDraft(view);
     const tasks = this.tasksForView(view, draft);
     const row = (task: Task) => {
-      const values = taskViewValues(task);
-      if (draft?.computedProperties.length)
-        Object.assign(values, computedViewValues(draft, task));
-      return { task, values };
+      let base = this.projectedValues.get(task);
+      if (!base) {
+        base = taskViewValues(task);
+        this.projectedValues.set(task, base);
+      }
+      return {
+        task,
+        values: draft?.computedProperties.length
+          ? { ...base, ...computedViewValues(draft, task) }
+          : base,
+      };
     };
     const groupProperty =
       view.presentation?.type === "tasknotes.kanban"
@@ -1394,8 +1403,7 @@ function taskViewValues(task: Task): Record<string, unknown> {
     completed: task.completed,
     sortOrder: task.sortOrder ?? null,
   };
-  for (const [key, value] of Object.entries(values))
-    values[`note.${key}`] = value;
+  for (const key of Object.keys(values)) values[`note.${key}`] = values[key];
   return values;
 }
 
