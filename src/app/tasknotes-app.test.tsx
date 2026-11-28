@@ -92,7 +92,7 @@ it("adds starter views to the collection an approval opened, not on opening", as
 
   approveAdded(mdbase, b);
   expect(
-    screen.getByRole("heading", { name: "Continue in the mdbase window" }),
+    screen.getByRole("heading", { name: /^Continue in the mdbase window\b/ }),
   ).toBeVisible();
   await act(() => mdbase.addCollection());
   expect(await screen.findByText(`Workspace ${b}`)).toBeVisible();
