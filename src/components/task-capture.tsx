@@ -355,6 +355,13 @@ export function TaskCapture({
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input) return;
+    if (!text && globalThis.CSS?.supports?.("field-sizing", "content")) {
+      input.style.removeProperty("height");
+      input.style.removeProperty("max-height");
+      input.parentElement?.removeAttribute("data-overflow");
+      input.parentElement?.style.removeProperty("--capture-scrollbar-width");
+      return;
+    }
     const resize = () => {
       const cap = Math.min(
         135,

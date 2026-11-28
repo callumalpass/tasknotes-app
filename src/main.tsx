@@ -118,15 +118,9 @@ function startApp(): void {
                 <SmokeFixture />
               </Suspense>
             ) : DemoFixture ? (
-              <Suspense
-                fallback={
-                  <main className="opening-screen">
-                    Loading demo test fixture…
-                  </main>
-                }
-              >
-                <DemoFixture />
-              </Suspense>
+              // Keep the static opening screen until the local fixture can mount.
+              // A committed Suspense fallback adds a reveal delay to cold samples.
+              <DemoFixture />
             ) : (
               <TaskNotesApp />
             )}
