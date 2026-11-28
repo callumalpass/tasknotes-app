@@ -41,6 +41,20 @@ describe("previewViewDraft", () => {
     expect(previewViewDraft(draft, [task]).tasks).toEqual([task]);
   });
 
+  it("keeps repeated timed values intact when filtering by day and time", () => {
+    const model = new TaskNotesTaskModel();
+    const scheduled = "2026-08-07T14:00";
+    const tasks = [scheduled, "2026-08-07T09:00", scheduled].map((value, i) =>
+      model.create({ title: String(i), scheduled: value }, { id: String(i) }),
+    );
+    const draft = {
+      ...emptyViewDraft("obsidian-bases"),
+      filter:
+        'date(note.scheduled).date() == date("2026-08-07") && date(note.scheduled).time() == "14:00:00"',
+    };
+    expect(previewViewDraft(draft, tasks).tasks).toEqual([tasks[0], tasks[2]]);
+  });
+
   it("does not claim a live result for CEL drafts", () => {
     expect(previewViewDraft(emptyViewDraft("mdbase-cel"), [])).toEqual({
       kind: "unavailable",

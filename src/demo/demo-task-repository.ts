@@ -673,13 +673,12 @@ export class DemoTaskRepository implements TaskRepository {
   private prepareView(view: TaskView) {
     const draft = this.viewDraft(view);
     const tasks = this.tasksForView(view, draft);
-    const row = (task: Task) => ({
-      task,
-      values: {
-        ...taskViewValues(task),
-        ...(draft ? computedViewValues(draft, task) : {}),
-      },
-    });
+    const row = (task: Task) => {
+      const values = taskViewValues(task);
+      if (draft?.computedProperties.length)
+        Object.assign(values, computedViewValues(draft, task));
+      return { task, values };
+    };
     const groupProperty =
       view.presentation?.type === "tasknotes.kanban"
         ? (view.presentation.mappings.column ?? "status")

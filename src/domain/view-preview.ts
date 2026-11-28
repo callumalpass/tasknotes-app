@@ -2,7 +2,13 @@ import {
   compileFilter,
   createFileContext,
   createLinkResolutionMap,
+  dateValue,
+  evaluateExpression,
   evaluateToPlain,
+  nullValue,
+  stringifyValue,
+  type EvaluationContext,
+  type RuntimeValue,
 } from "obsidian-bases-expression";
 
 import type { TaskSummary } from "./task";
@@ -55,11 +61,14 @@ export function tasksForViewDraft<Value extends TaskSummary>(
       expression,
     ]),
   );
+  const functions = calendarFunctions(filter.dependencies.functions);
   const matching =
     draft.filter == null
       ? tasks
       : tasks.filter((task) =>
-          filter.evaluateToBoolean(evaluationContext(task, formulas)),
+          filter.evaluateToBoolean(
+            evaluationContext(task, formulas, functions),
+          ),
         );
   return sortTasks(matching, draft);
 }
@@ -115,10 +124,9 @@ function sortTasks<Value extends TaskSummary>(
     direction: rule.direction,
   }));
   const sorted = tasks.map((task) => {
-    const values = {
-      ...taskProperties(task),
-      ...computedViewValues(draft, task),
-    };
+    const values = taskProperties(task);
+    if (draft.computedProperties.length)
+      Object.assign(values, computedViewValues(draft, task));
     return { task, keys: rules.map(({ key }) => values[key]) };
   });
   sorted.sort((left, right) => {
@@ -131,9 +139,35 @@ function sortTasks<Value extends TaskSummary>(
   return sorted.map(({ task }) => task);
 }
 
+/** Calendar days often repeat across thousands of tasks. Keep the Bases
+ * parser's date semantics and share its results only during this scan. */
+function calendarFunctions(
+  names: readonly string[],
+): EvaluationContext["functions"] {
+  if (!names.includes("date") && !names.includes("today")) return undefined;
+  const functions: NonNullable<EvaluationContext["functions"]> =
+    Object.create(null);
+  if (names.includes("today")) {
+    const today = evaluateExpression("today()").value;
+    functions.today = () => today;
+  }
+  if (!names.includes("date")) return functions;
+  const dates = new Map<string, RuntimeValue>();
+  functions.date = (value = nullValue()) => {
+    const text = stringifyValue(value);
+    const cached = dates.get(text);
+    if (cached) return cached;
+    const parsed = dateValue(text);
+    dates.set(text, parsed);
+    return parsed;
+  };
+  return functions;
+}
+
 function evaluationContext(
   task: TaskSummary,
   formulas: Record<string, string>,
+  functions?: EvaluationContext["functions"],
 ) {
   const file = createFileContext({
     path: task.path,
@@ -147,6 +181,7 @@ function evaluationContext(
     file,
     files,
     formulas,
+    functions,
     // A filter on task fields or file tags never resolves a link.
     get linkResolutions() {
       return (resolutions ??= createLinkResolutionMap(files));

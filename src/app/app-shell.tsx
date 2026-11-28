@@ -122,7 +122,6 @@ import {
 import { useRepository } from "./repository-context";
 import { MoreScreen } from "./more-screen";
 import { SearchScreen } from "./search-screen";
-import { ScratchpadScreen } from "./scratchpad-screen";
 import {
   SCRATCHPAD_NAVIGATION_KEY,
   SEARCH_NAVIGATION_KEY,
@@ -149,6 +148,12 @@ import {
 import type { ProjectShortcut } from "../domain/project-shortcuts";
 import type { TaskView } from "../domain/view";
 import type { OperationalError } from "../application/operational-error";
+
+const ScratchpadScreen = lazy(() =>
+  import("./scratchpad-screen").then((module) => ({
+    default: module.ScratchpadScreen,
+  })),
+);
 
 const ImportScreen =
   import.meta.env.MODE === "self-hosted"
@@ -605,9 +610,11 @@ export function AppShell() {
             }
           />
         ) : workspacePage === "scratchpad" ? (
-          <ScratchpadScreen
-            onOpenTask={(task) => navigate({ page: "task", id: task.id })}
-          />
+          <Suspense fallback={<LoadingRows />}>
+            <ScratchpadScreen
+              onOpenTask={(task) => navigate({ page: "task", id: task.id })}
+            />
+          </Suspense>
         ) : workspacePage === "import" && ImportScreen ? (
           <Suspense fallback={<LoadingRows />}>
             <ImportScreen />

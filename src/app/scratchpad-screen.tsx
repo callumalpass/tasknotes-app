@@ -1020,7 +1020,7 @@ export function ScratchpadScreen({
                 : t({ message: "Load older" })}
             </button>
           ) : null}
-          <div
+          <section
             aria-busy={loadingHistory}
             aria-label={t({ message: "Scratchpad history" })}
             className={`scratchpad-history${historyLoaded ? " is-loaded" : ""}`}
@@ -1115,7 +1115,7 @@ export function ScratchpadScreen({
                 </article>
               );
             })}
-          </div>
+          </section>
           {currentDocument ? (
             <div aria-hidden="true" className="scratchpad-current-spacer" />
           ) : null}
