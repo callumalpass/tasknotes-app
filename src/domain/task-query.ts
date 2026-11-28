@@ -24,17 +24,17 @@ export function taskSearchMetadata(task: TaskSummary): string {
 }
 
 /** Select from the domain order, retaining Array.slice limit semantics. */
-export function selectTaskSummaries(
-  ordered: readonly TaskSummary[],
+export function selectTaskSummaries<Value extends TaskSummary>(
+  ordered: readonly Value[],
   query: TaskListQuery = {},
-  matchesToken: (task: TaskSummary, token: string) => boolean = (task, token) =>
+  matchesToken: (task: Value, token: string) => boolean = (task, token) =>
     taskSearchMetadata(task).includes(token),
   paths?: ReadonlySet<string>,
-): TaskSummary[] {
+): Value[] {
   const limit = query.limit ?? DEFAULT_TASK_QUERY_LIMIT;
   if (limit === 0) return [];
   const tokens = taskSearchTokens(query.search);
-  const results: TaskSummary[] = [];
+  const results: Value[] = [];
   for (const task of ordered) {
     if (paths && !paths.has(task.path)) continue;
     if (!matchesArchiveFilter(task, query)) continue;

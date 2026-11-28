@@ -11,35 +11,45 @@ export function monthDotCapacity(width: number, countWidth: number): number {
 
 export function useCalendarMonthLayout(
   root: RefObject<HTMLDivElement | null>,
-  enabled: boolean,
+  mode: "dots" | "height" | null,
   itemCount: number,
 ) {
   const [layout, setLayout] = useState({ dots: 1, height: 600 });
   useEffect(() => {
     const host = root.current;
-    if (!host || !enabled || typeof ResizeObserver === "undefined") return;
+    if (!host || !mode || typeof ResizeObserver === "undefined") return;
     const measure = () => {
+      if (mode === "height") {
+        const surface = host.querySelector<HTMLElement>(
+          ".full-calendar-surface",
+        );
+        const weeks = host.querySelectorAll(".tnc-dg-week").length || 6;
+        const height = Math.max(
+          weeks * 100 + 32,
+          window.innerHeight - (surface?.getBoundingClientRect().top ?? 0) - 24,
+        );
+        setLayout((current) =>
+          current.height === height ? current : { ...current, height },
+        );
+        return;
+      }
       const box = host.querySelector<HTMLElement>(".tnc-dg-dots");
-      const surface = host.querySelector<HTMLElement>(".full-calendar-surface");
-      const count = host.ownerDocument.createElement("span");
-      count.className = `tnc-dg-dots-more ${MONTH_MEASURE_CLASS}`;
-      count.style.cssText =
-        "position:fixed;visibility:hidden;white-space:nowrap";
-      count.textContent = `+${itemCount}`;
-      box?.append(count);
-      const dots = box
-        ? monthDotCapacity(box.clientWidth, count.getBoundingClientRect().width)
-        : 1;
-      count.remove();
-      const weeks = host.querySelectorAll(".tnc-dg-week").length || 6;
-      const height = Math.max(
-        weeks * 100 + 32,
-        window.innerHeight - (surface?.getBoundingClientRect().top ?? 0) - 24,
-      );
+      let dots = 1;
+      if (box) {
+        const count = host.ownerDocument.createElement("span");
+        count.className = `tnc-dg-dots-more ${MONTH_MEASURE_CLASS}`;
+        count.style.cssText =
+          "position:fixed;visibility:hidden;white-space:nowrap";
+        count.textContent = `+${itemCount}`;
+        box.append(count);
+        dots = monthDotCapacity(
+          box.clientWidth,
+          count.getBoundingClientRect().width,
+        );
+        count.remove();
+      }
       setLayout((current) =>
-        current.dots === dots && current.height === height
-          ? current
-          : { dots, height },
+        current.dots === dots ? current : { ...current, dots },
       );
     };
     const observe = () =>
@@ -65,6 +75,6 @@ export function useCalendarMonthLayout(
       resize.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [root, enabled, itemCount]);
+  }, [root, mode, itemCount]);
   return layout;
 }

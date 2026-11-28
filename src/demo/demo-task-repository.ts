@@ -132,6 +132,8 @@ export class DemoTaskRepository implements TaskRepository {
   private operationController = new AbortController();
   private readonly acceptedCreates = new WeakMap<TaskCreateIntent, Task>();
   private readonly tasks = new Map<string, Task>();
+  private ordered?: Task[];
+  private readonly metadata = new WeakMap<Task, string>();
   private readonly viewExecutions = new BoundedCache<TaskViewExecution>(
     16,
     8 * 1024 * 1024,
@@ -313,14 +315,17 @@ export class DemoTaskRepository implements TaskRepository {
     options.signal?.throwIfAborted();
     if (query.assignedTo !== undefined)
       throw new Error("The demo collection has no people or assignments.");
-    const matches = selectTaskSummaries(
-      [...this.tasks.values()].sort(compareTasks),
-      query,
-      (task, token) =>
-        taskSearchMetadata(task).includes(token) ||
-        this.requireTask(task.id).body.toLowerCase().includes(token),
+    this.ordered ??= [...this.tasks.values()].sort(compareTasks);
+    return clone(
+      selectTaskSummaries(this.ordered, query, (task, token) => {
+        let text = this.metadata.get(task);
+        if (text === undefined) {
+          text = taskSearchMetadata(task);
+          this.metadata.set(task, text);
+        }
+        return text.includes(token) || task.body.toLowerCase().includes(token);
+      }),
     );
-    return clone(matches.map((task) => this.requireTask(task.id)));
   }
 
   async getSummary(id: string) {
@@ -1173,6 +1178,7 @@ export class DemoTaskRepository implements TaskRepository {
   }
 
   private changed(): void {
+    this.ordered = undefined;
     this.navigation.clear();
     this.todayCounts = undefined;
     this.shortcuts = undefined;

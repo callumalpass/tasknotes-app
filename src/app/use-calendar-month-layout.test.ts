@@ -30,7 +30,8 @@ it("measures again when the calendar redraws, not when a preview adds its own bu
   root.innerHTML =
     '<div class="tnc-dg-week"><div class="tnc-dg-dots"></div></div>';
   const measured = vi.spyOn(root, "querySelectorAll");
-  renderHook(() => useCalendarMonthLayout({ current: root }, true, 3));
+  const ref = { current: root };
+  renderHook(() => useCalendarMonthLayout(ref, "height", 0));
   const settled = () => new Promise((resolve) => setTimeout(resolve));
   await settled();
   const before = measured.mock.calls.length;

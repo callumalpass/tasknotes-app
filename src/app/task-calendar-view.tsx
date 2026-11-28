@@ -340,8 +340,8 @@ export function TaskCalendarView({
   useCalendarTimedLayout(rootRef, mode.startsWith("timeGrid"));
   const monthLayout = useCalendarMonthLayout(
     rootRef,
-    mode === "dayGridMonth",
-    items.length,
+    phoneMonth ? "dots" : fineMonth ? "height" : null,
+    phoneMonth ? items.length : 0,
   );
   const legend = useMemo(
     () =>

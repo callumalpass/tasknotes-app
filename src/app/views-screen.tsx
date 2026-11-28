@@ -350,28 +350,6 @@ export function ViewsScreen({
   const calendarScreen =
     selected?.presentation?.type === "tasknotes.calendar" ||
     selected?.presentation?.type === "tasknotes.mini-calendar";
-  const needsIdentityTasks = todayScreen || calendarScreen || projectsScreen;
-  // On Today the full task list only feeds the summary and the first-run
-  // state. Loading it scans the whole collection, so wait until the view has
-  // answered rather than compete with the query that shows its first rows.
-  const [todayViewAnswered, setTodayViewAnswered] = useState(false);
-  const identityTasksDeferred = !!todayScreen && !todayViewAnswered;
-  const identityTasksQuery = useTasks(
-    {
-      status: "all",
-      limit: needsIdentityTasks && !identityTasksDeferred ? 50_000 : 0,
-    },
-    calendarScreen && !todayScreen ? "calendar-identities" : "summaries",
-  );
-  const { tasks: identityTasks, error: identityTasksError } =
-    identityTasksQuery;
-  const identityTasksLoading =
-    identityTasksQuery.loading || identityTasksDeferred;
-  const today = todayString(new Date(), configuration.timezone);
-  const todaySummary = useMemo(
-    () => (todayScreen ? summarizeToday(identityTasks, today) : null),
-    [identityTasks, today, todayScreen],
-  );
   const selectedKey = selected?.key;
   const selectedKeyRef = useRef(selectedKey);
   useEffect(() => {
@@ -467,11 +445,6 @@ export function ViewsScreen({
   }, [configuration, repository, selected, viewKey, currentSession]);
   const visibleExecution =
     execution?.view.key === selected?.key ? execution : null;
-  if (
-    identityTasksDeferred &&
-    (visibleExecution || (selected && executionError?.key === selected.key))
-  )
-    setTodayViewAnswered(true);
   const currentSort =
     sourceSort && sourceSort.key === selected?.key
       ? sourceSort.sort
@@ -525,6 +498,45 @@ export function ViewsScreen({
     selected,
     visibleExecution,
   ]);
+  const today = todayString(new Date(), configuration.timezone);
+  // Progress needs the complete view. On a partial page the only consumer
+  // of a Today summary is the empty state when its Today and Overdue lanes clear.
+  const partialTodayRows =
+    todayScreen && presentedExecution?.hasMore && !listMoves.size
+      ? presentedExecution.rows
+      : undefined;
+  const sectionDay = partialTodayRows
+    ? todayString(new Date(), partialTodayRows[0]?.task.timezone)
+    : today;
+  const partialTodayHasWork = useMemo(
+    () =>
+      partialTodayRows?.some(({ task }) => {
+        const standing = taskDayStanding(task, sectionDay);
+        return standing === "today" || standing === "overdue";
+      }),
+    [partialTodayRows, sectionDay],
+  );
+  const todayViewAnswered =
+    !!presentedExecution || (selected && executionError?.key === selected.key);
+  const needsIdentityTasks =
+    calendarScreen ||
+    projectsScreen ||
+    (todayScreen && todayViewAnswered && !partialTodayHasWork);
+  const identityTasksQuery = useTasks(
+    { status: "all", limit: needsIdentityTasks ? 50_000 : 0 },
+    calendarScreen && !todayScreen ? "calendar-identities" : "summaries",
+  );
+  const { tasks: identityTasks, error: identityTasksError } =
+    identityTasksQuery;
+  const identityTasksLoading =
+    identityTasksQuery.loading || (!!todayScreen && !todayViewAnswered);
+  const todaySummary = useMemo(
+    () =>
+      todayScreen && needsIdentityTasks
+        ? summarizeToday(identityTasks, today)
+        : null,
+    [identityTasks, needsIdentityTasks, today, todayScreen],
+  );
   const overdueCount = useMemo(
     () =>
       todayScreen &&

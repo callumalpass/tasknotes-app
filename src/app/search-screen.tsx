@@ -79,31 +79,37 @@ export function SearchScreen({
     key: string;
     ids: string[];
   }>({ key: searchKey, ids: [] });
-  const previousIds = resultOrder.key === searchKey ? resultOrder.ids : [];
-  const known = new Set(previousIds);
-  const added = results
-    .map(({ task }) => task.id)
-    .filter((id) => !known.has(id));
-  if (resultOrder.key !== searchKey || added.length) {
-    setResultOrder({ key: searchKey, ids: [...previousIds, ...added] });
+  const searching = assignedToMe || query.trim().length > 0;
+  const rankedIds = useMemo(() => {
+    // Browsing only counts fields from the repository's first page.
+    if (!assignedToMe && !deferred.trim()) return [];
+    const previous = resultOrder.key === searchKey ? resultOrder.ids : [];
+    const known = new Set(previous);
+    const added = results
+      .map(({ task }) => task.id)
+      .filter((id) => !known.has(id));
+    return added.length ? [...previous, ...added] : previous;
+  }, [assignedToMe, deferred, resultOrder, results, searchKey]);
+  if (
+    resultOrder.key !== searchKey ||
+    rankedIds.length > resultOrder.ids.length
+  ) {
+    setResultOrder({ key: searchKey, ids: rankedIds });
   }
-  const ranks = new Map(
-    resultOrder.key === searchKey
-      ? resultOrder.ids.map((id, index) => [id, index])
-      : [],
-  );
-  const tasks = results
-    .slice(0, limit)
-    .map((result) => result.task)
-    .sort(
-      (left, right) =>
-        (ranks.get(left.id) ?? Infinity) - (ranks.get(right.id) ?? Infinity),
+  const tasks = useMemo(() => {
+    const page = results.slice(0, limit).map(({ task }) => task);
+    if (!rankedIds.length) return page;
+    const ranks = new Map(rankedIds.map((id, index) => [id, index]));
+    return page.sort(
+      (left, right) => ranks.get(left.id)! - ranks.get(right.id)!,
     );
-  const bodyMatches = new Map(
-    results.map((result) => [result.task.id, result.bodyMatches]),
+  }, [results, limit, rankedIds]);
+  const bodyMatches = useMemo(
+    () =>
+      new Map(results.map((result) => [result.task.id, result.bodyMatches])),
+    [results],
   );
   const hasMore = results.length > limit;
-  const searching = assignedToMe || query.trim().length > 0;
   // Too large is final for this search: retrying cannot change it.
   const tooBroad = connectProblemFromError(error)?.code === "too_large";
   const waiting = query !== deferred;

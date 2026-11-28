@@ -44,29 +44,14 @@ export interface TaskNotesDefaultViewSource {
 export function taskNotesDefaultBaseSources(
   configuration: TaskCollectionConfiguration,
 ): TaskNotesDefaultViewSource[] {
-  const definition = parse(taskNotesDefaultBaseDocument(configuration)) as {
-    filters?: unknown;
-    formulas?: Record<string, unknown>;
-    properties?: Record<string, unknown>;
-    views: Array<{ name: string } & Record<string, unknown>>;
-  };
+  const { views, ...shared } = defaultBaseDefinition(configuration);
   return TASKNOTES_DEFAULT_VIEW_SOURCES.map((source) => {
-    const view = definition.views.find(({ name }) => name === source.name);
+    const view = views.find(({ name }) => name === source.name);
     if (!view)
       throw new Error(`TaskNotes has no '${source.name}' starter view.`);
     return {
       ...source,
-      document: stringify(
-        {
-          ...(definition.filters ? { filters: definition.filters } : {}),
-          ...(definition.formulas ? { formulas: definition.formulas } : {}),
-          ...(definition.properties
-            ? { properties: definition.properties }
-            : {}),
-          views: [view],
-        },
-        { lineWidth: 0 },
-      ),
+      document: stringify({ ...shared, views: [view] }, { lineWidth: 0 }),
     };
   });
 }
@@ -74,6 +59,10 @@ export function taskNotesDefaultBaseSources(
 export function taskNotesDefaultBaseDocument(
   configuration: TaskCollectionConfiguration,
 ): string {
+  return stringify(defaultBaseDefinition(configuration), { lineWidth: 0 });
+}
+
+function defaultBaseDefinition(configuration: TaskCollectionConfiguration) {
   const fields = configuration.fieldMapping;
   // Filters are expressions, so they read fields as `note["name"]`. `order`,
   // `sort`, `groupBy` and `properties` take property ids instead, which
@@ -91,113 +80,110 @@ export function taskNotesDefaultBaseDocument(
   const manualOrder = basesProperty(fields.sortOrder);
   const todayFilter = todayTaskFilter(scheduled, due);
 
-  return stringify(
-    {
-      // Which notes are tasks is the source's scope; each view narrows it.
-      filters: taskIdentificationFilter(configuration),
-      properties: {
-        [manualOrder]: {
-          displayName: "Manual order",
-          hidden: true,
+  return {
+    // Which notes are tasks is the source's scope; each view narrows it.
+    filters: taskIdentificationFilter(configuration),
+    properties: {
+      [manualOrder]: {
+        displayName: "Manual order",
+        hidden: true,
+      },
+    },
+    views: [
+      {
+        type: "tasknotesTaskList",
+        name: "Today",
+        filters: {
+          and: [...activeTaskFilters(configuration), todayFilter],
+        },
+        order: [title, scheduledId, dueId, projectsId, tags],
+        sort: [
+          { property: manualOrder, direction: "DESC" },
+          { property: priority, direction: "ASC" },
+          { property: title, direction: "ASC" },
+        ],
+        options: { sections: "day" },
+      },
+      {
+        type: "tasknotesCalendar",
+        name: "Upcoming",
+        filters: { and: activeTaskFilters(configuration) },
+        order: [status, scheduledId, dueId, priority],
+        sort: [{ property: manualOrder, direction: "DESC" }],
+        options: {
+          calendarView: "listWeek",
+          listDayCount: 7,
+          showOverdueOnToday: true,
+          showScheduled: true,
+          showDue: true,
+          showRecurring: true,
+          showCompletedRecurringInstances: false,
+          showSkippedRecurringInstances: false,
         },
       },
-      views: [
-        {
-          type: "tasknotesTaskList",
-          name: "Today",
-          filters: {
-            and: [...activeTaskFilters(configuration), todayFilter],
-          },
-          order: [title, scheduledId, dueId, projectsId, tags],
-          sort: [
-            { property: manualOrder, direction: "DESC" },
-            { property: priority, direction: "ASC" },
-            { property: title, direction: "ASC" },
-          ],
-          options: { sections: "day" },
+      {
+        type: "tasknotesCalendar",
+        name: "Calendar",
+        filters: { and: activeTaskFilters(configuration) },
+        order: [status, scheduledId, dueId, priority],
+        sort: [{ property: manualOrder, direction: "DESC" }],
+        options: {
+          calendarView: "dayGridMonth",
+          listDayCount: 7,
+          customDayCount: 3,
+          showScheduled: true,
+          showDue: true,
+          showRecurring: true,
+          showCompletedRecurringInstances: false,
+          showSkippedRecurringInstances: false,
         },
-        {
-          type: "tasknotesCalendar",
-          name: "Upcoming",
-          filters: { and: activeTaskFilters(configuration) },
-          order: [status, scheduledId, dueId, priority],
-          sort: [{ property: manualOrder, direction: "DESC" }],
-          options: {
-            calendarView: "listWeek",
-            listDayCount: 7,
-            showOverdueOnToday: true,
-            showScheduled: true,
-            showDue: true,
-            showRecurring: true,
-            showCompletedRecurringInstances: false,
-            showSkippedRecurringInstances: false,
-          },
-        },
-        {
-          type: "tasknotesCalendar",
-          name: "Calendar",
-          filters: { and: activeTaskFilters(configuration) },
-          order: [status, scheduledId, dueId, priority],
-          sort: [{ property: manualOrder, direction: "DESC" }],
-          options: {
-            calendarView: "dayGridMonth",
-            listDayCount: 7,
-            customDayCount: 3,
-            showScheduled: true,
-            showDue: true,
-            showRecurring: true,
-            showCompletedRecurringInstances: false,
-            showSkippedRecurringInstances: false,
-          },
-        },
-        {
-          type: "tasknotesTaskList",
-          name: "Projects",
-          filters: {
-            and: [
-              ...activeTaskFilters(configuration),
-              `${projects}.isEmpty() == false`,
-            ],
-          },
-          order: [title, scheduledId, dueId],
-          sort: [
-            { property: manualOrder, direction: "DESC" },
-            { property: title, direction: "ASC" },
-          ],
-          groupBy: { property: projectsId, direction: "ASC" },
-          options: { create: false },
-        },
-        {
-          type: "tasknotesTaskList",
-          name: "Archive",
-          filters: { and: [archivedTaskFilter(configuration)] },
-          order: [title, scheduledId, dueId],
-          sort: [
-            { property: manualOrder, direction: "DESC" },
-            { property: title, direction: "ASC" },
-          ],
-          options: { create: false },
-        },
-        {
-          type: "tasknotesTaskList",
-          name: "Inbox",
-          filters: {
-            and: [
-              ...activeTaskFilters(configuration),
-              `${scheduled}.isEmpty()`,
-              `${due}.isEmpty()`,
-            ],
-          },
-          order: [title, priority, projectsId, tags],
-          sort: [
-            { property: manualOrder, direction: "DESC" },
-            { property: title, direction: "ASC" },
+      },
+      {
+        type: "tasknotesTaskList",
+        name: "Projects",
+        filters: {
+          and: [
+            ...activeTaskFilters(configuration),
+            `${projects}.isEmpty() == false`,
           ],
         },
-      ],
-    },
-    { lineWidth: 0 },
-  );
+        order: [title, scheduledId, dueId],
+        sort: [
+          { property: manualOrder, direction: "DESC" },
+          { property: title, direction: "ASC" },
+        ],
+        groupBy: { property: projectsId, direction: "ASC" },
+        options: { create: false },
+      },
+      {
+        type: "tasknotesTaskList",
+        name: "Archive",
+        filters: { and: [archivedTaskFilter(configuration)] },
+        order: [title, scheduledId, dueId],
+        sort: [
+          { property: manualOrder, direction: "DESC" },
+          { property: title, direction: "ASC" },
+        ],
+        options: { create: false },
+      },
+      {
+        type: "tasknotesTaskList",
+        name: "Inbox",
+        filters: {
+          and: [
+            ...activeTaskFilters(configuration),
+            `${scheduled}.isEmpty()`,
+            `${due}.isEmpty()`,
+          ],
+        },
+        order: [title, priority, projectsId, tags],
+        sort: [
+          { property: manualOrder, direction: "DESC" },
+          { property: title, direction: "ASC" },
+        ],
+      },
+    ],
+  };
 }
 
 export function taskNotesDefaultCanonicalDocument(
