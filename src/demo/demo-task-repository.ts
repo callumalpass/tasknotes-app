@@ -658,14 +658,16 @@ export class DemoTaskRepository implements TaskRepository {
     this.operationController.signal.throwIfAborted();
     const { tasks, row, groups } = this.prepareView(view);
     const execution = {
-      view,
-      groups,
-      rows: tasks.map(row),
+      ...clone({ view, groups }),
+      // Detach the records before projecting their fields. Larger views are
+      // never admitted to the cache and need just this one independent copy.
+      rows: clone(tasks).map(row),
       totalCount: tasks.length,
       hasMore: false,
     };
-    this.viewExecutions.set(view.key, execution);
-    return clone(execution);
+    return this.viewExecutions.set(view.key, execution)
+      ? clone(execution)
+      : execution;
   }
 
   private prepareView(view: TaskView) {

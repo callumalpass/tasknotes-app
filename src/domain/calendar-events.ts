@@ -244,8 +244,28 @@ function groupCalendarEntries(
   // Implicit one-day tasks sharing a start also share their clipped civil
   // day, including across DST. Reuse the bucket after its first conversion.
   const singleDayBuckets = new Map<string, CalendarEntry[]>();
-  const rangeStart = calendarDateToInstant(range.start, timezone);
-  const rangeEnd = calendarDateToInstant(range.end, timezone);
+  // Timed entries often share starts and ends. Zone conversion includes
+  // DST rules, so reuse the result only within this range and timezone.
+  const instants = new Map<string, number>();
+  const civilDays = new Map<number, string>();
+  function instant(value: string) {
+    let result = instants.get(value);
+    if (result === undefined) {
+      result = calendarDateToInstant(value, timezone);
+      instants.set(value, result);
+    }
+    return result;
+  }
+  function civilDay(value: number) {
+    let result = civilDays.get(value);
+    if (result === undefined) {
+      result = calendarInstantToDate(value, timezone, true);
+      civilDays.set(value, result);
+    }
+    return result;
+  }
+  const rangeStart = instant(range.start);
+  const rangeEnd = instant(range.end);
   const inRange =
     today &&
     today >= calendarInstantToDate(rangeStart, timezone, true) &&
@@ -284,26 +304,21 @@ function groupCalendarEntries(
       bucket.push(entry);
       continue;
     }
-    const entryStart = calendarDateToInstant(modelEntry.start, timezone);
+    const entryStart = instant(modelEntry.start);
     const start = Math.max(entryStart, rangeStart);
     const entryEnd = modelEntry.end
-      ? calendarDateToInstant(modelEntry.end, timezone)
+      ? instant(modelEntry.end)
       : modelEntry.allDay
-        ? calendarDateToInstant(
+        ? instant(
             shiftCalendarDay(
               modelEntry.start.slice(0, 10),
               modelEntry.durationMinutes / 1440,
             ),
-            timezone,
           )
         : entryStart + modelEntry.durationMinutes * 60_000;
     const end = Math.min(entryEnd, rangeEnd);
-    const first = calendarInstantToDate(start, timezone, true);
-    const last = calendarInstantToDate(
-      Math.max(start, end - 1),
-      timezone,
-      true,
-    );
+    const first = civilDay(start);
+    const last = civilDay(Math.max(start, end - 1));
     // Group across every touched civil day without projecting/deduplicating tasks again.
     for (let day = first; day <= last;) {
       const values = result.get(day) ?? [];

@@ -53,7 +53,7 @@ describe("TaskNotes starter views", () => {
     const before = structuredClone(configuration);
     const sources = taskNotesDefaultBaseSources(configuration);
     const today = parse(sources[0].document);
-    expect(today.views[0].filters.and).toContain('note["State"] != "finished"');
+    expect(today.views[0].filters.and).toContain('note.State != "finished"');
     expect(today.views[0].filters.and).toContain(
       'file.hasTag("retired") != true',
     );
@@ -75,8 +75,8 @@ describe("TaskNotes starter views", () => {
     expect(parse(sources[5].document).views[0].filters.and).toEqual([
       'file.hasTag("retired") == true',
     ]);
-    expect(JSON.stringify(sources)).not.toContain('note[\\"status\\"]');
-    expect(JSON.stringify(sources)).not.toContain('note[\\"State\\"].isEmpty');
+    expect(JSON.stringify(sources)).not.toContain("note.status");
+    expect(JSON.stringify(sources)).not.toContain("note.State.isEmpty");
     const projects = parse(sources[4].document).views[0];
     expect(projects.groupBy).toEqual({
       property: "Project links",
@@ -105,13 +105,13 @@ describe("TaskNotes starter views", () => {
     const sources = taskNotesDefaultBaseSources(byProperty);
     for (const source of sources)
       expect(parse(source.document).filters).toBe(
-        'list(note["isTask"]).contains(true)',
+        "list(note.isTask).contains(true)",
       );
     expect(parse(sources[5].document).views[0].filters.and).toEqual([
       'file.hasTag("archived") == true',
     ]);
     for (const source of sources)
-      expect(source.document).not.toContain('note["status"].isEmpty()');
+      expect(source.document).not.toContain("note.status.isEmpty()");
   });
 
   it("creates each namespaced Base once and returns provider-owned definitions", async () => {
@@ -256,8 +256,8 @@ describe("TaskNotes starter views", () => {
     ).find((entry) => entry.name === "Inbox")!;
     expect(parse(source.document).views[0].filters.and).toEqual(
       expect.arrayContaining([
-        'note["scheduled"].isEmpty()',
-        'note["due"].isEmpty()',
+        "note.scheduled.isEmpty()",
+        "note.due.isEmpty()",
       ]),
     );
     expect(
@@ -545,7 +545,7 @@ describe("taskIdentificationFilter", () => {
         propertyName: "kind",
         propertyValue: 'say "task"',
       }),
-    ).toBe('list(note["kind"]).contains("say \\"task\\"")');
+    ).toBe('list(note.kind).contains("say \\"task\\"")');
     expect(
       identifiedBy({
         method: "property",

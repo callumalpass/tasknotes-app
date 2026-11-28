@@ -4,6 +4,7 @@ import {
   Annotation,
   Compartment,
   EditorState,
+  StateEffect,
   Transaction,
 } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
@@ -29,9 +30,9 @@ const notesExtensions = [
   EditorView.lineWrapping,
   history(),
   keymap.of([...defaultKeymap, ...historyKeymap]),
-  markdown({ base: markdownLanguage }),
-  livePreview(),
 ];
+const markdownPreview = [markdown({ base: markdownLanguage }), livePreview()];
+const englishLanguage = EditorState.phrases.of(englishCodeMirrorPhrases);
 
 export function TaskNotesEditor({
   source,
@@ -92,14 +93,30 @@ export function TaskNotesEditor({
 
   useLayoutEffect(() => {
     if (!host.current) return;
+    // Empty notes need an editable surface immediately. Install Markdown in
+    // the first transaction with content, including a remote document update.
+    const preview = new Compartment();
     const view = new EditorView({
       root: host.current.getRootNode() as Document | ShadowRoot,
       state: EditorState.create({
         doc: latest.current.source,
         extensions: [
           notesExtensions,
+          latest.current.source
+            ? preview.of(markdownPreview)
+            : EditorState.transactionExtender.of((transaction) =>
+                transaction.docChanged &&
+                transaction.newDoc.length &&
+                preview.get(transaction.startState) === undefined
+                  ? {
+                      effects: StateEffect.appendConfig.of(
+                        preview.of(markdownPreview),
+                      ),
+                    }
+                  : null,
+              ),
           presentation.current.of(initialContent.current),
-          language.current.of(EditorState.phrases.of(englishCodeMirrorPhrases)),
+          language.current.of(englishLanguage),
           EditorView.updateListener.of((update) => {
             if (
               !update.docChanged ||
@@ -136,7 +153,15 @@ export function TaskNotesEditor({
 
   useLayoutEffect(() => {
     let active = true;
-    void loadCodeMirrorPhrases(isLocale(locale) ? locale : "en")
+    if (locale === "en" || !isLocale(locale)) {
+      const view = viewRef.current;
+      if (view && language.current.get(view.state) !== englishLanguage)
+        view.dispatch({
+          effects: language.current.reconfigure(englishLanguage),
+        });
+      return;
+    }
+    void loadCodeMirrorPhrases(locale)
       .then((phrases) => {
         if (active)
           viewRef.current?.dispatch({
