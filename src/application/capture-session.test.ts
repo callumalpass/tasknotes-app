@@ -26,27 +26,6 @@ function deferred<T>() {
 }
 
 describe("capture session lifetime", () => {
-  it("shares the in-flight preview parse with submission and keeps field edits", async () => {
-    const session = new CaptureSession();
-    const parsed = deferred<Awaited<ReturnType<typeof parseTaskCapture>>>();
-    const parse = vi.mocked(parseTaskCapture);
-    const before = parse.mock.calls.length;
-    parse.mockImplementationOnce(() => parsed.promise);
-    const defaults = {};
-    const create = vi.fn(async () => created);
-    session.editText("First");
-    const preview = session.parse(configuration, defaults);
-    session.editFields({ priority: "high" }, configuration);
-    const submission = session.submit({ configuration, defaults, create });
-    parsed.resolve({ input: { title: "First" }, preview: [] });
-    await Promise.all([preview, submission]);
-    expect(parse.mock.calls.length - before).toBe(1);
-    expect(create).toHaveBeenCalledWith(
-      { title: "First", priority: "high" },
-      expect.anything(),
-    );
-  });
-
   it("deduplicates submission and preserves the entire failed draft", async () => {
     const session = new CaptureSession();
     const write = deferred<Task>();

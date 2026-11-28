@@ -53,12 +53,6 @@ export class CaptureSession {
   /** Lets a project with spaces in its name be typed without link markup. */
   knownProjects: readonly string[] = [];
   private parseGeneration = 0;
-  private pendingParse?: {
-    text: string;
-    configuration: TaskCollectionConfiguration;
-    projects: readonly string[];
-    result: Promise<TaskCaptureResult>;
-  };
   private submission: {
     intent: TaskCreateIntent;
     input: CreateTaskInput;
@@ -331,26 +325,12 @@ export class CaptureSession {
     let input: CreateTaskInput;
     let highlights: TaskCaptureResult["highlights"];
     try {
-      const projects = this.knownProjects;
-      let pending = this.pendingParse;
-      if (
-        pending?.text !== text ||
-        pending.configuration !== configuration ||
-        pending.projects !== projects
-      ) {
-        pending = {
-          text,
-          configuration,
-          projects,
-          result: parseTaskCapture(text, configuration, undefined, projects),
-        };
-        this.pendingParse = pending;
-      }
-      try {
-        ({ input, highlights } = await pending.result);
-      } finally {
-        if (this.pendingParse === pending) this.pendingParse = undefined;
-      }
+      ({ input, highlights } = await parseTaskCapture(
+        text,
+        configuration,
+        undefined,
+        this.knownProjects,
+      ));
     } catch {
       input = { title: text };
     }
