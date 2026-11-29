@@ -422,63 +422,100 @@ function groupProjects(
   projectsField: string,
   linkWriteFormat: "wikilink" | "markdown",
 ): Project[] {
-  const projectRecords = indexProjectRecords(records);
-  const groups = new Map<
-    string,
-    {
-      label: string;
-      path?: string;
-      value: string;
-      tasks: Map<string, TaskSummary>;
+  const recordsByPath = indexProjectRecords(records);
+  let recordsByBasename: ReturnType<typeof indexProjectRecords> | undefined;
+  type Group = { project: Project; taskIds?: Set<string> };
+  const groups = new Map<string, Group>();
+  // Bound the memo for collections where most links appear only once.
+  const linkCacheLimit = 512;
+  const groupsByLink = new Map<string, Group | Group[]>();
+
+  function recordGroup(record: CollectionRecord): Group {
+    const key = `record:${record.path.toLocaleLowerCase()}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        project: {
+          label: record.label,
+          path: record.path,
+          value: recordCompletion(record, linkWriteFormat).value,
+          tasks: [],
+          key,
+        },
+      };
+      groups.set(key, group);
     }
-  >();
+    return group;
+  }
+
+  function resolveGroups(value: string): Group | Group[] {
+    const target = linkTarget(value);
+    const normalizedTarget = target.toLocaleLowerCase();
+    const matches = normalizedTarget.includes("/")
+      ? recordsByPath.get(normalizedTarget)
+      : (recordsByBasename ??= indexProjectRecords(records, true)).get(
+          normalizedTarget,
+        );
+    if (matches)
+      return Array.isArray(matches)
+        ? matches.map(recordGroup)
+        : recordGroup(matches);
+    const key = `link:${normalizedTarget}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        project: {
+          label: linkLabel(value) ?? target.split("/").at(-1) ?? value,
+          value,
+          tasks: [],
+          key,
+        },
+      };
+      groups.set(key, group);
+    }
+    return group;
+  }
+
+  function addTask(group: Group, task: TaskSummary) {
+    const tasks = group.project.tasks;
+    const first = tasks[0];
+    if (first) {
+      if (first.id === task.id) return;
+      const ids = (group.taskIds ??= new Set());
+      if (ids.has(task.id)) return;
+      ids.add(task.id);
+    }
+    tasks.push(task);
+  }
 
   for (const task of activeTasks) {
     const values = task.projects.length
       ? task.projects
       : listStrings(task.frontmatter[projectsField]);
     for (const value of values) {
-      const target = linkTarget(value);
-      const normalizedTarget = target.toLocaleLowerCase();
-      const matches = normalizedTarget.includes("/")
-        ? (projectRecords.byPath.get(normalizedTarget) ?? [])
-        : (projectRecords.byBasename.get(normalizedTarget) ?? []);
-      if (matches.length) {
-        for (const record of matches) {
-          const key = `record:${record.path.toLocaleLowerCase()}`;
-          const group = groups.get(key) ?? {
-            label: record.label,
-            path: record.path,
-            value: recordCompletion(record, linkWriteFormat).value,
-            tasks: new Map<string, TaskSummary>(),
-          };
-          if (!group.tasks.has(task.id)) group.tasks.set(task.id, task);
-          groups.set(key, group);
-        }
-        continue;
+      // Keep first-link labels and record precedence within this grouping pass.
+      let destinations = groupsByLink.get(value);
+      if (!destinations) {
+        destinations = resolveGroups(value);
+        if (groupsByLink.size < linkCacheLimit)
+          groupsByLink.set(value, destinations);
       }
-      const key = `link:${target.toLocaleLowerCase()}`;
-      const group = groups.get(key) ?? {
-        label: linkLabel(value) ?? target.split("/").at(-1) ?? value,
-        value,
-        tasks: new Map<string, TaskSummary>(),
-      };
-      if (!group.tasks.has(task.id)) group.tasks.set(task.id, task);
-      groups.set(key, group);
+      if (Array.isArray(destinations)) {
+        for (const group of destinations) addTask(group, task);
+      } else {
+        addTask(destinations, task);
+      }
     }
   }
 
-  return [...groups.entries()]
-    .map(([key, project]) => ({
-      ...project,
-      key,
-      tasks: [...project.tasks.values()],
-    }))
-    .sort(
-      (left, right) =>
-        left.label.localeCompare(right.label) ||
-        (left.path ?? "").localeCompare(right.path ?? ""),
-    );
+  const projects = Array.from(groups.values(), ({ project }) => project);
+  if (projects.length < 2) return projects;
+  const compareText = new Intl.Collator().compare;
+  return projects.sort(
+    (left, right) =>
+      compareText(left.label, right.label) ||
+      compareText(left.path ?? "", right.path ?? ""),
+  );
 }
 
 /**
@@ -506,26 +543,17 @@ function listStrings(value: unknown): string[] {
       : [];
 }
 
-function indexProjectRecords(records: readonly CollectionRecord[]): {
-  byPath: Map<string, CollectionRecord[]>;
-  byBasename: Map<string, CollectionRecord[]>;
-} {
-  const byPath = new Map<string, CollectionRecord[]>();
-  const byBasename = new Map<string, CollectionRecord[]>();
+function indexProjectRecords(
+  records: readonly CollectionRecord[],
+  byBasename = false,
+): Map<string, CollectionRecord | CollectionRecord[]> {
+  const index = new Map<string, CollectionRecord | CollectionRecord[]>();
   for (const record of records) {
     const path = linkTarget(record.path).toLocaleLowerCase();
-    addIndexedRecord(byPath, path, record);
-    addIndexedRecord(byBasename, path.split("/").at(-1) ?? path, record);
+    const key = byBasename ? path.slice(path.lastIndexOf("/") + 1) : path;
+    const existing = index.get(key);
+    if (Array.isArray(existing)) existing.push(record);
+    else index.set(key, existing ? [existing, record] : record);
   }
-  return { byPath, byBasename };
-}
-
-function addIndexedRecord(
-  index: Map<string, CollectionRecord[]>,
-  key: string,
-  record: CollectionRecord,
-): void {
-  const values = index.get(key);
-  if (values) values.push(record);
-  else index.set(key, [record]);
+  return index;
 }
