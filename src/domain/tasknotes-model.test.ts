@@ -76,6 +76,82 @@ describe("TaskNotes task model app boundary", () => {
     expect(frontmatter.Energy).toBe(1);
   });
 
+  it("reads Unicode custom spellings from each current record and schema", () => {
+    const configured = (keys: string[]) =>
+      new TaskNotesTaskModel({
+        timezone: "America/New_York",
+        userFields: keys.map((key) => ({
+          id: key,
+          key,
+          type: "text",
+          displayName: key,
+        })),
+      });
+    const first = configured(["équipe", "ÉQUIPE", "client"]);
+    const second = configured(["Équipe"]);
+    const frontmatter: Record<string, unknown> = {
+      title: "Réviser 東京",
+      Équipe: ["Montréal", null],
+      ÉqUiPe: "later spelling",
+      CLIENT: "Legacy",
+      client: null,
+      dateCreated: "2026-03-08T03:30",
+    };
+    const input = { path: "tasks/東京.md", frontmatter };
+    const summary = first.readSummary(input);
+    expect(summary.customProperties).toEqual({
+      équipe: ["Montréal", null],
+      ÉQUIPE: ["Montréal", null],
+      client: null,
+    });
+    expect(summary.createdAt).toBe("2026-03-08T07:30:00.000Z");
+    expect(summary.frontmatter).toBe(frontmatter);
+    delete frontmatter.Équipe;
+    expect(second.readSummary(input).customProperties).toEqual({
+      Équipe: "later spelling",
+    });
+    expect(first.readSummary(input).customProperties.équipe).toBe(
+      "later spelling",
+    );
+    expect(Object.hasOwn(frontmatter, "équipe")).toBe(false);
+    expect(
+      first.readSummary({ ...input, frontmatter: {} }).customProperties,
+    ).toEqual({});
+  });
+
+  it("keeps sparse custom fields and unrelated frontmatter in a wide schema", () => {
+    const fields = Array.from({ length: 1000 }, (_, index) => ({
+      key: `field${index}`,
+      id: `field${index}`,
+      type: "text" as const,
+      displayName: `Field ${index}`,
+    }));
+    const wide = new TaskNotesTaskModel({ userFields: fields });
+    const frontmatter = {
+      Field999: false,
+      Field3: 0,
+      FieldUnknown: "untouched",
+    };
+    const input = { path: "tasks/wide.md", body: "", frontmatter };
+    expect(wide.readSummary(input).customProperties).toEqual({
+      field3: 0,
+      field999: false,
+    });
+    const updated = wide.update(wide.read(input), { title: "Revised" });
+    expect(updated.frontmatter).toMatchObject({
+      field3: 0,
+      field999: false,
+      FieldUnknown: "untouched",
+    });
+    expect(Object.hasOwn(updated.frontmatter, "Field999")).toBe(false);
+    expect(Object.hasOwn(updated.frontmatter, "Field3")).toBe(false);
+    expect(frontmatter).toEqual({
+      Field999: false,
+      Field3: 0,
+      FieldUnknown: "untouched",
+    });
+  });
+
   it("merges an editor property change or clear into the latest record", () => {
     const peer = model.create(
       {
