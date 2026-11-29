@@ -1,4 +1,5 @@
 import {
+  compileExpression,
   compileFilter,
   createFileContext,
   createLinkResolutionMap,
@@ -65,6 +66,7 @@ export function tasksForViewDraft<Value extends TaskSummary>(
   return sortTasks(
     tasks,
     draft,
+    formulas,
     draft.filter == null
       ? undefined
       : (task) => {
@@ -118,6 +120,7 @@ function taskProperties(task: TaskSummary): Record<string, unknown> {
 function sortTasks<Value extends TaskSummary>(
   tasks: readonly Value[],
   draft: PreviewQuery,
+  formulas: Record<string, string>,
   match?: (task: Value) => TaskEvaluationContext | undefined,
 ): Value[] {
   if (!draft.sort.length)
@@ -126,13 +129,24 @@ function sortTasks<Value extends TaskSummary>(
     key: propertyKey(rule.property),
     direction: rule.direction === "desc" ? -1 : 1,
   }));
+  // Display-only formulas do not contribute sort keys. Keep every definition
+  // available to the evaluator for formulas that reference other formulas.
+  const sortFormulas = Object.entries(formulas)
+    .filter(([name]) => rules.some(({ key }) => key === `formula.${name}`))
+    .map(([name, source]) => ({
+      key: `formula.${name}`,
+      expression: compileExpression(source),
+    }));
   const sorted: { task: Value; keys: unknown[] }[] = [];
   for (const task of tasks) {
     const context = match?.(task);
     if (match && !context) continue;
     const values = context?.note ?? taskProperties(task);
-    if (draft.computedProperties.length)
-      Object.assign(values, computedViewValues(draft, task));
+    if (sortFormulas.length) {
+      const formulaContext = new TaskEvaluationContext(task, formulas);
+      for (const { key, expression } of sortFormulas)
+        values[key] = expression.evaluateToPlain(formulaContext);
+    }
     sorted.push({ task, keys: rules.map(({ key }) => values[key]) });
   }
   sorted.sort((left, right) => {
