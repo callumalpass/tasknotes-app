@@ -14,28 +14,19 @@ export interface TaskRowRelation {
 export type TaskRowRelations = Record<string, TaskRowRelation>;
 
 /**
- * One pass over task metadata. Only tasks with something to show appear, so
- * the result stays small however large the collection is.
+ * Only tasks with something to show appear in the result.
  */
 export function taskRowRelations(
   tasks: Iterable<TaskSummary>,
 ): TaskRowRelations {
   const all = [...tasks];
-  const byId = new Map<string, TaskSummary>();
-  const byPath = new Map<string, TaskSummary>();
-  const byName = new Map<string, TaskSummary>();
-  for (const task of all) {
-    byId.set(task.id, task);
-    const path = normalize(task.path);
-    byPath.set(path, task);
-    const name = path.slice(path.lastIndexOf("/") + 1);
-    if (name && !byName.has(name)) byName.set(name, task);
-  }
+  let byId: Map<string, TaskSummary> | undefined;
+  let byTarget: Map<string, TaskSummary> | undefined;
   const resolved = new Map<string, TaskSummary | undefined>();
   const resolve = (link: string): TaskSummary | undefined => {
     if (resolved.has(link)) return resolved.get(link);
-    const target = normalize(link);
-    const task = target.includes("/") ? byPath.get(target) : byName.get(target);
+    byTarget ??= indexLinkTargets(all);
+    const task = byTarget.get(normalize(link));
     resolved.set(link, task);
     return task;
   };
@@ -46,19 +37,21 @@ export function taskRowRelations(
 
   for (const task of all) {
     if (!task.archived && task.projects?.length) {
-      const parents = new Set<string>();
+      const parents = task.projects.length > 1 ? new Set<string>() : undefined;
       for (const project of task.projects) {
         const parent = resolve(project);
-        if (parent && parent.id !== task.id) parents.add(parent.id);
-      }
-      for (const parent of parents) {
-        const entry = relation(parent);
+        if (!parent || parent.id === task.id || parents?.has(parent.id))
+          continue;
+        parents?.add(parent.id);
+        const entry = relation(parent.id);
         entry.subtasks += 1;
         if (task.completed) entry.subtasksDone += 1;
       }
     }
     if (task.completed || task.archived || !task.blockedBy?.length) continue;
-    const blockers = new Set<string>();
+    byId ??= indexTaskIds(all);
+    const blockers = task.blockedBy.length > 1 ? new Set<string>() : undefined;
+    let count = 0;
     for (const { uid } of task.blockedBy) {
       const blocker = byId.get(uid) ?? resolve(uid);
       if (
@@ -66,14 +59,41 @@ export function taskRowRelations(
         blocker.id !== task.id &&
         !blocker.completed &&
         !blocker.archived
-      )
-        blockers.add(blocker.id);
+      ) {
+        blockers?.add(blocker.id);
+        count++;
+      }
     }
-    if (blockers.size) relation(task.id).blockedBy = blockers.size;
+    if (count) relation(task.id).blockedBy = blockers?.size ?? count;
   }
   return relations;
 }
 
+function indexTaskIds(tasks: readonly TaskSummary[]) {
+  const byId = new Map<string, TaskSummary>();
+  for (const task of tasks) byId.set(task.id, task);
+  return byId;
+}
+
+function indexLinkTargets(tasks: readonly TaskSummary[]) {
+  const byTarget = new Map<string, TaskSummary>();
+  for (const task of tasks) {
+    const path = normalize(task.path);
+    const slash = path.lastIndexOf("/");
+    // Full paths and basenames occupy distinct keys. A duplicate path uses
+    // the last task at that path, while a basename uses the first match.
+    if (slash >= 0) byTarget.set(path, task);
+    const name = path.slice(slash + 1);
+    if (name && !byTarget.has(name)) byTarget.set(name, task);
+  }
+  return byTarget;
+}
+
 function normalize(value: string): string {
-  return linkTarget(value).toLocaleLowerCase();
+  const target = linkTarget(value);
+  // Printable ASCII has the same lowercase form in every locale except for
+  // uppercase I in Turkish and Azerbaijani.
+  return /^[ -~]*$/.test(target) && !target.includes("I")
+    ? target.toLowerCase()
+    : target.toLocaleLowerCase();
 }

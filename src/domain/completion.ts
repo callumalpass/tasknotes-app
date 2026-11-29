@@ -90,10 +90,20 @@ export function completionMatches(
 
 export function linkTarget(value: string): string {
   const source = value.trim();
-  const wikilink = source.match(/^!?\[\[([\s\S]+?)\]\]$/);
-  if (wikilink) return cleanTarget(wikilink[1].split("|", 1)[0]);
-  const markdown = source.match(/^!?\[[^\]]*\]\(([^)]+)\)$/);
-  if (markdown) return cleanTarget(markdown[1]);
+  const start = source[0] === "!" ? 1 : 0;
+  if (source[start] === "[") {
+    if (source[start + 1] === "[") {
+      const wikilink = source.match(/^!?\[\[([\s\S]+?)\]\]$/);
+      if (wikilink) {
+        const alias = wikilink[1].indexOf("|");
+        return cleanTarget(
+          alias < 0 ? wikilink[1] : wikilink[1].slice(0, alias),
+        );
+      }
+    }
+    const markdown = source.match(/^!?\[[^\]]*\]\(([^)]+)\)$/);
+    if (markdown) return cleanTarget(markdown[1]);
+  }
   return cleanTarget(source);
 }
 
@@ -110,7 +120,10 @@ function cleanTarget(value: string): string {
   // Most task paths and project names are already plain, relative targets.
   const trimmed = value.trim();
   if (!/[#%\\]|^\/|\/\//.test(trimmed)) return trimmed.replace(/\.md$/i, "");
-  let target = trimmed.split("#", 1)[0].trim().replaceAll("\\", "/");
+  const fragment = trimmed.indexOf("#");
+  let target = (
+    fragment < 0 ? trimmed : trimmed.slice(0, fragment).trim()
+  ).replaceAll("\\", "/");
   try {
     target = decodeURIComponent(target);
   } catch {
