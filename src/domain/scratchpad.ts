@@ -99,12 +99,19 @@ export function orderScratchpadsNewestFirst(
 }
 
 export function scratchpadPreview(document: ScratchpadDocument): string {
-  const text = parseScratchBody(document.body)
-    .map((node) => node.text.trim())
-    .filter(Boolean)
-    .slice(0, 3)
-    .join(" · ");
-  return text || "Empty scratchpad";
+  const parts: string[] = [];
+  const body = document.body;
+  let start = 0;
+  while (start < body.length && parts.length < 3) {
+    const newline = body.indexOf("\n", start);
+    const end = newline < 0 ? body.length : newline;
+    // Match the outline parser's CRLF delimiter, preserving a standalone CR.
+    const lineEnd = newline >= 0 && body[end - 1] === "\r" ? end - 1 : end;
+    const line = scratchLineParts(body.slice(start, lineEnd));
+    if (line?.text) parts.push(line.text);
+    start = end + 1;
+  }
+  return parts.join(" · ") || "Empty scratchpad";
 }
 
 export function scratchpadPage(
@@ -170,18 +177,27 @@ export interface ScratchNode {
   taskId?: string;
 }
 
+function scratchLineParts(line: string) {
+  if (!line.trim()) return;
+  const match = /^(\s*)(?:[-*+]\s+)?([\s\S]*)$/.exec(line)!;
+  const source = match[2].trim();
+  const checkbox = /^\[([ xX])\]\s*(.*)$/.exec(source);
+  return {
+    indent: match[1],
+    checked: checkbox ? checkbox[1] !== " " : undefined,
+    text: checkbox?.[2].trim() ?? source,
+  };
+}
+
 export function parseScratchBody(body: string): ScratchNode[] {
   const duplicates = new Map<string, number>();
   return body.split(/\r?\n/).flatMap((line, index) => {
-    if (!line.trim()) return [];
-    const match = /^(\s*)(?:[-*+]\s+)?([\s\S]*)$/.exec(line);
-    if (!match) return [];
-    const indentation = match[1].replaceAll("\t", "  ").length;
-    const source = match[2].trim();
-    const checkbox = /^\[([ xX])\]\s*(.*)$/.exec(source);
-    const linked = linkedScratchValue(checkbox ? checkbox[2] : source);
-    const kind: ScratchNodeKind = checkbox ? "draft" : "note";
-    const text = checkbox?.[2].trim() ?? linked?.link ?? source;
+    const parts = scratchLineParts(line);
+    if (!parts) return [];
+    const { checked, text } = parts;
+    const indentation = parts.indent.replaceAll("\t", "  ").length;
+    const linked = linkedScratchValue(text);
+    const kind: ScratchNodeKind = checked === undefined ? "note" : "draft";
     const fingerprint = `${kind}:${Math.floor(indentation / 2)}:${text}:${linked?.link ?? ""}`;
     const occurrence = (duplicates.get(fingerprint) ?? 0) + 1;
     duplicates.set(fingerprint, occurrence);
@@ -191,7 +207,7 @@ export function parseScratchBody(body: string): ScratchNode[] {
         kind,
         depth: Math.floor(indentation / 2),
         text,
-        ...(kind === "draft" ? { completed: checkbox?.[1] !== " " } : {}),
+        ...(checked === undefined ? {} : { completed: checked }),
         ...(linked ? { link: linked.link } : {}),
       },
     ];

@@ -58,6 +58,33 @@ describe("scratchpad Markdown outline", () => {
     ).toBe("First · Context · Third");
   });
 
+  it.each([
+    ["", "Empty scratchpad"],
+    [" \r\n\t- [ ]\r\n* [X]\n", "Empty scratchpad"],
+    ["-\r\n-\r", "-"],
+    [
+      "\t- [ ]\r\n* [x]  東京 😀  \r\n+ [[Été|résumé]]\n- [broken\n- extra",
+      "東京 😀 · [[Été|résumé]] · [broken",
+    ],
+    [
+      "[ ] 2026-03-08T01:59:59-05:00\n[X] 2026-03-08T03:00:00-04:00",
+      "2026-03-08T01:59:59-05:00 · 2026-03-08T03:00:00-04:00",
+    ],
+  ])("preserves outline text and line boundaries for %j", (body, expected) => {
+    const document = { ...scratchpad("a", "", ""), body };
+    expect(scratchpadPreview(document)).toBe(expected);
+  });
+
+  it("finds later text after empty tasks and reads the current body on each preview", () => {
+    const document = {
+      ...scratchpad("a", "", ""),
+      body: "- [ ]\r\n".repeat(10_000) + "- [x] last",
+    };
+    expect(scratchpadPreview(document)).toBe("last");
+    document.body = "- [ ] new first\n" + document.body;
+    expect(scratchpadPreview(document)).toBe("new first · last");
+  });
+
   it("reads draft tasks, notes, links, and hierarchy", () => {
     const source = `- [ ] Plan launch tomorrow 9am
   - Keep the announcement concise
