@@ -10,6 +10,8 @@ import { MemoryReplica } from "@mdbase-dev/sdk/testing";
 import { attachTaskNotes, seedRecord } from "../test/next-task-fixture";
 import { resolveTaskTypeDefinition } from "./tasknotes-collection";
 
+import rehearsalType from "../../tests/fixtures/mdbase-upgrades/v5-rehearsal/task.md?raw";
+import historicalPack from "../../vendor/mdbase-contracts/tasknotes.task-0.3.0-rc.20.json";
 import customType from "../../tests/fixtures/mdbase-upgrades/app-custom/task.md?raw";
 import customRecord from "../../tests/fixtures/mdbase-upgrades/app-custom/record.json";
 import userfieldsType from "../../tests/fixtures/mdbase-upgrades/matrix-userfields/task.md?raw";
@@ -19,6 +21,65 @@ function definition(document: string): Record<string, unknown> {
 }
 
 describe("real migrated TaskNotes type bootstrap", () => {
+  it("reads 765 filename-titled v5 plugin tasks after setup without a settings record", async () => {
+    const replica = new MemoryReplica({});
+    const fixture = await attachTaskNotes(replica);
+    try {
+      replica.seedResource("_types/task.md", rehearsalType);
+      const contract = historicalPack.provides.find(
+        ({ id }) => id === "tasknotes.task",
+      )!;
+      Object.assign(fixture.catalog.contracts[0]!, contract);
+      fixture.catalog.types[0]!.implements[0]!.version = contract.version;
+      const expected = Array.from({ length: 765 }, (_, index) => {
+        const title = `Rehearsal ${index}`;
+        const path = `Tasks/${title}.md`;
+        const status = `legacy-${index % 12}`;
+        const completed = index % 12 === 11;
+        const priority = ["legacy-normal", "legacy-high"][index % 2]!;
+        const due = index < 6 ? "2025-10-06T22:32" : "2025-10-07";
+        seedRecord(replica, {
+          path,
+          types: ["task"],
+          frontmatter: {
+            tags: ["task"],
+            status,
+            priority,
+            date_due: due,
+            date_scheduled: "2025-10-01",
+            date_created: "2025-09-30T19:20:00Z",
+            ...(completed ? { date_completed: "2025-10-08" } : {}),
+          },
+        });
+        return [
+          path,
+          {
+            title,
+            status,
+            priority,
+            due,
+            completed,
+            scheduled: "2025-10-01",
+            ...(completed ? { completedDate: "2025-10-08" } : {}),
+          },
+        ] as const;
+      });
+
+      await fixture.repository.initialize({ deferTaskIndex: true });
+      const rows = await fixture.repository.listSummaries({
+        limit: 765,
+        status: "all",
+      });
+      const byPath = new Map(rows.map((task) => [task.path, task]));
+      expect(rows).toHaveLength(expected.length);
+      for (const [path, fields] of expected) {
+        expect(byPath.get(path), path).toMatchObject(fields);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
   it("completes a task beside a completed task when the schema still names the role", async () => {
     const modelConfig = structuredClone(DEFAULT_MODEL_CONFIG);
     modelConfig.fieldMapping = {
