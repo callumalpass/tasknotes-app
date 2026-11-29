@@ -60,6 +60,42 @@ describe("recurring task occurrences", () => {
     ]);
   });
 
+  it("reprojects an offset-anchored series after zone, range and exception edits", () => {
+    const series = {
+      ...task,
+      title: "Équipe 東京",
+      scheduled: "2026-03-08T04:30:05Z",
+      timezone: "America/New_York",
+      recurrence: "FREQ=DAILY;COUNT=3",
+      completeInstances: [],
+      skippedInstances: [],
+    };
+    const dates = (tasks: Task[], end: string) =>
+      projectUpcomingTasks(tasks, "2026-03-06", end, 100).groups.map(
+        ({ date }) => date,
+      );
+    expect(dates([], "2026-03-10")).toEqual([]);
+    expect(dates([series], "2026-03-10")).toEqual([
+      "2026-03-07",
+      "2026-03-08",
+      "2026-03-09",
+    ]);
+    const moved = { ...series, timezone: "UTC" };
+    expect(dates([moved], "2026-03-09")).toEqual(["2026-03-08", "2026-03-09"]);
+    expect(
+      dates(
+        [
+          {
+            ...moved,
+            skippedInstances: ["2026-03-08"],
+            completeInstances: ["2026-03-09"],
+          },
+        ],
+        "2026-03-11",
+      ),
+    ).toEqual(["2026-03-10"]);
+  });
+
   it("preserves times and the scheduled-to-due offset", () => {
     const [entry] = taskOccurrencesBetween(task, "2026-08-12", "2026-08-12");
     expect(occurrenceTask(entry)).toMatchObject({
