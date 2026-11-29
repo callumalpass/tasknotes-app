@@ -1115,19 +1115,29 @@ export class NextTaskRepository implements TaskRepository {
   private async *taskIndexPages(signal: AbortSignal) {
     const types = [...this.models.keys()];
     let after: string | undefined;
+    let limit = TASK_INDEX_PAGE_SIZE;
     for (;;) {
       signal.throwIfAborted();
-      const page = await this.client.query(
-        {
-          types,
-          order_by: [{ field: "file.path", direction: "asc" }],
-          ...(after === undefined
-            ? {}
-            : { where: `file.path > ${JSON.stringify(after)}` }),
-          limit: TASK_INDEX_PAGE_SIZE,
-        },
-        { include: { effective: true }, signal: this.requestSignal(signal) },
-      );
+      const page = await this.client
+        .query(
+          {
+            types,
+            order_by: [{ field: "file.path", direction: "asc" }],
+            ...(after === undefined
+              ? {}
+              : { where: `file.path > ${JSON.stringify(after)}` }),
+            limit,
+          },
+          { include: { effective: true }, signal: this.requestSignal(signal) },
+        )
+        .catch((reason: unknown) => {
+          signal.throwIfAborted();
+          if (!isMdbaseError(reason, "too_large") || limit === 1) throw reason;
+          // Retry the same path frontier and retain the smaller request size.
+          limit = Math.floor(limit / 2);
+          return null;
+        });
+      if (!page) continue;
       signal.throwIfAborted();
       if (!page.complete)
         throw nativeUnsupported(
@@ -1135,8 +1145,7 @@ export class NextTaskRepository implements TaskRepository {
         );
       yield page.records;
       // A replica byte budget can shorten a page that still has more rows.
-      if (!(page.hasMore ?? page.records.length === TASK_INDEX_PAGE_SIZE))
-        return;
+      if (!(page.hasMore ?? page.records.length === limit)) return;
       const last = page.records.at(-1);
       if (!last || last.path === after)
         throw nativeUnsupported(

@@ -174,6 +174,58 @@ it("scans 2,500 tasks once with an edit between every page and quoted path front
   expect(new Map(rows.map((row) => [row.path, row.title]))).toEqual(expected);
 });
 
+it("opens a 1,000-task index across shortened pages and retries a refused frontier", async () => {
+  const f = await fixture(false, true);
+  const path = (index: number) => `Tasks/${String(index).padStart(4, "0")}.md`;
+  f.replica.renameElsewhere(f.id, path(0));
+  for (let i = 1; i < 1000; i++)
+    seedTask(f.replica, { title: `Task ${i}` }, { path: path(i) });
+
+  f.query.mockImplementation(async (input, options) => {
+    if (input.where && input.limit === 1000)
+      throw new MdbaseError({
+        code: "too_large",
+        recovery: "fix_request",
+        message: "The query reply exceeds its byte budget.",
+      });
+    const result = await f.queryRecords({ ...input, limit: 250 }, options);
+    return { ...result, hasMore: !!result.cursor };
+  });
+
+  await f.repository.initialize({ deferTaskIndex: true });
+  expect(f.query).not.toHaveBeenCalled();
+  await f.repository.initialize();
+  const rows = await f.repository.listSummaries({ limit: 1000 });
+  expect(rows.map((row) => row.path).sort()).toEqual(
+    Array.from({ length: 1000 }, (_, index) => path(index)),
+  );
+  const after = (index: number) => `file.path > ${JSON.stringify(path(index))}`;
+  expect(
+    f.query.mock.calls.map(([input]) => [input.limit, input.where]),
+  ).toEqual([
+    [1000, undefined],
+    [1000, after(249)],
+    [500, after(249)],
+    [500, after(499)],
+    [500, after(749)],
+  ]);
+});
+
+it("propagates a size refusal that persists at a one-record page", async () => {
+  const f = await fixture(false, true);
+  const failure = new MdbaseError({
+    code: "too_large",
+    recovery: "fix_request",
+    message: "One record exceeds the reply budget.",
+  });
+  f.query.mockRejectedValue(failure);
+
+  await expect(f.repository.initialize()).rejects.toBe(failure);
+  expect(f.query.mock.calls.map(([input]) => input.limit)).toEqual([
+    1000, 500, 250, 125, 62, 31, 15, 7, 3, 1,
+  ]);
+});
+
 // Simulate a replica byte budget. The SDK stand-in still sorts, evaluates the
 // predicate and pages the actual records. Only the number that fit is smaller.
 function shortIndexPages(
