@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 
 import { LoadingRows } from "../../components/loading";
 import { MiniCalendarView } from "./mini-calendar-view";
@@ -53,26 +53,23 @@ export function CalendarViewPresentation({
   ): Promise<void>;
   movingOverdue?: boolean;
 }) {
-  const [TaskCalendarView] = useState(calendarView.component);
   return execution.view.presentation?.type === "tasknotes.calendar" ? (
-    <Suspense fallback={<LoadingRows count={6} />}>
-      <TaskCalendarView
-        execution={execution}
-        preferences={preferences}
-        onSlotHeightChange={onSlotHeightChange}
-        identityTasks={identityTasks}
-        selected={selected}
-        selectedCreateValue={selectedCreateValue}
-        titleProperty={titleProperty}
-        onSelect={onSelect}
-        onCreate={onCreate}
-        onOpen={onOpen}
-        onToggle={onToggle}
-        onEdit={onEdit}
-        onMoveOverdueToToday={onMoveOverdueToToday}
-        movingOverdue={movingOverdue}
-      />
-    </Suspense>
+    <LoadedCalendar
+      execution={execution}
+      preferences={preferences}
+      onSlotHeightChange={onSlotHeightChange}
+      identityTasks={identityTasks}
+      selected={selected}
+      selectedCreateValue={selectedCreateValue}
+      titleProperty={titleProperty}
+      onSelect={onSelect}
+      onCreate={onCreate}
+      onOpen={onOpen}
+      onToggle={onToggle}
+      onEdit={onEdit}
+      onMoveOverdueToToday={onMoveOverdueToToday}
+      movingOverdue={movingOverdue}
+    />
   ) : (
     <MiniCalendarView
       execution={execution}
@@ -86,4 +83,32 @@ export function CalendarViewPresentation({
       onToggle={onToggle}
     />
   );
+}
+
+// An idle preload can still be in flight when navigation starts. Commit the
+// ready calendar directly once it resolves, including on a cold deep link.
+function LoadedCalendar(
+  props: ComponentProps<
+    typeof import("../task-calendar-view").TaskCalendarView
+  >,
+) {
+  const [Calendar, setCalendar] = useState(calendarView.current);
+  const [failure, setFailure] = useState<{ error: unknown }>();
+  useEffect(() => {
+    if (Calendar) return;
+    let mounted = true;
+    void calendarView.load().then(
+      (component) => {
+        if (mounted) setCalendar(() => component);
+      },
+      (error) => {
+        if (mounted) setFailure({ error });
+      },
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [Calendar]);
+  if (failure) throw failure.error;
+  return Calendar ? <Calendar {...props} /> : <LoadingRows count={6} />;
 }

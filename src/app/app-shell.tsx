@@ -121,6 +121,7 @@ import {
   shortcutLabel,
 } from "./keyboard-shortcuts";
 import { useRepository } from "./repository-context";
+import { MoreScreen } from "./more-screen";
 import { SearchScreen } from "./search-screen";
 import {
   SCRATCHPAD_NAVIGATION_KEY,
@@ -149,10 +150,6 @@ import type { ProjectShortcut } from "../domain/project-shortcuts";
 import type { TaskView } from "../domain/view";
 import type { OperationalError } from "../application/operational-error";
 
-const MoreScreen = lazy(() =>
-  import("./more-screen").then((module) => ({ default: module.MoreScreen })),
-);
-
 const ScratchpadScreen = lazy(() =>
   import("./scratchpad-screen").then((module) => ({
     default: module.ScratchpadScreen,
@@ -175,18 +172,23 @@ export function AppShell() {
   const projectLinks = useProjectShortcuts();
   const [sidebarCollapsed, setSidebarCollapsed] =
     useState(readSidebarCollapsed);
+  // The note renderer and the calendar load while the app is idle, so the
+  // first task and the first calendar open without a loading state.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
-    const warm = () => {
-      warmTaskNotesEditor();
-      warmCalendarView();
-    };
+    const editorTimer = window.setTimeout(warmTaskNotesEditor, 1500);
     if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(warm);
-      return () => window.cancelIdleCallback(handle);
+      const handle = window.requestIdleCallback(warmCalendarView);
+      return () => {
+        window.cancelIdleCallback(handle);
+        window.clearTimeout(editorTimer);
+      };
     }
-    const timer = window.setTimeout(warm, 1500);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(warmCalendarView, 1500);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(editorTimer);
+    };
   }, []);
   const toggleSidebar = useCallback(
     () =>
@@ -625,24 +627,20 @@ export function AppShell() {
             <ImportScreen />
           </Suspense>
         ) : workspacePage === "more" ? (
-          <Suspense fallback={<LoadingRows />}>
-            <MoreScreen
-              onImport={
-                ImportScreen ? () => navigate({ page: "import" }) : undefined
-              }
-              calendarPreferences={calendarPreferences}
-              section={
-                workspace.page === "more" ? workspace.section : undefined
-              }
-              onCalendarPreferencesChange={updateCalendarPreferences}
-              onSection={(section, replace) =>
-                navigate(
-                  section ? { page: "more", section } : { page: "more" },
-                  replace,
-                )
-              }
-            />
-          </Suspense>
+          <MoreScreen
+            onImport={
+              ImportScreen ? () => navigate({ page: "import" }) : undefined
+            }
+            calendarPreferences={calendarPreferences}
+            section={workspace.page === "more" ? workspace.section : undefined}
+            onCalendarPreferencesChange={updateCalendarPreferences}
+            onSection={(section, replace) =>
+              navigate(
+                section ? { page: "more", section } : { page: "more" },
+                replace,
+              )
+            }
+          />
         ) : workspace.page === "home" && viewsLoading ? (
           <HomeViewLoading />
         ) : workspacePage === "views" || workspacePage === "view" ? (
