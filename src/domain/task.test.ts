@@ -49,6 +49,20 @@ describe("task dates", () => {
     ).toBe("1900-01-01T05:42:15");
   });
 
+  it("uses the current timezone when recurrence projections switch zones", async () => {
+    const instant = "1900-01-01T00:00:05.125Z";
+    expect(normalizeTaskDateTime(instant, "Asia/Kathmandu")).toBe(
+      "1900-01-01T05:41:21.125",
+    );
+    await Promise.resolve();
+    expect(normalizeTaskDateTime(instant, "UTC")).toBe(
+      "1900-01-01T00:00:05.125",
+    );
+    expect(normalizeTaskDateTime(instant, "Asia/Kathmandu")).toBe(
+      "1900-01-01T05:41:21.125",
+    );
+  });
+
   it.each([
     ["2026-03-08T06:59:59.999Z", "2026-03-08T01:59:59.999"],
     ["2026-03-08T07:00:00Z", "2026-03-08T03:00:00"],

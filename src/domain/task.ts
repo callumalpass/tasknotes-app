@@ -391,10 +391,9 @@ export function isTaskDateOverdue(
   return taskDatePart(value, timezone) < todayString(now, timezone);
 }
 
-// Offset-bearing recurrence anchors often share a collection zone. Reuse the
-// seconds formatter for the synchronous scan, including historical zones
-// whose offset has a seconds component.
-const secondsFormatters = new Map<string, Intl.DateTimeFormat>();
+// Recurrence anchors in a collection usually share a timezone.
+let secondsFormatter:
+  { zone: string; formatter: Intl.DateTimeFormat } | undefined;
 
 /** A due or scheduled edit stores the collection wall time. */
 export function normalizeTaskDateTime(
@@ -408,17 +407,16 @@ export function normalizeTaskDateTime(
   const instant = dateFromStorage(trimmed);
   if (!instant) return trimmed;
   const zone = timezone ?? runtimeTimezone();
-  let formatter = secondsFormatters.get(zone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en", {
-      timeZone: zone,
-      second: "2-digit",
-    });
-    if (!secondsFormatters.size)
-      queueMicrotask(() => secondsFormatters.clear());
-    secondsFormatters.set(zone, formatter);
+  if (secondsFormatter?.zone !== zone) {
+    secondsFormatter = {
+      zone,
+      formatter: new Intl.DateTimeFormat("en", {
+        timeZone: zone,
+        second: "2-digit",
+      }),
+    };
   }
-  const second = formatter.format(instant).padStart(2, "0");
+  const second = secondsFormatter.formatter.format(instant).padStart(2, "0");
   const fraction = instant.toISOString().slice(19, 23);
   return `${calendarInstantToDate(instant.getTime(), zone)}:${second}${fraction === ".000" ? "" : fraction}`;
 }

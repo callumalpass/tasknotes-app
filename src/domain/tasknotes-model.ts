@@ -90,6 +90,11 @@ const READ_ALIASES: Partial<
   blockedBy: ["blockedBy", "blocked_by"],
 };
 
+const readAliases = Object.entries(READ_ALIASES) as [
+  keyof TaskNotesModelConfig["fieldMapping"],
+  string[],
+][];
+
 export class TaskNotesValidationError extends Error {
   constructor(readonly issues: TaskValidationIssue[]) {
     super(
@@ -148,8 +153,6 @@ export interface MaterializedOccurrenceTransition {
 
 export class TaskNotesTaskModel {
   readonly config: TaskCollectionConfiguration;
-  private readonly fieldAliases: { canonical: string; aliases: string[] }[];
-  private readonly customFieldsByLower = new Map<string, string[]>();
   private readonly recordsFolder: string;
   private readonly pathPattern?: string;
 
@@ -177,32 +180,6 @@ export class TaskNotesTaskModel {
       linkWriteFormat: config.linkWriteFormat ?? "wikilink",
       timezone: config.timezone,
     };
-    const mapping = this.config.fieldMapping;
-    this.fieldAliases = Object.entries(READ_ALIASES).flatMap(
-      ([role, aliases]) => {
-        const canonical = mapping[role as keyof typeof mapping];
-        return canonical
-          ? [
-              {
-                canonical,
-                aliases: aliases.filter((alias) => alias !== canonical),
-              },
-            ]
-          : [];
-      },
-    );
-    const reserved = new Set(
-      [...Object.values(mapping), "id", "tags", "type", "types"].map((name) =>
-        name.toLocaleLowerCase(),
-      ),
-    );
-    for (const { key } of this.config.userFields) {
-      const lower = key.toLocaleLowerCase();
-      if (reserved.has(lower)) continue;
-      const fields = this.customFieldsByLower.get(lower);
-      if (fields) fields.push(key);
-      else this.customFieldsByLower.set(lower, [key]);
-    }
     this.recordsFolder = options.recordsFolder ?? "tasks";
     this.pathPattern = options.pathPattern;
   }
@@ -1090,7 +1067,10 @@ export class TaskNotesTaskModel {
     removeAliases: boolean,
   ): Record<string, unknown> {
     let result = removeAliases ? { ...source } : source;
-    for (const { canonical, aliases } of this.fieldAliases) {
+    const { fieldMapping, userFields } = this.config;
+    for (const [role, aliases] of readAliases) {
+      const canonical = fieldMapping[role];
+      if (!canonical) continue;
       if (!Object.hasOwn(result, canonical)) {
         for (const alias of aliases) {
           if (!Object.hasOwn(result, alias)) continue;
@@ -1100,39 +1080,43 @@ export class TaskNotesTaskModel {
         }
       }
       if (removeAliases) {
-        for (const alias of aliases) delete result[alias];
+        for (const alias of aliases) {
+          if (alias !== canonical) delete result[alias];
+        }
       }
     }
     if (
-      !this.customFieldsByLower.size ||
+      !userFields.length ||
       (!removeAliases &&
-        this.config.userFields.every(({ key }) => Object.hasOwn(result, key)))
+        userFields.every(({ key }) => Object.hasOwn(result, key)))
     )
       return result;
 
-    // A sparse record may omit most configured fields. Scan its keys once,
-    // retaining only legacy spellings in their original precedence order.
-    const matches = new Map<string, string[]>();
+    const reserved = new Set(
+      [...Object.values(fieldMapping), "id", "tags", "type", "types"].map(
+        (name) => name.toLocaleLowerCase(),
+      ),
+    );
+    const spellings = new Map<string, string[]>();
     for (const spelling of Object.keys(result)) {
-      const fields = this.customFieldsByLower.get(spelling.toLocaleLowerCase());
-      if (!fields) continue;
-      for (const key of fields) {
-        if (spelling === key) continue;
-        const aliases = matches.get(key);
-        if (aliases) aliases.push(spelling);
-        else matches.set(key, [spelling]);
-      }
+      const lower = spelling.toLocaleLowerCase();
+      if (reserved.has(lower)) continue;
+      const matches = spellings.get(lower);
+      if (matches) matches.push(spelling);
+      else spellings.set(lower, [spelling]);
     }
-    if (matches.size) {
-      for (const { key } of this.config.userFields) {
-        const aliases = matches.get(key);
-        if (!aliases) continue;
-        if (!Object.hasOwn(result, key)) {
-          if (result === source) result = { ...source };
-          result[key] = result[aliases[0]!];
-        }
-        if (removeAliases) {
-          for (const alias of aliases) delete result[alias];
+    for (const { key } of userFields) {
+      if (!removeAliases && Object.hasOwn(result, key)) continue;
+      const matches = spellings.get(key.toLocaleLowerCase());
+      if (!matches) continue;
+      if (!Object.hasOwn(result, key)) {
+        if (result === source) result = { ...source };
+        const alias = matches.find((spelling) => spelling !== key);
+        if (alias) result[key] = result[alias];
+      }
+      if (removeAliases) {
+        for (const alias of matches) {
+          if (alias !== key) delete result[alias];
         }
       }
     }
