@@ -353,25 +353,32 @@ export class DemoTaskRepository implements TaskRepository {
     request: FieldCompletionRequest,
   ): Promise<FieldCompletion[]> {
     if (request.kind === "values")
-      return completeTaskValues([...this.tasks.values()], request);
+      return completeTaskValues(this.tasks.values(), request);
     const query = request.query?.trim().toLocaleLowerCase() ?? "";
-    const records = [...this.tasks.values()]
-      .filter(
-        (task) =>
-          !query ||
-          task.title.toLocaleLowerCase().includes(query) ||
-          task.path.toLocaleLowerCase().includes(query),
+    const records: FieldCompletion[] = [];
+    const limit = Math.trunc(request.limit ?? 12) || 0;
+    for (const task of this.tasks.values()) {
+      if (limit >= 0 && records.length >= limit) break;
+      if (
+        query &&
+        !task.title.toLocaleLowerCase().includes(query) &&
+        !task.path.toLocaleLowerCase().includes(query)
       )
-      .slice(0, request.limit ?? 12)
-      .map((task) => ({
-        kind: "record" as const,
+        continue;
+      records.push({
+        kind: "record",
         value: `[[${task.path.replace(/\.md$/i, "")}|${task.title}]]`,
         label: task.title,
         detail: task.path,
         path: task.path,
         taskId: task.id,
-      }));
-    return usedValuesFirst(this.tasks.values(), request, records);
+      });
+    }
+    return usedValuesFirst(
+      this.tasks.values(),
+      request,
+      limit < 0 ? records.slice(0, limit) : records,
+    );
   }
 
   async create(

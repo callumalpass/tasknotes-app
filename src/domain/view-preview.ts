@@ -177,19 +177,21 @@ function evaluationContext(
 ) {
   let note: Record<string, unknown> | undefined;
   let files: NonNullable<EvaluationContext["files"]> | undefined;
-  const file = {
-    path: task.path,
-    properties: task.frontmatter,
-    tags: task.tags,
-  };
+  let file: ReturnType<typeof createFileContext> | undefined;
   let resolutions: ReturnType<typeof createLinkResolutionMap> | undefined;
   return {
     get note() {
       return (note ??= taskProperties(task));
     },
-    file,
+    get file() {
+      return (file ??= createFileContext({
+        path: task.path,
+        properties: task.frontmatter,
+        tags: task.tags,
+      }));
+    },
     get files() {
-      return (files ??= file.path ? [createFileContext(file)] : []);
+      return (files ??= task.path ? [this.file] : []);
     },
     formulas,
     functions,

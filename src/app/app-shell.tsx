@@ -84,6 +84,7 @@ import {
 } from "../components/overlays/use-presence";
 import { LoadingRows } from "../components/loading";
 import { GlobalTaskCapture } from "../components/global-task-capture";
+import { preloadTaskCapture } from "../domain/task-capture";
 import { OperationErrorNotice } from "../components/operation-error-notice";
 import {
   useWorkspaceNavigation,
@@ -127,7 +128,7 @@ import {
   SEARCH_NAVIGATION_KEY,
 } from "./navigation-views";
 import { transitionSidebar } from "./navigation-transition";
-import { TaskScreen } from "./task-screen";
+import { TaskScreen, warmTaskNotesEditor } from "./task-screen";
 import {
   useNavigationViews,
   type ViewDiscoveryFailure,
@@ -171,14 +172,19 @@ export function AppShell() {
   const projectLinks = useProjectShortcuts();
   const [sidebarCollapsed, setSidebarCollapsed] =
     useState(readSidebarCollapsed);
-  // Warm the calendar for workspace navigation while the app is idle.
+  // The note renderer and the calendar load while the app is idle, so the
+  // first task and the first calendar open without a loading state.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
+    const warm = () => {
+      warmTaskNotesEditor();
+      warmCalendarView();
+    };
     if (typeof window.requestIdleCallback === "function") {
-      const calendar = window.requestIdleCallback(warmCalendarView);
-      return () => window.cancelIdleCallback(calendar);
+      const handle = window.requestIdleCallback(warm);
+      return () => window.cancelIdleCallback(handle);
     }
-    const timer = window.setTimeout(warmCalendarView, 1500);
+    const timer = window.setTimeout(warm, 1500);
     return () => window.clearTimeout(timer);
   }, []);
   const toggleSidebar = useCallback(
@@ -231,7 +237,10 @@ export function AppShell() {
     useWorkspaceNavigation(navigationViews);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paletteRequest, setPaletteRequest] = useState(0);
-  const openCapture = useCallback(() => setCaptureOpen(true), []);
+  const openCapture = useCallback(() => {
+    preloadTaskCapture();
+    setCaptureOpen(true);
+  }, []);
   const [viewCreationRequest, setViewCreationRequest] = useState(0);
   const [addedNotice, setAddedNotice] = useState<{
     task: TaskSummary;
@@ -379,11 +388,11 @@ export function AppShell() {
       )
         return;
       event.preventDefault();
-      setCaptureOpen(true);
+      openCapture();
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [openCapture]);
 
   useEffect(() => {
     // Only collections whose reminders mdbase delivers listen for wake-ups.
@@ -558,7 +567,7 @@ export function AppShell() {
           className="global-capture-navigation"
           title={translate`New task (Q / N / ${shortcutLabel("N")})`}
           type="button"
-          onClick={() => setCaptureOpen(true)}
+          onClick={openCapture}
         >
           <Plus aria-hidden="true" size={19} strokeWidth={1.8} />
           <span>
@@ -731,7 +740,7 @@ export function AppShell() {
       {route.page !== "task" && showGlobalCaptureFab ? (
         <CaptureFab
           aria-keyshortcuts="Control+N Meta+N"
-          onClick={() => setCaptureOpen(true)}
+          onClick={openCapture}
         />
       ) : null}
       <KeyboardLayer
