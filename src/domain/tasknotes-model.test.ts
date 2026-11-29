@@ -76,6 +76,37 @@ describe("TaskNotes task model app boundary", () => {
     expect(frontmatter.Energy).toBe(1);
   });
 
+  it("uses a custom field's current key when resolving legacy spellings", () => {
+    const configured = new TaskNotesTaskModel(model.configuration());
+    const input = {
+      path: "tasks/legacy.md",
+      frontmatter: { title: "Legacy", Energy: 1, EFFORT: 3 },
+    };
+    expect(configured.readSummary(input).customProperties.energy).toBe(1);
+
+    configured.config.userFields[0]!.key = "effort";
+
+    expect(configured.readSummary(input).customProperties.effort).toBe(3);
+    const saved = configured.update(configured.read({ ...input, body: "" }), {
+      title: "Edited",
+    });
+    expect(saved.frontmatter.effort).toBe(3);
+    expect(saved.frontmatter).not.toHaveProperty("EFFORT");
+  });
+
+  it("uses the current field mapping for legacy built-in aliases", () => {
+    const configured = new TaskNotesTaskModel(model.configuration());
+    const input = {
+      path: "tasks/legacy.md",
+      frontmatter: { title: "Legacy", time_estimate: 25 },
+    };
+    expect(configured.readSummary(input).timeEstimate).toBe(25);
+
+    configured.config.fieldMapping.timeEstimate = "estimate";
+
+    expect(configured.readSummary(input).timeEstimate).toBe(25);
+  });
+
   it("reads Unicode custom spellings from each current record and schema", () => {
     const configured = (keys: string[]) =>
       new TaskNotesTaskModel({
