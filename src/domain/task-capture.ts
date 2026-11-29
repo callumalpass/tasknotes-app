@@ -153,30 +153,38 @@ function knownProjectRanges(
   const names = projects
     .filter((name) => /[^\p{L}\p{N}_-]/u.test(name))
     .sort((left, right) => right.length - left.length);
-  const lowered = text.toLocaleLowerCase();
+  const masks = new Map<string, string>();
   const ranges: { start: number; end: number; mask: string }[] = [];
   let marker = 0x4e00;
-  let index = lowered.indexOf(trigger);
+  let index = text.indexOf(trigger);
   while (index >= 0) {
     const start = index + trigger.length;
     if (index === 0 || /\s/u.test(text[index - 1])) {
       const name = names.find((candidate) => {
         const end = start + candidate.length;
         return (
-          lowered.startsWith(candidate.toLocaleLowerCase(), start) &&
+          text.slice(start, end).toLocaleLowerCase() ===
+            candidate.toLocaleLowerCase() &&
           (end === text.length || /[\s.,;:!?]/u.test(text[end]))
         );
       });
       if (name) {
         // Pick a word character absent from the input to avoid aliasing real projects.
-        while (text.includes(String.fromCharCode(marker))) marker++;
-        const mask = String.fromCharCode(marker++).repeat(name.length);
+        const typed = text.slice(start, start + name.length);
+        let mask = masks.get(typed);
+        if (!mask) {
+          while (marker <= 0x9fff && text.includes(String.fromCharCode(marker)))
+            marker++;
+          if (marker > 0x9fff) break;
+          mask = String.fromCharCode(marker++).repeat(name.length);
+          masks.set(typed, mask);
+        }
         ranges.push({ start, end: start + name.length, mask });
-        index = lowered.indexOf(trigger, start + name.length);
+        index = text.indexOf(trigger, start + name.length);
         continue;
       }
     }
-    index = lowered.indexOf(trigger, start);
+    index = text.indexOf(trigger, start);
   }
   return ranges;
 }

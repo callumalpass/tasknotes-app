@@ -128,3 +128,15 @@ it.each([31, 533])(
     }
   },
 );
+
+it.each([
+  ["en-US", "2024-03-04"],
+  ["en-AU", "2024-04-03"],
+])("interprets an ambiguous numeric date in %s", async (locale, expected) => {
+  const { input } = await parseTaskCapture(
+    "Review due 03/04/2024",
+    defaultTaskCollectionConfiguration(),
+    locale,
+  );
+  expect(input).toMatchObject({ title: "Review", due: expected });
+});
