@@ -361,12 +361,11 @@ it.each(["refused", "approval_window_closed", "expired"] as const)(
     mdbase.fixture.set("signed_out");
     const signedOut = mdbase.getSnapshot();
     const outcome = deferred<void>();
-    const authorize = vi.fn(async () => {
+    controls.setHandler("authorize", async () => {
       controls.publishSnapshot({ ...signedOut, status: "authorizing" });
       await outcome.promise;
-      return { ...signedOut, problem };
+      controls.publishSnapshot({ ...signedOut, problem });
     });
-    controls.setHandler("authorize", authorize);
     render(
       <TaskNotesApp
         mdbase={mdbase}
