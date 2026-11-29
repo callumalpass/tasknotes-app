@@ -49,23 +49,23 @@ export async function parseTaskCapture(
     ...dayPartsInTitle(text),
     ...choiceWordsInTitle(text, configuration),
   ].sort((left, right) => left.start - right.start);
-  const projectWords = knownProjectSpaces(
+  const projectWords = knownProjectRanges(
     text,
     knownProjects,
     captureTriggers(configuration),
   );
-  const readable = (value: string) =>
-    projectWords.reduce(
-      (current, space) =>
-        current.slice(0, space) + PROJECT_SPACE + current.slice(space + 1),
-      titleWords.reduce(
-        (current, { start, end }) =>
-          current.slice(0, start) +
-          titleWordMask(end - start) +
-          current.slice(end),
-        value,
-      ),
+  const readable = (value: string) => {
+    let masked = titleWords.reduce(
+      (current, { start, end }) =>
+        current.slice(0, start) +
+        titleWordMask(end - start) +
+        current.slice(end),
+      value,
     );
+    for (const { start, end, mask } of projectWords)
+      masked = masked.slice(0, start) + mask + masked.slice(end);
+    return masked;
+  };
   // The portable parser has no phrase for a day of the month.
   const monthly = monthlyPhrase(text, locale);
   const source = monthly
@@ -82,8 +82,11 @@ export async function parseTaskCapture(
       data.scheduledDate = nextMonthDay(monthly.day, configuration.timezone);
   }
   let { spans } = parsed;
-  data.projects = data.projects?.map((project) =>
-    project.replaceAll(PROJECT_SPACE, " "),
+  const projectNames = new Map(
+    projectWords.map(({ start, end, mask }) => [mask, text.slice(start, end)]),
+  );
+  data.projects = data.projects?.map(
+    (project) => projectNames.get(project) ?? project,
   );
   data.title = restoreTitleWords(data.title, titleWords, text);
   // A frequency that stays in the title names the task ("weekly review");
@@ -93,7 +96,11 @@ export async function parseTaskCapture(
     spans = spans.filter((span) => span.kind !== "recurrence");
   }
   const highlights = captureHighlightsFromSpans(
-    spans,
+    spans.map((span) =>
+      span.kind === "project"
+        ? { ...span, text: text.trimStart().slice(span.start, span.end) }
+        : span,
+    ),
     captureTriggers(configuration),
   );
   if (monthly)
@@ -133,28 +140,22 @@ function nextMonthDay(day: number, timezone?: string): string {
   }
 }
 
-/** Stands in for a space inside a project name, keeping every offset. */
-const PROJECT_SPACE = "\u01C2";
-
-/**
- * Finds the spaces inside a known project typed after its trigger, so
- * `+Product refresh` reads as that project, not `Product` and a stray word.
- * The longest name wins, and only whole words match.
- */
-function knownProjectSpaces(
+/** Protect known project phrases as single words of the same UTF-16 length. */
+function knownProjectRanges(
   text: string,
   projects: readonly string[],
   triggers: readonly NlpTriggerConfig[],
-): number[] {
+) {
   const trigger = triggers.find(
     ({ propertyId }) => propertyId === "projects",
   )?.trigger;
   if (!trigger) return [];
   const names = projects
-    .filter((name) => /\s/u.test(name))
+    .filter((name) => /[^\p{L}\p{N}_-]/u.test(name))
     .sort((left, right) => right.length - left.length);
   const lowered = text.toLocaleLowerCase();
-  const spaces: number[] = [];
+  const ranges: { start: number; end: number; mask: string }[] = [];
+  let marker = 0x4e00;
   let index = lowered.indexOf(trigger);
   while (index >= 0) {
     const start = index + trigger.length;
@@ -166,12 +167,18 @@ function knownProjectSpaces(
           (end === text.length || /[\s.,;:!?]/u.test(text[end]))
         );
       });
-      for (let offset = 0; name && offset < name.length; offset++)
-        if (/\s/u.test(name[offset])) spaces.push(start + offset);
+      if (name) {
+        // Pick a word character absent from the input to avoid aliasing real projects.
+        while (text.includes(String.fromCharCode(marker))) marker++;
+        const mask = String.fromCharCode(marker++).repeat(name.length);
+        ranges.push({ start, end: start + name.length, mask });
+        index = lowered.indexOf(trigger, start + name.length);
+        continue;
+      }
     }
     index = lowered.indexOf(trigger, start);
   }
-  return spaces;
+  return ranges;
 }
 
 /** The parser drops symbols, so a stand-in has to read as a word of equal length. */
