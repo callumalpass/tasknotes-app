@@ -41,19 +41,29 @@ describe("previewViewDraft", () => {
     expect(previewViewDraft(draft, [task]).tasks).toEqual([task]);
   });
 
-  it("keeps repeated timed values intact when filtering by day and time", () => {
-    const model = new TaskNotesTaskModel();
-    const scheduled = "2026-08-07T14:00";
-    const tasks = [scheduled, "2026-08-07T09:00", scheduled].map((value, i) =>
-      model.create({ title: String(i), scheduled: value }, { id: String(i) }),
-    );
-    const draft = {
-      ...emptyViewDraft("obsidian-bases"),
-      filter:
-        'date(note.scheduled).date() == date("2026-08-07") && date(note.scheduled).time() == "14:00:00"',
-    };
-    expect(previewViewDraft(draft, tasks).tasks).toEqual([tasks[0], tasks[2]]);
-  });
+  it.each(["direct", "formula"])(
+    "keeps repeated timed values intact in a %s date filter",
+    (kind) => {
+      const model = new TaskNotesTaskModel();
+      const scheduled = "2026-08-07T14:00";
+      const tasks = [scheduled, "2026-08-07T09:00", scheduled].map((value, i) =>
+        model.create({ title: String(i), scheduled: value }, { id: String(i) }),
+      );
+      const draft = emptyViewDraft("obsidian-bases");
+      const expression =
+        'date(note.scheduled).date() == date("2026-08-07") && date(note.scheduled).time() == "14:00:00"';
+      draft.filter = kind === "direct" ? expression : "formula.visible";
+      if (kind === "formula") {
+        draft.computedProperties = [
+          { name: "visible", expression, scope: "view" },
+        ];
+      }
+      expect(previewViewDraft(draft, tasks).tasks).toEqual([
+        tasks[0],
+        tasks[2],
+      ]);
+    },
+  );
 
   it("sorts using a dependent formula across the repeated DST hour and keeps ties stable", () => {
     const model = new TaskNotesTaskModel();
@@ -113,6 +123,115 @@ describe("previewViewDraft", () => {
       count: 4,
       tasks: [tasks[4], tasks[3], tasks[2]],
     });
+  });
+
+  it("evaluates nested filter formulas against each row and reads the current draft on every scan", () => {
+    const model = new TaskNotesTaskModel();
+    const base = model.create({ title: "Réviser" }, { id: "review" });
+    const tasks = [
+      "2026-11-01T01:30:00-05:00",
+      "2026-11-01T01:30:00-04:00",
+      "malformed date",
+      undefined,
+    ].map((scheduled, index) => ({
+      ...base,
+      id: String(index),
+      scheduled,
+      timezone: "America/New_York",
+      frontmatter: { 次の手順: 0 },
+      customProperties: { 次の手順: 1 },
+    }));
+    const draft = emptyViewDraft("obsidian-bases");
+    draft.computedProperties = [
+      {
+        name: " eligible ",
+        expression: 'note["次の手順"] == 1',
+        scope: "source",
+      },
+      {
+        name: "early",
+        expression: 'date(note.scheduled) < date("2026-11-01T06:00:00Z")',
+        scope: "source",
+      },
+      {
+        name: "visible",
+        expression: "formula.eligible && formula.early",
+        scope: "view",
+      },
+    ];
+    draft.filter = { and: ["formula.visible", 'note.title == "Réviser"'] };
+    expect(tasksForViewDraft(draft, [])).toEqual([]);
+    expect(tasksForViewDraft(draft, tasks)).toEqual([tasks[1]]);
+
+    tasks[1] = { ...tasks[1], customProperties: { 次の手順: 0 } };
+    expect(tasksForViewDraft(draft, tasks)).toEqual([]);
+
+    draft.computedProperties[0].expression = 'note["次の手順"] == 0';
+    expect(tasksForViewDraft(draft, tasks)).toEqual([tasks[1]]);
+  });
+
+  it.each([
+    ["", "formula.visible == null", true],
+    ["(", "formula.visible == null", false],
+    ["true &&", "formula.visible", true],
+    ["formula.visible", "formula.visible", false],
+    ["true", "formula.visible &&", null],
+  ] as const)(
+    "preserves evaluator behavior for formula %j in filter %j",
+    (expression, filter, matches) => {
+      const task = new TaskNotesTaskModel().create(
+        { title: "Task" },
+        { id: "task" },
+      );
+      const draft = emptyViewDraft("obsidian-bases");
+      draft.filter = filter;
+      draft.computedProperties = [
+        { name: "visible", expression, scope: "view" },
+      ];
+      expect(tasksForViewDraft(draft, [task])).toEqual(
+        matches === null ? null : matches ? [task] : [],
+      );
+    },
+  );
+
+  it("lets the evaluator handle a formula that exceeds the parser stack", () => {
+    const task = new TaskNotesTaskModel().create(
+      { title: "Task" },
+      { id: "task" },
+    );
+    const draft = emptyViewDraft("obsidian-bases");
+    draft.filter = { or: ["formula.nested", "formula.keep"] };
+    draft.computedProperties = [
+      {
+        name: "nested",
+        expression: "(".repeat(30_000) + "true" + ")".repeat(30_000),
+        scope: "view",
+      },
+      { name: "keep", expression: "note.title == 'Task'", scope: "view" },
+    ];
+    expect(tasksForViewDraft(draft, [task])).toEqual([task]);
+    draft.filter = "formula.nested";
+    expect(tasksForViewDraft(draft, [task])).toEqual([]);
+  });
+
+  it("keeps source order and per-row formula values across 10,000 tasks", () => {
+    const task = new TaskNotesTaskModel().create(
+      { title: "Task" },
+      { id: "task" },
+    );
+    const tasks = Array.from({ length: 10_000 }, (_, index) => ({
+      ...task,
+      id: String(index),
+      customProperties: { points: index % 10 },
+    }));
+    const draft = emptyViewDraft("obsidian-bases");
+    draft.filter = "formula.keep";
+    draft.computedProperties = [
+      { name: "keep", expression: "note.points == 3", scope: "view" },
+    ];
+    expect(tasksForViewDraft(draft, tasks)).toEqual(
+      tasks.filter((_, index) => index % 10 === 3),
+    );
   });
 
   it("does not claim a live result for CEL drafts", () => {
