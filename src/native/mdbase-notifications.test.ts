@@ -364,7 +364,7 @@ function manager(
       connection:
         overrides.connection ??
         vi.fn(() => ({
-          id: "collection",
+          missingTimersState: "reauthorization_required",
           ...(overrides.noTimers?.() ? {} : { timers: connect }),
         })),
     },

@@ -4121,6 +4121,7 @@ msgid "Not answered"
 msgstr "未回答"
 
 #: src/app/more-screen.tsx
+#: src/app/notification-label.ts
 msgid "Not available"
 msgstr "利用できません"
 
@@ -4837,6 +4838,10 @@ msgstr "リマインダーの時刻"
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "リマインダー"
+
+#: src/app/more-screen.tsx
+msgid "Reminders are saved on tasks. Background notifications aren't available yet for Private collections."
+msgstr "リマインダーはタスクに保存されます。プライベートコレクションでは、バックグラウンド通知はまだ利用できません。"
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx

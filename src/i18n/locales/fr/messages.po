@@ -4122,6 +4122,7 @@ msgid "Not answered"
 msgstr "Sans réponse"
 
 #: src/app/more-screen.tsx
+#: src/app/notification-label.ts
 msgid "Not available"
 msgstr "Indisponible"
 
@@ -4838,6 +4839,10 @@ msgstr "Heure du rappel"
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "Rappels"
+
+#: src/app/more-screen.tsx
+msgid "Reminders are saved on tasks. Background notifications aren't available yet for Private collections."
+msgstr "Les rappels sont enregistrés dans les tâches. Les notifications en arrière-plan ne sont pas encore disponibles pour les collections privées."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
