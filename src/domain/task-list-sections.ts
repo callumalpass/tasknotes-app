@@ -4,7 +4,7 @@ import {
   shiftTaskDate,
 } from "./task-date-actions";
 import { taskDatePart, taskDayStanding, todayString } from "./task";
-import { compareOverdueTasks } from "./overdue-order";
+import { effectiveOverdueDate } from "./overdue-order";
 
 import type { CreateTaskInput, TaskSummary, UpdateTaskInput } from "./task";
 import type { TaskViewRow } from "./view";
@@ -40,10 +40,14 @@ export function sectionTaskViewRows(
   for (const row of rows) {
     byKey.get(taskDayStanding(row.task, today))?.rows.push(row);
   }
-  if (!options.preserveOrder) {
-    byKey
-      .get("overdue")
-      ?.rows.sort((left, right) => compareOverdueTasks(left.task, right.task));
+  const overdue = byKey.get("overdue")!;
+  if (!options.preserveOrder && overdue.rows.length > 1) {
+    // Converting an instant into the task's local day only needs to happen
+    // once per sort key, even when the row participates in many comparisons.
+    overdue.rows = overdue.rows
+      .map((row) => ({ row, date: effectiveOverdueDate(row.task) }))
+      .sort((left, right) => left.date.localeCompare(right.date))
+      .map(({ row }) => row);
   }
   return options.includeEmpty
     ? sections
