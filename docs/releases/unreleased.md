@@ -1,5 +1,7 @@
 # Unreleased
 
+- Added regression coverage for reading 765 Obsidian v5 tasks with filename titles, custom statuses and minute-precision dates after collection setup (#436).
+
 - Quick capture keeps the full project name the first time you type a name such as `+R&D` or `+release.v2`.
 
 - Collection setup now accepts the scheduled and due times written by the TaskNotes Obsidian plugin. Thanks to @iantierney for reporting (TaskNotes #2706).
