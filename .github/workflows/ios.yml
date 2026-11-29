@@ -53,7 +53,7 @@ jobs:
 
       - name: Verify built application metadata
         run: |
-          plist="$RUNNER_TEMP/tasknotes-ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist"
+          plist="$RUNNER_TEMP/tasknotes-ios/Build/Products/Debug-iphonesimulator/TaskNotes.app/Info.plist"
           name=$(plutil -extract CFBundleName raw -o - "$plist")
           display_name=$(plutil -extract CFBundleDisplayName raw -o - "$plist")
           identifier=$(plutil -extract CFBundleIdentifier raw -o - "$plist")
