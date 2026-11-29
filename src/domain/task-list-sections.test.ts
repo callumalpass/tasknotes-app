@@ -28,6 +28,37 @@ describe("sectionTaskViewRows", () => {
         ?.rows,
     ).toEqual(rows);
   });
+  it("keeps equal local days stable across the DST change and reorders edited dates", () => {
+    const east = row("Réviser", {
+      scheduled: "2026-11-01T03:30:00Z",
+      timezone: "America/New_York", // October 31, before the clocks go back.
+      recurrence: "FREQ=DAILY",
+    });
+    const west = row("東京", {
+      scheduled: "2026-11-01T06:30:00Z",
+      timezone: "America/Los_Angeles", // Still October 31.
+      occurrenceDate: "2026-10-31",
+    });
+    const later = row("later", { due: "2026-11-01" });
+    const rows = [later, west, east];
+    const overdue = () =>
+      sectionTaskViewRows(rows, "day", "2026-11-02")[0].rows;
+    expect(overdue()).toEqual([west, east, later]);
+    east.task.due = "2026-10-29";
+    expect(overdue()).toEqual([east, west, later]);
+    expect(rows).toEqual([later, west, east]);
+  });
+
+  it("accepts an empty collection and retains every tied row in a large section", () => {
+    expect(sectionTaskViewRows([], "day", "2026-11-02")).toEqual([]);
+    const rows = Array.from({ length: 1000 }, (_, index) =>
+      row(String(index), { due: "2026-11-01" }),
+    );
+    expect(sectionTaskViewRows(rows, "day", "2026-11-02")[0].rows).toEqual(
+      rows,
+    );
+  });
+
   it("adds a presentation hierarchy while preserving row order", () => {
     const rows = [
       row("anytime-1"),
