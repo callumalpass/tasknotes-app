@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "../test/render";
+import { deferred } from "../test/deferred";
 import { StrictMode } from "react";
 import { expect, it, vi } from "vitest";
 import { createTestMdbase, type TestMdbase } from "@mdbase-dev/sdk/testing";
@@ -347,5 +348,47 @@ it.each(["open_failed", "collection_setup_namespace_conflict"] as const)(
     act(() => mdbase.fixture.set("ready", id));
     expect(await screen.findByText(`Workspace ${id}`)).toBeVisible();
     await waitFor(() => expect(starterViews).toHaveBeenCalledOnce());
+  },
+);
+
+it.each(["refused", "approval_window_closed", "expired"] as const)(
+  "allows a fresh sign-in after the SDK ends authorization with %s",
+  async (problem) => {
+    const mdbase = await testMdbase();
+    const ready = mdbase.getSnapshot();
+    const id = collectionId(mdbase, 0);
+    const { controls } = mdbase.fixture;
+    mdbase.fixture.set("signed_out");
+    const signedOut = mdbase.getSnapshot();
+    const outcome = deferred<void>();
+    const authorize = vi.fn(async () => {
+      controls.publishSnapshot({ ...signedOut, status: "authorizing" });
+      await outcome.promise;
+      return { ...signedOut, problem };
+    });
+    controls.setHandler("authorize", authorize);
+    render(
+      <TaskNotesApp
+        mdbase={mdbase}
+        Workspace={Workspace as never}
+        unsynced={false}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: /^Continue in the mdbase window/,
+      }),
+    ).toBeVisible();
+    await act(async () => outcome.resolve());
+    expect(
+      screen.queryByRole("heading", { name: /^Continue in the mdbase window/ }),
+    ).toBeNull();
+    expect(screen.queryByText(`Workspace ${id}`)).toBeNull();
+
+    controls.setHandler("authorize", () => ready);
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(`Workspace ${id}`)).toBeVisible();
   },
 );
