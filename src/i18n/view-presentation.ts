@@ -27,6 +27,9 @@ export function propertyLabel(key: string): string {
   return builtInFieldLabel(field) ?? domainPropertyLabel(key);
 }
 
+let numberFormatter:
+  { locale: string; formatter: Intl.NumberFormat } | undefined;
+
 /** Only display formatting changes; raw values, keys and explicit user labels are retained. */
 export function formatPropertyValue(
   value: unknown,
@@ -40,8 +43,12 @@ export function formatPropertyValue(
     return values.length ? values.join(", ") : null;
   }
   if (typeof value === "boolean") return value ? t`Yes` : t`No`;
-  if (typeof value === "number")
-    return new Intl.NumberFormat(appLocale()).format(value);
+  if (typeof value === "number") {
+    const locale = appLocale();
+    if (numberFormatter?.locale !== locale)
+      numberFormatter = { locale, formatter: new Intl.NumberFormat(locale) };
+    return numberFormatter.formatter.format(value);
+  }
   if (typeof value === "string") {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
     const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value);
