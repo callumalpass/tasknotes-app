@@ -296,6 +296,35 @@ describe("day parts in a title", () => {
   });
 });
 
+describe.each(["new", "known"])("%s project tokens", (state) => {
+  it.each([
+    ["R&D", ""],
+    ["follow-up", ","],
+    ["release.v2", "."],
+    ["ops/infra", ","],
+    ["R&D.high", "."],
+  ])(
+    "keeps +%s whole and leaves %s outside its highlight",
+    async (name, punctuation) => {
+      const text = `Check budget +${name}${punctuation} #ops`;
+      const { input, highlights } = await parseTaskCapture(
+        text,
+        configuration,
+        "en",
+        state === "known" ? [name] : ["R&D.v1"],
+      );
+      expect(input).toEqual({
+        title: ["Check budget", punctuation].filter(Boolean).join(" "),
+        projects: [name],
+        tags: ["ops"],
+      });
+      const project = highlights!.find(({ kind }) => kind === "project")!;
+      expect(text.slice(project.start, project.end)).toBe(`+${name}`);
+      expect(project.value).toBe(name);
+    },
+  );
+});
+
 describe("known projects with spaces", () => {
   it("keeps a project name whole without link markup", async () => {
     const { input, highlights } = await parseTaskCapture(

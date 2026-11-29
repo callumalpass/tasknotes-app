@@ -20,6 +20,9 @@ patchedDependencies:
   '@tasknotes/model@0.3.2':
     hash: e22feca1b93fc1b74551c5b6789cf08fbe35a2b9a79945f12c3aedf1958ae68d
     path: patches/@tasknotes__model@0.3.2.patch
+  tasknotes-nlp-core@0.3.0:
+    hash: 56e13c31e52cb309443597408659898678f9bfe0634d690c8c4883149856d987
+    path: patches/tasknotes-nlp-core@0.3.0.patch
 
 importers:
 
@@ -141,7 +144,7 @@ importers:
         version: link:apps/import
       tasknotes-nlp-core:
         specifier: file:vendor/tasknotes-nlp-core-0.3.0-abe88d9.tgz
-        version: file:vendor/tasknotes-nlp-core-0.3.0-abe88d9.tgz
+        version: file:vendor/tasknotes-nlp-core-0.3.0-abe88d9.tgz(patch_hash=56e13c31e52cb309443597408659898678f9bfe0634d690c8c4883149856d987)
       yaml:
         specifier: 2.9.0
         version: 2.9.0
@@ -8779,7 +8782,7 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  tasknotes-nlp-core@file:vendor/tasknotes-nlp-core-0.3.0-abe88d9.tgz:
+  tasknotes-nlp-core@file:vendor/tasknotes-nlp-core-0.3.0-abe88d9.tgz(patch_hash=56e13c31e52cb309443597408659898678f9bfe0634d690c8c4883149856d987):
     dependencies:
       chrono-node: 2.10.1
       date-fns: 4.4.0

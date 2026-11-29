@@ -1,0 +1,30 @@
+diff --git a/dist/TaskParserEngine.js b/dist/TaskParserEngine.js
+--- a/dist/TaskParserEngine.js
++++ b/dist/TaskParserEngine.js
+@@ -533,9 +533,8 @@
+             }));
+             workingText = this.removeTriggerTokens(workingText, wikilinkProjectMatches, record, "project");
+         }
+-        // Extract simple word projects
+-        // Use Unicode-aware pattern to support non-ASCII characters (accented, Cyrillic, CJK, etc.)
+-        const projectPattern = new RegExp(`(?:${escapedTrigger})+[\\p{L}\\p{N}\\p{M}_/-]+`, "gu");
++        // A plain project ends at whitespace. Leave trailing sentence punctuation in the title.
++        const projectPattern = new RegExp(`${escapedTrigger}\\S*[^\\s.,;:!?)]`, "gu");
+         const projectMatches = this.matchTriggerTokens(workingText, projectPattern, original);
+         if (projectMatches) {
+             result.projects.push(...projectMatches.map((project) => project[0].substring(trigger.length)));
+diff --git a/dist-cjs/TaskParserEngine.js b/dist-cjs/TaskParserEngine.js
+--- a/dist-cjs/TaskParserEngine.js
++++ b/dist-cjs/TaskParserEngine.js
+@@ -569,9 +569,8 @@
+             }));
+             workingText = this.removeTriggerTokens(workingText, wikilinkProjectMatches, record, "project");
+         }
+-        // Extract simple word projects
+-        // Use Unicode-aware pattern to support non-ASCII characters (accented, Cyrillic, CJK, etc.)
+-        const projectPattern = new RegExp(`(?:${escapedTrigger})+[\\p{L}\\p{N}\\p{M}_/-]+`, "gu");
++        // A plain project ends at whitespace. Leave trailing sentence punctuation in the title.
++        const projectPattern = new RegExp(`${escapedTrigger}\\S*[^\\s.,;:!?)]`, "gu");
+         const projectMatches = this.matchTriggerTokens(workingText, projectPattern, original);
+         if (projectMatches) {
+             result.projects.push(...projectMatches.map((project) => project[0].substring(trigger.length)));

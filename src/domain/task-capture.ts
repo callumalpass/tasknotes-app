@@ -7,7 +7,7 @@ import {
   todayString,
   type CreateTaskInput,
 } from "./task";
-import { captureTriggers } from "./capture-autosuggest";
+import { activeCaptureToken, captureTriggers } from "./capture-autosuggest";
 import { linkDisplayLabel } from "./completion";
 import {
   captureHighlightsFromSpans,
@@ -45,15 +45,17 @@ export async function parseTaskCapture(
   knownProjects: readonly string[] = [],
 ): Promise<TaskCaptureResult> {
   const parser = await captureParser(configuration, locale);
+  const triggers = captureTriggers(configuration);
   const titleWords = [
     ...dayPartsInTitle(text),
     ...choiceWordsInTitle(text, configuration),
-  ].sort((left, right) => left.start - right.start);
-  const projectWords = knownProjectRanges(
-    text,
-    knownProjects,
-    captureTriggers(configuration),
-  );
+  ]
+    .filter(
+      ({ start }) =>
+        activeCaptureToken(text, start, triggers)?.propertyId !== "projects",
+    )
+    .sort((left, right) => left.start - right.start);
+  const projectWords = knownProjectRanges(text, knownProjects, triggers);
   const readable = (value: string) => {
     let masked = titleWords.reduce(
       (current, { start, end }) =>
@@ -101,7 +103,7 @@ export async function parseTaskCapture(
         ? { ...span, text: text.trimStart().slice(span.start, span.end) }
         : span,
     ),
-    captureTriggers(configuration),
+    triggers,
   );
   if (monthly)
     highlights.push({
@@ -151,7 +153,7 @@ function knownProjectRanges(
   )?.trigger;
   if (!trigger) return [];
   const names = projects
-    .filter((name) => /[^\p{L}\p{N}_-]/u.test(name))
+    .filter((name) => /\s/u.test(name))
     .sort((left, right) => right.length - left.length);
   const masks = new Map<string, string>();
   const ranges: { start: number; end: number; mask: string }[] = [];
@@ -165,7 +167,7 @@ function knownProjectRanges(
         return (
           text.slice(start, end).toLocaleLowerCase() ===
             candidate.toLocaleLowerCase() &&
-          (end === text.length || /[\s.,;:!?]/u.test(text[end]))
+          /^[.,;:!?)]*(?:\s|$)/u.test(text.slice(end))
         );
       });
       if (name) {
