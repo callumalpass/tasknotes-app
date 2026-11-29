@@ -153,3 +153,69 @@ it("keeps persisted false options and completed status values, not IDs", () => {
     completedStatuses: expect.arrayContaining([completed.value]),
   });
 });
+
+it("clips overlapping all-day spans across spring DST and preserves day and row order after edits", () => {
+  const tasks = [
+    model.create(
+      { title: "東京", scheduled: "2026-03-08", due: "2026-03-12" },
+      { id: "late" },
+    ),
+    model.create(
+      { title: "Été", scheduled: "2026-02-28", due: "2026-03-09" },
+      { id: "early" },
+    ),
+  ];
+  const index = new AppCalendarEntryIndex(model.configuration(), context);
+  const spanContext = {
+    ...context,
+    settings: { showScheduledToDueSpan: true, showOverdueOnToday: false },
+  };
+  const window = { start: "2026-03-07", end: "2026-03-11" };
+  function groups(rows: TaskSummary[]) {
+    return [...index.entries(view(rows), window, rows, spanContext)].map(
+      ([day, entries]) => [day, entries.map((entry) => entry.task.title)],
+    );
+  }
+  expect(groups(tasks)).toEqual([
+    ["2026-03-08", ["東京", "Été"]],
+    ["2026-03-09", ["東京", "Été"]],
+    ["2026-03-10", ["東京"]],
+    ["2026-03-07", ["Été"]],
+  ]);
+  expect(groups([model.update(tasks[1]!, { due: "2026-03-08" })])).toEqual([
+    ["2026-03-07", ["Été"]],
+    ["2026-03-08", ["Été"]],
+  ]);
+  expect(groups([])).toEqual([]);
+});
+
+it("rebuckets an overnight time entry when the zone changes at the autumn DST boundary", () => {
+  const task = {
+    ...model.create({ title: "Night shift" }, { id: "shift" }),
+    timeEntries: [
+      {
+        startTime: "2026-11-01T03:30:00Z",
+        endTime: "2026-11-02T05:00:00Z",
+      },
+    ],
+  };
+  const rows = [task];
+  const index = new AppCalendarEntryIndex(model.configuration(), context);
+  const window = { start: "2026-10-30", end: "2026-11-04" };
+  function days(timezone: string) {
+    return [
+      ...index
+        .entries(view(rows), window, rows, {
+          ...context,
+          timezone,
+          settings: { showTimeEntries: true },
+        })
+        .keys(),
+    ];
+  }
+  expect(days("America/New_York")).toEqual(["2026-10-31", "2026-11-01"]);
+  expect(days("UTC")).toEqual(["2026-11-01", "2026-11-02"]);
+  expect(() =>
+    index.entries(view(rows), { ...window, start: "bad" }, rows, context),
+  ).toThrow("invalid-calendar-date");
+});
