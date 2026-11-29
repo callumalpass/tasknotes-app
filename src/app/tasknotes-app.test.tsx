@@ -382,13 +382,14 @@ it.each(["refused", "approval_window_closed", "expired"] as const)(
       }),
     ).toBeVisible();
     await act(async () => outcome.resolve());
+    const retry = await screen.findByRole("button", { name: "Sign in" });
     expect(
       screen.queryByRole("heading", { name: /^Continue in the mdbase window/ }),
     ).toBeNull();
     expect(screen.queryByText(`Workspace ${id}`)).toBeNull();
 
     controls.setHandler("authorize", () => ready);
-    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    fireEvent.click(retry);
     expect(await screen.findByText(`Workspace ${id}`)).toBeVisible();
   },
 );
