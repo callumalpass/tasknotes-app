@@ -1,5 +1,6 @@
 import {
   compileFilter,
+  createFileContext,
   createLinkResolutionMap,
   dateValue,
   evaluateExpression,
@@ -188,11 +189,11 @@ class TaskEvaluationContext implements EvaluationContext {
   }
 
   get file() {
-    return (this.currentFile ??= {
+    return (this.currentFile ??= createFileContext({
       path: this.task.path,
       properties: this.task.frontmatter,
       tags: this.task.tags,
-    });
+    }));
   }
 
   get files() {

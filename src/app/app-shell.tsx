@@ -127,7 +127,7 @@ import {
   SEARCH_NAVIGATION_KEY,
 } from "./navigation-views";
 import { transitionSidebar } from "./navigation-transition";
-import { TaskScreen } from "./task-screen";
+import { TaskScreen, warmTaskNotesEditor } from "./task-screen";
 import {
   useNavigationViews,
   type ViewDiscoveryFailure,
@@ -175,14 +175,17 @@ export function AppShell() {
   const projectLinks = useProjectShortcuts();
   const [sidebarCollapsed, setSidebarCollapsed] =
     useState(readSidebarCollapsed);
-  // Warm the calendar for navigation from the task list.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
+    const warm = () => {
+      warmTaskNotesEditor();
+      warmCalendarView();
+    };
     if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(warmCalendarView);
+      const handle = window.requestIdleCallback(warm);
       return () => window.cancelIdleCallback(handle);
     }
-    const timer = window.setTimeout(warmCalendarView, 1500);
+    const timer = window.setTimeout(warm, 1500);
     return () => window.clearTimeout(timer);
   }, []);
   const toggleSidebar = useCallback(

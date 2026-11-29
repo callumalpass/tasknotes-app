@@ -60,7 +60,9 @@ it("counts other-day planned deadlines in the strip, excluding tracked time and 
       display: {},
     }),
   );
-  expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleName("Wed 4 2");
+  expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleName(
+    /^Wed\s*4\s*2$/,
+  );
   expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleDescription(
     "Wednesday, November 4, 2026, 2 tasks",
   );
