@@ -24,6 +24,7 @@ export function completeTaskValues(
       label: configured.label?.trim() || value,
     });
   }
+  const keys = new Map<string, string>();
   for (const task of tasks) {
     const raw = task.frontmatter[request.field];
     const entries = Array.isArray(raw) ? raw : raw == null ? [] : [raw];
@@ -31,7 +32,14 @@ export function completeTaskValues(
       if (typeof entry !== "string" && typeof entry !== "number") continue;
       const value = String(entry).trim();
       if (!value) continue;
-      values.set(value.toLocaleLowerCase(), {
+      let key = keys.get(value);
+      if (key === undefined) {
+        key = value.toLocaleLowerCase();
+        keys.set(value, key);
+      }
+      const existing = values.get(key);
+      if (existing?.value === value && existing.label === value) continue;
+      values.set(key, {
         kind: "value",
         value,
         label: value,

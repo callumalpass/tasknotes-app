@@ -53,6 +53,7 @@ import {
 import { summarizeTask, todayString } from "../domain/task";
 import { readViewDraft, type EditableViewDraft } from "../domain/view-document";
 import { computedViewValues, tasksForViewDraft } from "../domain/view-preview";
+import { resolvedViewProperties } from "../domain/view-values";
 import { DemoFileStore } from "./demo-file-store";
 import { BoundedCache, viewExecutionBytes } from "../storage/bounded-cache";
 import { demoTasks } from "./demo-tasks";
@@ -352,25 +353,32 @@ export class DemoTaskRepository implements TaskRepository {
     request: FieldCompletionRequest,
   ): Promise<FieldCompletion[]> {
     if (request.kind === "values")
-      return completeTaskValues([...this.tasks.values()], request);
+      return completeTaskValues(this.tasks.values(), request);
     const query = request.query?.trim().toLocaleLowerCase() ?? "";
-    const records = [...this.tasks.values()]
-      .filter(
-        (task) =>
-          !query ||
-          task.title.toLocaleLowerCase().includes(query) ||
-          task.path.toLocaleLowerCase().includes(query),
+    const records: FieldCompletion[] = [];
+    const limit = Math.trunc(request.limit ?? 12) || 0;
+    for (const task of this.tasks.values()) {
+      if (limit >= 0 && records.length >= limit) break;
+      if (
+        query &&
+        !task.title.toLocaleLowerCase().includes(query) &&
+        !task.path.toLocaleLowerCase().includes(query)
       )
-      .slice(0, request.limit ?? 12)
-      .map((task) => ({
-        kind: "record" as const,
+        continue;
+      records.push({
+        kind: "record",
         value: `[[${task.path.replace(/\.md$/i, "")}|${task.title}]]`,
         label: task.title,
         detail: task.path,
         path: task.path,
         taskId: task.id,
-      }));
-    return usedValuesFirst(this.tasks.values(), request, records);
+      });
+    }
+    return usedValuesFirst(
+      this.tasks.values(),
+      request,
+      limit < 0 ? records.slice(0, limit) : records,
+    );
   }
 
   async create(
@@ -659,32 +667,39 @@ export class DemoTaskRepository implements TaskRepository {
     const { tasks, row, groups } = this.prepareView(view);
     const execution = {
       ...clone({ view, groups }),
-      // Detach the records before projecting their fields. Larger views are
-      // never admitted to the cache and need just this one independent copy.
-      rows: clone(tasks).map(row),
+      rows: tasks.map(row),
       totalCount: tasks.length,
       hasMore: false,
     };
-    return this.viewExecutions.set(view.key, execution)
-      ? clone(execution)
-      : execution;
+    this.viewExecutions.set(view.key, execution);
+    // The repository's immutable task versions and projections stay private.
+    return clone(execution);
   }
 
   private prepareView(view: TaskView) {
     const draft = this.viewDraft(view);
     const tasks = this.tasksForView(view, draft);
-    const row = (task: Task) => {
-      const values = taskViewValues(task);
-      if (draft?.computedProperties.length)
-        Object.assign(values, computedViewValues(draft, task));
-      return { task, values };
-    };
     const groupProperty =
       view.presentation?.type === "tasknotes.kanban"
         ? (view.presentation.mappings.column ?? "status")
         : view.presentation?.type === "tasknotes.projects"
           ? this.model.configuration().fieldMapping.projects
           : null;
+    // Match the authority-backed view contract: rows project the selected
+    // columns and group key. Other record fields remain on task.frontmatter.
+    const columns = new Set(
+      resolvedViewProperties(view.properties).map(({ key }) => key),
+    );
+    if (groupProperty) columns.add(groupProperty);
+    const fields = [...columns].map(
+      (key) => [key, key.replace(/^note\./, "")] as const,
+    );
+    const row = (task: Task) => {
+      const values = taskViewValues(task, fields);
+      if (draft?.computedProperties.length)
+        Object.assign(values, computedViewValues(draft, task));
+      return { task, values };
+    };
     const counts = new Map<string, { value: unknown; count: number }>();
     if (groupProperty) {
       for (const task of tasks) {
@@ -1378,24 +1393,38 @@ function viewIdentifier(value: string): string {
   return /^[a-z]/.test(normalized) ? normalized : `view-${normalized}`;
 }
 
-function taskViewValues(task: Task): Record<string, unknown> {
-  const values: Record<string, unknown> = {
-    ...task.frontmatter,
-    ...task.customProperties,
+function taskViewValues(
+  task: Task,
+  fields: readonly (readonly [key: string, field: string])[],
+): Record<string, unknown> {
+  const canonical: Record<string, unknown> = {
     title: task.title,
     status: task.status,
     priority: task.priority,
     scheduled: task.scheduled ?? null,
     due: task.due ?? null,
-    projects: [...task.projects],
-    contexts: [...task.contexts],
-    tags: [...task.tags],
+    projects: task.projects,
+    contexts: task.contexts,
+    tags: task.tags,
     archived: task.archived,
     completed: task.completed,
     sortOrder: task.sortOrder ?? null,
   };
-  for (const [key, value] of Object.entries(values))
-    values[`note.${key}`] = value;
+  const origin = (field: string) => {
+    if (Object.hasOwn(canonical, field)) return canonical;
+    if (Object.hasOwn(task.customProperties, field))
+      return task.customProperties;
+    if (Object.hasOwn(task.frontmatter, field)) return task.frontmatter;
+  };
+  const values: Record<string, unknown> = Object.create(null);
+  for (const [key, field] of fields) {
+    const source = origin(field);
+    if (source) values[key] = source[field];
+    else if (key !== field) {
+      const literal = origin(key);
+      if (literal) values[key] = literal[key];
+    }
+  }
   return values;
 }
 

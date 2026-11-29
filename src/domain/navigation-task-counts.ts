@@ -12,14 +12,19 @@ export function navigationTaskCounts(
   const end = new Date(`${today}T12:00:00`);
   end.setDate(end.getDate() + 7);
   const until = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+  const beforeEnd = (
+    value: string | undefined,
+    timezone: string | undefined,
+  ) => {
+    const day = taskDatePart(value, timezone);
+    return day !== "" && day < until;
+  };
   for (const task of tasks) {
     if (task.archived || task.completed || excluded.has(task.id)) continue;
     if (!task.scheduled && !task.due) inbox++;
     if (
-      [task.scheduled, task.due].some((value) => {
-        const day = taskDatePart(value, task.timezone);
-        return day && day < until;
-      })
+      beforeEnd(task.scheduled, task.timezone) ||
+      beforeEnd(task.due, task.timezone)
     )
       upcoming++;
   }

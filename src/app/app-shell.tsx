@@ -84,6 +84,7 @@ import {
 } from "../components/overlays/use-presence";
 import { LoadingRows } from "../components/loading";
 import { GlobalTaskCapture } from "../components/global-task-capture";
+import { preloadTaskCapture } from "../domain/task-capture";
 import { OperationErrorNotice } from "../components/operation-error-notice";
 import {
   useWorkspaceNavigation,
@@ -236,7 +237,10 @@ export function AppShell() {
     useWorkspaceNavigation(navigationViews);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paletteRequest, setPaletteRequest] = useState(0);
-  const openCapture = useCallback(() => setCaptureOpen(true), []);
+  const openCapture = useCallback(() => {
+    preloadTaskCapture();
+    setCaptureOpen(true);
+  }, []);
   const [viewCreationRequest, setViewCreationRequest] = useState(0);
   const [addedNotice, setAddedNotice] = useState<{
     task: TaskSummary;
@@ -384,11 +388,11 @@ export function AppShell() {
       )
         return;
       event.preventDefault();
-      setCaptureOpen(true);
+      openCapture();
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [openCapture]);
 
   useEffect(() => {
     // Only collections whose reminders mdbase delivers listen for wake-ups.
@@ -563,7 +567,7 @@ export function AppShell() {
           className="global-capture-navigation"
           title={translate`New task (Q / N / ${shortcutLabel("N")})`}
           type="button"
-          onClick={() => setCaptureOpen(true)}
+          onClick={openCapture}
         >
           <Plus aria-hidden="true" size={19} strokeWidth={1.8} />
           <span>
@@ -736,7 +740,7 @@ export function AppShell() {
       {route.page !== "task" && showGlobalCaptureFab ? (
         <CaptureFab
           aria-keyshortcuts="Control+N Meta+N"
-          onClick={() => setCaptureOpen(true)}
+          onClick={openCapture}
         />
       ) : null}
       <KeyboardLayer

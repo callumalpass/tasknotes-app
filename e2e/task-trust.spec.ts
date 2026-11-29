@@ -47,6 +47,7 @@ test("a completion recorded for yesterday names the day and can be undone", asyn
 test("bulk Pick date takes typing and asks before moving due dates", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-11-04T12:00:00Z"));
   await page.goto("?demo=60");
   await page
     .locator(".task-row")

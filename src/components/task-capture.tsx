@@ -360,6 +360,7 @@ export function TaskCapture({
       input.style.removeProperty("max-height");
       input.parentElement?.removeAttribute("data-overflow");
       input.parentElement?.style.removeProperty("--capture-scrollbar-width");
+      syncMirror();
       return;
     }
     const resize = () => {
@@ -395,7 +396,6 @@ export function TaskCapture({
       window.removeEventListener("resize", resize);
     };
   }, [text]);
-  useLayoutEffect(syncMirror);
   useLayoutEffect(() => {
     if ((expanded || editingField) && inputRef.current) {
       inputRef.current.scrollTop = 0;

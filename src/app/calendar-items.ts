@@ -90,10 +90,16 @@ export function calendarItems(
   execution: TaskViewExecution,
   titleProperty: string,
   configuration: TaskCollectionConfiguration,
+  deferDetails = false,
 ): { items: TaskCalendarItem[] } {
   const { timezone } = calendarContext(configuration);
   const items: TaskCalendarItem[] = [];
   const seen = new Set<string>();
+  const timedDates = new Map<string, string>();
+  const rowDetails = new Map<
+    CalendarEntry["row"],
+    CalendarEventData["details"]
+  >();
   // Scope repeated labels to this projection so locale, device time zone,
   // day rollover and configuration changes always get fresh presentation.
   const dateLabels = new Map<string, string | null>();
@@ -123,43 +129,51 @@ export function calendarItems(
       const marker = tracked
         ? undefined
         : calendarPriorityMarker(displayed, configuration);
-      const details = tracked
-        ? []
-        : withPriorityDetail(
-            viewPropertyDetails(entry.row, execution.view.properties, {
-              identityProperty: titleProperty,
-              formatValue,
-              occurrence: entry.occurrence,
-            }) ?? [],
-            marker,
-            configuration,
-          ).map((detail) => {
-            if (
-              typeof detail.rawValue !== "string" ||
-              !/^\d{4}-\d{2}-\d{2}/.test(detail.rawValue)
-            )
-              return relativeDateDetail(detail, displayed, configuration);
-            const key = JSON.stringify([
-              detail.key,
-              detail.rawValue,
-              detail.value,
-              displayed.completed,
-              displayed.timezone,
-            ]);
-            let label = relativeLabels.get(key);
-            if (!label) {
-              const { value, overdue } = relativeDateDetail(
-                detail,
-                displayed,
-                configuration,
-              );
-              label = { value, overdue };
-              relativeLabels.set(key, label);
-            }
-            return { ...detail, ...label };
-          });
+      const buildDetails = () => {
+        if (tracked) return [];
+        if (!entry.occurrence) {
+          const cached = rowDetails.get(entry.row);
+          if (cached) return cached;
+        }
+        const details = withPriorityDetail(
+          viewPropertyDetails(entry.row, execution.view.properties, {
+            identityProperty: titleProperty,
+            formatValue,
+            occurrence: entry.occurrence,
+          }) ?? [],
+          marker,
+          configuration,
+        ).map((detail) => {
+          if (
+            typeof detail.rawValue !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}/.test(detail.rawValue)
+          )
+            return relativeDateDetail(detail, displayed, configuration);
+          const key = JSON.stringify([
+            detail.key,
+            detail.rawValue,
+            detail.value,
+            displayed.completed,
+            displayed.timezone,
+          ]);
+          let label = relativeLabels.get(key);
+          if (!label) {
+            const { value, overdue } = relativeDateDetail(
+              detail,
+              displayed,
+              configuration,
+            );
+            label = { value, overdue };
+            relativeLabels.set(key, label);
+          }
+          return { ...detail, ...label };
+        });
+        if (!entry.occurrence) rowDetails.set(entry.row, details);
+        return details;
+      };
+      let details = deferDetails ? undefined : buildDetails();
       items.push({
-        ...calendarItem(neutral, timezone),
+        ...calendarItem(neutral, timezone, timedDates),
         ...(tracked ? { color: "var(--success)" } : {}),
         className: [
           "task-calendar-event",
@@ -171,7 +185,11 @@ export function calendarItems(
         ].filter(Boolean),
         data: {
           ...(marker ? { marker } : {}),
-          details,
+          // Windowed agenda rows format their own fields. The calendar only
+          // needs this presentation when it draws a drag mirror.
+          get details() {
+            return (details ??= buildDetails());
+          },
           ...(tracked
             ? { kind: "Tracked time" }
             : neutral.type === "due" &&
