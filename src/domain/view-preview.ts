@@ -7,6 +7,7 @@ import {
   evaluateExpression,
   evaluateToPlain,
   nullValue,
+  parseExpression,
   stringifyValue,
   type EvaluationContext,
   type RuntimeValue,
@@ -62,7 +63,25 @@ export function tasksForViewDraft<Value extends TaskSummary>(
       expression,
     ]),
   );
-  const functions = calendarFunctions(filter.dependencies.functions);
+  const hasFormulaFilter = filter.dependencies.formulaProperties.length > 0;
+  const functions = calendarFunctions(
+    filter.dependencies.functions,
+    hasFormulaFilter,
+  );
+  // The filter evaluator otherwise parses each formula source for every row.
+  const filterFormulas =
+    tasks.length && hasFormulaFilter
+      ? Object.fromEntries(
+          Object.entries(formulas).map(([name, source]) => {
+            try {
+              return [name, parseExpression(source).ast ?? source];
+            } catch {
+              // The evaluator handles parse exceptions, including deeply nested drafts.
+              return [name, source];
+            }
+          }),
+        )
+      : formulas;
   return sortTasks(
     tasks,
     draft,
@@ -70,7 +89,11 @@ export function tasksForViewDraft<Value extends TaskSummary>(
     draft.filter == null
       ? undefined
       : (task) => {
-          const context = new TaskEvaluationContext(task, formulas, functions);
+          const context = new TaskEvaluationContext(
+            task,
+            filterFormulas,
+            functions,
+          );
           return filter.evaluateToBoolean(context) ? context : undefined;
         },
   );
@@ -159,22 +182,30 @@ function sortTasks<Value extends TaskSummary>(
   return sorted.map(({ task }) => task);
 }
 
-/** Calendar days often repeat across thousands of tasks. Keep the Bases
- * parser's date semantics and share its results only during this scan. */
+const completeDate =
+  /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/** Share date parse results only during this scan. */
 function calendarFunctions(
   names: readonly string[],
+  hasFormulaFilter: boolean,
 ): EvaluationContext["functions"] {
-  if (!names.includes("date") && !names.includes("today")) return undefined;
+  const hasFilterDate = names.includes("date");
+  const hasFilterToday = names.includes("today");
+  if (!hasFilterDate && !hasFilterToday && !hasFormulaFilter) return undefined;
   const functions: NonNullable<EvaluationContext["functions"]> =
     Object.create(null);
-  if (names.includes("today")) {
+  if (hasFilterToday) {
     const today = evaluateExpression("today()").value;
     functions.today = () => today;
   }
-  if (!names.includes("date")) return functions;
-  const dates = new Map<string, RuntimeValue>();
+  if (!hasFilterDate && !hasFormulaFilter) return functions;
+  let dates: Map<string, RuntimeValue> | undefined;
   functions.date = (value = nullValue()) => {
     const text = stringifyValue(value);
+    // A formula can pass an incomplete date whose defaults depend on the clock.
+    if (!hasFilterDate && !completeDate.test(text)) return dateValue(text);
+    dates ??= new Map();
     const cached = dates.get(text);
     if (cached) return cached;
     const parsed = dateValue(text);
@@ -194,7 +225,7 @@ class TaskEvaluationContext implements EvaluationContext {
 
   constructor(
     private readonly task: TaskSummary,
-    readonly formulas: Record<string, string>,
+    readonly formulas: EvaluationContext["formulas"],
     readonly functions?: EvaluationContext["functions"],
   ) {}
 
