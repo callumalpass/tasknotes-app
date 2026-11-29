@@ -1,20 +1,20 @@
 {
   "schema": "tnapp/production-sdk-original/1",
-  "artifact": "sdk-b0e992f6-production-0.2.77.tgz",
-  "version": "0.2.77",
-  "sourceCommit": "b0e992f6f5501b898680e31b4093716a4b936aff",
+  "artifact": "sdk-81aba5f9-production-0.2.78.tgz",
+  "version": "0.2.78",
+  "sourceCommit": "81aba5f9798f9f839314f7a5b8441b6e6139e367",
   "environment": "production",
-  "bytes": 5042689,
-  "sha256": "3463a12967628765c4d4f02b715ada029328b7bddd3d866ccc7e3e94fa6823f1",
-  "sri": "sha512-KIB0XkAKKaWG5ixJnzK4hnw+cOtLkZtwqYaPUJdKML0MzEhkKvjXg+/HoFCefkAg6JjjKM9pbMTZUWyJ9WGhxQ==",
+  "bytes": 5045735,
+  "sha256": "bbd6931bf4fdf082b91ef2a0cec52c55bc4cff7d7286f0e034dbcdf9ae9774e4",
+  "sri": "sha512-rPfEJnc0gZKOGJ4aV22nOvaVOUO8eMm/1f9DG0wj/XjjhxCEojxiNwsYWnyHAbkbL2uvjpkVtP6WLdAVxnfXHg==",
   "publication": {
     "repository": "mdbase-dev/mdbase-connect",
     "workflow": ".github/workflows/publish-sdk-npm.yml",
-    "ref": "refs/tags/v0.2.77",
-    "npm": "@mdbase-dev/sdk@0.2.77",
-    "integrity": "sha512-KIB0XkAKKaWG5ixJnzK4hnw+cOtLkZtwqYaPUJdKML0MzEhkKvjXg+/HoFCefkAg6JjjKM9pbMTZUWyJ9WGhxQ==",
-    "tarball": "https://registry.npmjs.org/@mdbase-dev/sdk/-/sdk-0.2.77.tgz",
-    "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@mdbase-dev%2fsdk@0.2.77"
+    "ref": "refs/tags/v0.2.78",
+    "npm": "@mdbase-dev/sdk@0.2.78",
+    "integrity": "sha512-rPfEJnc0gZKOGJ4aV22nOvaVOUO8eMm/1f9DG0wj/XjjhxCEojxiNwsYWnyHAbkbL2uvjpkVtP6WLdAVxnfXHg==",
+    "tarball": "https://registry.npmjs.org/@mdbase-dev/sdk/-/sdk-0.2.78.tgz",
+    "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@mdbase-dev%2fsdk@0.2.78"
   },
   "trust": {
     "package": "@mdbase-dev/sdk",
@@ -38,9 +38,9 @@
   "bundledDependencies": [
     {
       "name": "@mdbase-dev/connect-protocol",
-      "member": "package/vendor/mdbase-dev-connect-protocol-0.1.0-beta.152-3d3f95b80c9a.tgz",
-      "bytes": 112974,
-      "sha256": "f1e56dbcdd434340362fb7bfdd268fb04293fedd002eddb833d8188f743b51d3"
+      "member": "package/vendor/mdbase-dev-connect-protocol-0.1.0-beta.152-9b36f55c7774.tgz",
+      "bytes": 113338,
+      "sha256": "081b6408f029ab88df8f53b4d723242b84ed4cec463fdb00ec23593463e95a14"
     }
   ]
 }
