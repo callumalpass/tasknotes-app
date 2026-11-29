@@ -581,15 +581,17 @@ function useReminderSettings() {
     };
   }, [delivers]);
 
-  // Approval finishes in Connect's popup and grants timers to the open
-  // connection in place: recheck when the SDK reports it, not only on reload.
-  const awaitingApproval = status.state === "reauthorization_required";
+  // A collection can become ready after the foreground check, and approval
+  // can grant timers to an already open connection. Recheck on SDK updates.
+  const awaitingConnection =
+    status.state === "not_connected" ||
+    status.state === "reauthorization_required";
   useEffect(() => {
-    if (!delivers || !awaitingApproval || !mdbase) return;
+    if (!delivers || !awaitingConnection || !mdbase) return;
     return mdbase.subscribe(() => {
       if (!busyRef.current) setRevision((value) => value + 1);
     });
-  }, [awaitingApproval, delivers, mdbase]);
+  }, [awaitingConnection, delivers, mdbase]);
 
   const retry = useCallback(() => {
     if (busyRef.current) return;

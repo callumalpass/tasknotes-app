@@ -208,38 +208,45 @@ it("delegates notification access review to the original SDK collection gate", a
   expect(fixture.enable).not.toHaveBeenCalled();
 });
 
-it("rechecks reminders when approval finishes without a reload", async () => {
-  const listeners = new Set<() => void>();
-  fixture.collectionUi = {
-    mdbase: {
-      subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
+it.each(["not_connected", "reauthorization_required"] as const)(
+  "rechecks reminders from %s when the SDK becomes ready without a reload",
+  async (state) => {
+    const listeners = new Set<() => void>();
+    fixture.collectionUi = {
+      mdbase: {
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
       },
-    },
-  };
-  fixture.status.mockResolvedValue({
-    state: "reauthorization_required",
-    optedIn: false,
-  });
-  render(settings("reminders"));
-  await screen.findByRole("button", { name: "Review notification access" });
-  // Subscribing and releasing both happen in passive effects, which can run
-  // after the screen they follow is already painted.
-  await waitFor(() => expect(listeners.size).toBe(1));
+    };
+    fixture.status.mockResolvedValue({ state, optedIn: false });
+    render(settings("reminders"));
+    expect(
+      await screen.findByText(
+        state === "not_connected"
+          ? "Open a collection first"
+          : "Approval required",
+      ),
+    ).toHaveAttribute("role", "status");
+    // Subscribing and releasing both happen in passive effects, which can run
+    // after the screen they follow is already painted.
+    await waitFor(() => expect(listeners.size).toBe(1));
 
-  // Connect's popup granted timers to the open connection.
-  fixture.status.mockResolvedValue({ state: "off", optedIn: false });
-  act(() => listeners.forEach((listener) => listener()));
-  expect(
-    await screen.findByRole("switch", { name: "Task reminders" }),
-  ).not.toBeChecked();
-  expect(
-    screen.queryByRole("button", { name: "Review notification access" }),
-  ).toBeNull();
-  // Once approved, ordinary SDK updates no longer recheck.
-  await waitFor(() => expect(listeners.size).toBe(0));
-});
+    // The retried collection now has timer access.
+    fixture.status.mockResolvedValue({ state: "off", optedIn: false });
+    act(() => listeners.forEach((listener) => listener()));
+    expect(
+      await screen.findByRole("switch", { name: "Task reminders" }),
+    ).not.toBeChecked();
+    expect(
+      screen.queryByRole("button", { name: "Review notification access" }),
+    ).toBeNull();
+    expect(fixture.enable).not.toHaveBeenCalled();
+    // Once approved, ordinary SDK updates no longer recheck.
+    await waitFor(() => expect(listeners.size).toBe(0));
+  },
+);
 
 it("does not load or authorize reminders without delivery authority", () => {
   fixture.reminderAuthority = "none";
