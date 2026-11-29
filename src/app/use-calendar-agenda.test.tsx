@@ -38,7 +38,7 @@ it("counts other-day planned deadlines in the strip, excluding tracked time and 
   ]);
   const root = document.createElement("div");
   root.innerHTML =
-    '<button class="tnc-strip-day" data-date="2026-11-04"></button><section class="tnc-list-section"><h2 class="tnc-list-day">November 4</h2><div class="tnc-item--list"></div><div class="tnc-item--list"></div><div class="tnc-item--list is-time-entry"></div><div class="tnc-item--list google-calendar-event"></div></section>';
+    '<button class="tnc-strip-day" data-date="2026-11-04"><span class="tnc-strip-num">4</span></button><section class="tnc-list-section"><h2 class="tnc-list-day">November 4</h2><div class="tnc-item--list"></div><div class="tnc-item--list"></div><div class="tnc-item--list is-time-entry"></div><div class="tnc-item--list google-calendar-event"></div></section>';
   const measure = vi.fn();
   const calendar = {
     current: {
@@ -60,7 +60,8 @@ it("counts other-day planned deadlines in the strip, excluding tracked time and 
       display: {},
     }),
   );
-  expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleName(
+  expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleName("Wed 4 2");
+  expect(root.querySelector(".tnc-strip-day")).toHaveAccessibleDescription(
     "Wednesday, November 4, 2026, 2 tasks",
   );
   expect(root.querySelector(".agenda-day-count")).toHaveTextContent("2");

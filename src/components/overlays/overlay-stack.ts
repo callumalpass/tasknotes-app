@@ -224,7 +224,11 @@ export function registerOverlay(
       queueMicrotask(() => {
         if (layers.some((current) => current.root === layer.root)) return;
         const target = layer.returnFocus;
-        if (target?.isConnected && available(target))
+        if (
+          target?.isConnected &&
+          target !== document.activeElement &&
+          available(target)
+        )
           target.focus({ preventScroll: true });
       });
   };

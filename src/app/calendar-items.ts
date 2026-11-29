@@ -90,7 +90,6 @@ export function calendarItems(
   execution: TaskViewExecution,
   titleProperty: string,
   configuration: TaskCollectionConfiguration,
-  deferDetails = false,
 ): { items: TaskCalendarItem[] } {
   const { timezone } = calendarContext(configuration);
   const items: TaskCalendarItem[] = [];
@@ -171,7 +170,7 @@ export function calendarItems(
         if (!entry.occurrence) rowDetails.set(entry.row, details);
         return details;
       };
-      let details = deferDetails ? undefined : buildDetails();
+      let details: CalendarEventData["details"] | undefined;
       items.push({
         ...calendarItem(neutral, timezone, timedDates),
         ...(tracked ? { color: "var(--success)" } : {}),
@@ -185,8 +184,8 @@ export function calendarItems(
         ].filter(Boolean),
         data: {
           ...(marker ? { marker } : {}),
-          // Windowed agenda rows format their own fields. The calendar only
-          // needs this presentation when it draws a drag mirror.
+          // Grid bars and dots do not display properties. Format them when a
+          // visible list item or its drag mirror actually requests them.
           get details() {
             return (details ??= buildDetails());
           },

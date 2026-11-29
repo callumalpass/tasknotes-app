@@ -360,7 +360,9 @@ export function TaskCapture({
       input.style.removeProperty("max-height");
       input.parentElement?.removeAttribute("data-overflow");
       input.parentElement?.style.removeProperty("--capture-scrollbar-width");
-      syncMirror();
+      // An empty mirror has no scrolled text. Reading the textarea offset
+      // here forces layout during first paint and again after submission.
+      mirrorRef.current?.style.removeProperty("transform");
       return;
     }
     const resize = () => {

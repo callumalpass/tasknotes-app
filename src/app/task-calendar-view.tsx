@@ -294,16 +294,10 @@ export function TaskCalendarView({
   }, [execution]);
   const built = useMemo(
     () => ({
-      ...calendarItems(
-        entries,
-        execution,
-        titleProperty,
-        configuration,
-        agenda,
-      ),
+      ...calendarItems(entries, execution, titleProperty, configuration),
       locale,
     }),
-    [configuration, entries, execution, titleProperty, locale, agenda],
+    [configuration, entries, execution, titleProperty, locale],
   );
   // Forget moves once view data shows them, so a later Undo is drawn as is.
   const [prunedFor, setPrunedFor] = useState(built);
@@ -330,8 +324,8 @@ export function TaskCalendarView({
         return taskDatePart(scheduled, timezone) !== today;
       }),
       ...google.items,
-    ].map((item) => withRevision(item, agenda));
-  }, [built, execution, pendingMoves, google.items, agenda]);
+    ].map(withRevision);
+  }, [built, execution, pendingMoves, google.items]);
   const agendaItems = useMemo(
     () => (agenda ? new Map(items.map((item) => [item.id, item])) : null),
     [agenda, items],
@@ -1368,15 +1362,12 @@ function calendarView(mode: CalendarMode): ViewType {
 }
 
 /** Stamps what an item draws as its `rev`, leaving the task records out. */
-function withRevision(
-  item: TaskCalendarItem,
-  agenda: boolean,
-): TaskCalendarItem {
+function withRevision(item: TaskCalendarItem): TaskCalendarItem {
   const { data, ...placement } = item;
   const rev = JSON.stringify([
     placement,
     data?.marker,
-    agenda && data?.metadata ? undefined : data?.details,
+    data?.metadata ? undefined : data?.details,
     data?.kind,
     data?.recurring,
   ]);
@@ -1419,7 +1410,7 @@ function calendarEventContent(
   const primary = node("span", "full-calendar-event-primary");
   content.append(primary);
   const listView = variant === "list";
-  const details = presentation?.details ?? [];
+  const details = listView ? (presentation?.details ?? []) : [];
   const kind = localizedEntryKind(
     calendarEntryKind(presentation?.kind, details, listView, configuration),
   );
@@ -1516,7 +1507,7 @@ function describeEvent(
   const kind = localizedEntryKind(
     calendarEntryKind(
       presentation?.kind,
-      presentation?.details ?? [],
+      variant === "list" ? (presentation?.details ?? []) : [],
       variant === "list",
       configuration,
     ),

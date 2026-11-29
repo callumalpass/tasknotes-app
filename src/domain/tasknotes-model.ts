@@ -181,7 +181,14 @@ export class TaskNotesTaskModel {
     this.fieldAliases = Object.entries(READ_ALIASES).flatMap(
       ([role, aliases]) => {
         const canonical = mapping[role as keyof typeof mapping];
-        return canonical ? [{ canonical, aliases }] : [];
+        return canonical
+          ? [
+              {
+                canonical,
+                aliases: aliases.filter((alias) => alias !== canonical),
+              },
+            ]
+          : [];
       },
     );
     const reserved = new Set(
@@ -338,7 +345,7 @@ export class TaskNotesTaskModel {
         context.currentDate ?? todayString(new Date(now), this.config.timezone);
     this.assertValid(info);
     this.assertCustomFields(info.customProperties);
-    const frontmatter = this.writeFrontmatter({}, info, context.id, 1);
+    const frontmatter = this.writeFrontmatter(undefined, info, context.id, 1);
     if (this.pathPattern)
       info.path = this.taskPath(frontmatter, title, context.id, new Date(now));
     return this.toTask(info, frontmatter, 1);
@@ -959,11 +966,10 @@ export class TaskNotesTaskModel {
     path: string,
     body: string | undefined,
   ): TaskInfo {
-    const normalized = { ...mapped } as Partial<TaskInfo> &
-      Record<string, unknown>;
+    const normalized = mapped as Partial<TaskInfo> & Record<string, unknown>;
+    // Each caller supplies a freshly decoded record or a fresh plan copy.
     for (const field of this.config.userFields) delete normalized[field.key];
-    return {
-      ...normalized,
+    return Object.assign(normalized, {
       id: normalized.id,
       path,
       title: normalized.title ?? "",
@@ -971,7 +977,7 @@ export class TaskNotesTaskModel {
       priority: normalized.priority ?? this.config.defaults.priority,
       archived: normalized.archived ?? false,
       details: body,
-    };
+    });
   }
 
   private toTask(
@@ -979,10 +985,9 @@ export class TaskNotesTaskModel {
     frontmatter: Record<string, unknown>,
     revision: number,
   ): Task {
-    return {
-      ...this.toTaskSummary(info, frontmatter, revision),
+    return Object.assign(this.toTaskSummary(info, frontmatter, revision), {
       body: info.details ?? "",
-    };
+    });
   }
 
   private toTaskSummary(
@@ -1042,43 +1047,38 @@ export class TaskNotesTaskModel {
   }
 
   private writeFrontmatter(
-    base: Record<string, unknown>,
+    base: Record<string, unknown> | undefined,
     info: Partial<TaskInfo>,
     id: string,
     revision: number,
   ): Record<string, unknown> {
-    const createdField = this.config.fieldMapping.dateCreated;
-    const created = base[createdField];
-    const preserveCreated =
+    const fields = this.config.fieldMapping;
+    const mapped = mapTaskToFrontmatter(
+      fields,
+      info,
+      this.config.defaults.taskTag,
+      this.config.storeTitleInFilename,
+      this.config.userFields,
+    );
+    const result = base ? { ...base, ...mapped } : mapped;
+    const created = base?.[fields.dateCreated];
+    if (
       typeof created === "string" &&
-      readTaskInstant(created, this.config.timezone) === info.dateCreated;
-    return {
-      ...base,
-      ...mapTaskToFrontmatter(
-        this.config.fieldMapping,
-        info,
-        this.config.defaults.taskTag,
-        this.config.storeTitleInFilename,
-        this.config.userFields,
-      ),
-      ...(preserveCreated ? { [createdField]: created } : {}),
-      // The model omits empty reminders, but a Connect patch must retain []:
-      // removing the property becomes null, which the array schema rejects.
-      ...(info.reminders?.length === 0
-        ? { [this.config.fieldMapping.reminders]: [] }
-        : {}),
-      // The portable mapper omits an empty skipped history. A patch over an
-      // existing history must explicitly clear it instead of retaining base.
-      ...(info.skipped_instances?.length === 0 &&
-      Object.prototype.hasOwnProperty.call(
-        base,
-        this.config.fieldMapping.skippedInstances,
-      )
-        ? { [this.config.fieldMapping.skippedInstances]: [] }
-        : {}),
-      id,
-      mobileRevision: revision,
-    };
+      readTaskInstant(created, this.config.timezone) === info.dateCreated
+    )
+      result[fields.dateCreated] = created;
+    // The mapper omits empty reminders and skipped history. A Connect patch
+    // must retain [] when the user clears either field.
+    if (info.reminders?.length === 0) result[fields.reminders] = [];
+    if (
+      info.skipped_instances?.length === 0 &&
+      base &&
+      Object.hasOwn(base, fields.skippedInstances)
+    )
+      result[fields.skippedInstances] = [];
+    result.id = id;
+    result.mobileRevision = revision;
+    return result;
   }
 
   private canonicalizeAliases(
@@ -1087,18 +1087,16 @@ export class TaskNotesTaskModel {
   ): Record<string, unknown> {
     let result = removeAliases ? { ...source } : source;
     for (const { canonical, aliases } of this.fieldAliases) {
-      if (!Object.prototype.hasOwnProperty.call(result, canonical)) {
-        const alias = aliases.find((candidate) =>
-          Object.prototype.hasOwnProperty.call(result, candidate),
-        );
-        if (alias) {
+      if (!Object.hasOwn(result, canonical)) {
+        for (const alias of aliases) {
+          if (!Object.hasOwn(result, alias)) continue;
           if (result === source) result = { ...source };
           result[canonical] = result[alias];
+          break;
         }
       }
       if (removeAliases) {
-        for (const alias of aliases)
-          if (alias !== canonical) delete result[alias];
+        for (const alias of aliases) delete result[alias];
       }
     }
     if (this.customFieldAliases.length) {
