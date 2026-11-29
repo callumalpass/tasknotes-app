@@ -330,13 +330,6 @@ export function ViewsScreen({
       active = false;
     };
   }, [repository]);
-  const hasWritableViews = views?.some((view) => view.source.writable) ?? false;
-  useEffect(() => {
-    if (!hasWritableViews) return;
-    const timeout = window.setTimeout(preloadViewEditor, 400);
-    return () => window.clearTimeout(timeout);
-  }, [hasWritableViews]);
-
   const selected = useStableView(views?.find((view) => view.key === viewKey));
   const captureSession = captureSessionFor(
     repository,

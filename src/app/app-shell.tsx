@@ -176,16 +176,19 @@ export function AppShell() {
   // first task and the first calendar open without a loading state.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
-    const warm = () => {
-      warmTaskNotesEditor();
-      warmCalendarView();
-    };
+    const editorTimer = window.setTimeout(warmTaskNotesEditor, 1500);
     if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(warm);
-      return () => window.cancelIdleCallback(handle);
+      const handle = window.requestIdleCallback(warmCalendarView);
+      return () => {
+        window.cancelIdleCallback(handle);
+        window.clearTimeout(editorTimer);
+      };
     }
-    const timer = window.setTimeout(warm, 1500);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(warmCalendarView, 1500);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(editorTimer);
+    };
   }, []);
   const toggleSidebar = useCallback(
     () =>

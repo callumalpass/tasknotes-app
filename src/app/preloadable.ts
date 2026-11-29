@@ -17,6 +17,8 @@ export function preloadable<Props>(load: () => Promise<ComponentType<Props>>) {
     ));
   const Lazy = lazy(async () => ({ default: await fetch() }));
   return {
+    current: () => loaded,
+    load: fetch,
     preload(): void {
       void fetch().catch(() => undefined);
     },

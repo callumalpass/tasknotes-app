@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { taskDocumentSchema } from "@tasknotes/model/schema";
+import { validateTask } from "@tasknotes/model/validation";
 import { buildCalendarEntries } from "@tasknotes/model/calendar";
 
 import { calendarOccurrenceChoice } from "./calendar-edit";
@@ -30,6 +32,27 @@ describe("TaskNotes task model app boundary", () => {
         type: "text",
       },
     ],
+  });
+
+  it("retains full-schema diagnostics for ordinary and extended task records", () => {
+    const schema = taskDocumentSchema.shape.task;
+    for (const field of Object.keys(schema.shape)) {
+      const task = { [field]: null, title: 42 };
+      const expected = schema.safeParse(task);
+      if (expected.success) throw new Error("Expected invalid task fields");
+      expect(
+        validateTask(task as unknown as Parameters<typeof validateTask>[0])
+          .issues.filter((issue) => issue.code === "schema_invalid")
+          .map(({ path, message }) => ({ path, message })),
+      ).toEqual(
+        expected.error.issues.map(({ path, message }) => ({ path, message })),
+      );
+    }
+    for (const scheduled of ["2024-02-29", "2023-02-29", "2024-02-29"]) {
+      expect(validateTask({ scheduled }).valid).toBe(
+        scheduled === "2024-02-29",
+      );
+    }
   });
 
   it("preserves custom field alias precedence and removes legacy spellings only on write", () => {

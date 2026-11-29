@@ -157,8 +157,11 @@ export function useCalendarAgenda({
         ).length;
         const date = new Date(`${value}T12:00:00`);
         const label = fullDate.format(date);
+        // Let the rendered date and count name the button in reading order.
+        // The description supplies the full date and explains the count.
+        cell.removeAttribute("aria-label");
         cell.setAttribute(
-          "aria-label",
+          "aria-description",
           t`${label}, ${countLabel(count, "task")}`,
         );
         if (value === today) cell.setAttribute("aria-current", "date");
@@ -167,19 +170,17 @@ export function useCalendarAgenda({
         if (!weekday) {
           weekday = document.createElement("span");
           weekday.className = "agenda-strip-weekday";
-          weekday.setAttribute("aria-hidden", "true");
           cell.prepend(weekday);
           addedStripLabels = true;
         }
-        weekday.textContent = shortWeekday.format(date);
+        weekday.textContent = shortWeekday.format(date) + " ";
         let badge = cell.querySelector<HTMLElement>(".agenda-strip-count");
         if (!badge) {
           badge = document.createElement("span");
           badge.className = "agenda-strip-count";
-          badge.setAttribute("aria-hidden", "true");
           cell.append(badge);
         }
-        badge.textContent = count ? String(count) : "";
+        badge.textContent = count ? " " + count : "";
         badge.hidden = count === 0;
       }
       const prev = host!.querySelector(".tnc-strip-prev");
@@ -224,7 +225,7 @@ export function useCalendarAgenda({
             : section.querySelectorAll(
                 ".tnc-item--list:not(.is-time-entry):not(.google-calendar-event)",
               ).length;
-        badge.textContent = count ? String(count) : "";
+        badge.textContent = count ? " " + count : "";
         badge.hidden = count === 0;
         badge.setAttribute("aria-label", countLabel(count, "task"));
       }

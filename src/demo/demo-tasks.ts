@@ -1,7 +1,10 @@
 import { todayString, type Task } from "../domain/task";
 import type { TaskNotesTaskModel } from "../domain/tasknotes-model";
 
-export function demoTasks(model: TaskNotesTaskModel, count: number): Task[] {
+export function* demoTasks(
+  model: TaskNotesTaskModel,
+  count: number,
+): Iterable<Task> {
   const configuration = model.configuration();
   const activeStatuses = configuration.statuses.filter(
     (status) => !status.isCompleted && !status.isSkipped,
@@ -25,7 +28,7 @@ export function demoTasks(model: TaskNotesTaskModel, count: number): Task[] {
     "Update the field guide",
     "Triage follow-up questions",
   ];
-  return Array.from({ length: count }, (_, index) => {
+  for (let index = 0; index < count; index++) {
     const completed = index % 11 === 8;
     const status =
       activeStatuses[index % Math.max(1, activeStatuses.length)]?.value ??
@@ -106,8 +109,8 @@ export function demoTasks(model: TaskNotesTaskModel, count: number): Task[] {
         },
       ]);
     }
-    return task;
-  });
+    yield task;
+  }
 }
 
 export function dateOffset(date: Date, days: number, hour?: number): string {

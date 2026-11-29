@@ -24,8 +24,12 @@ export interface BoundedListHandle {
 const defaultEstimate = () => 84;
 // Mobile detail temporarily hides the mounted workspace. Zero is not a new row height.
 const measureVisibleRow: typeof measureElement = (element, entry, instance) => {
-  const size = measureElement(element, entry, instance);
-  if (size > 0) return size;
+  // Observed rows get their border-box measurement before paint. Avoid
+  // forcing layout in each newly mounted row's ref callback at the list top.
+  if (entry || !window.ResizeObserver || instance.scrollOffset) {
+    const size = measureElement(element, entry, instance);
+    if (size > 0) return size;
+  }
   const index = instance.indexFromElement(element);
   return (
     instance.itemSizeCache.get(instance.options.getItemKey(index)) ??

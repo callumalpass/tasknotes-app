@@ -68,7 +68,7 @@ export function tasksForViewDraft<Value extends TaskSummary>(
     draft.filter == null
       ? undefined
       : (task) => {
-          const context = evaluationContext(task, formulas, functions);
+          const context = new TaskEvaluationContext(task, formulas, functions);
           return filter.evaluateToBoolean(context) ? context : undefined;
         },
   );
@@ -86,7 +86,7 @@ export function computedViewValues(
       expression,
     ]),
   );
-  const context = evaluationContext(task, formulas);
+  const context = new TaskEvaluationContext(task, formulas);
   return Object.fromEntries(
     draft.computedProperties.map(({ name, expression }) => [
       `formula.${name.trim()}`,
@@ -118,7 +118,7 @@ function taskProperties(task: TaskSummary): Record<string, unknown> {
 function sortTasks<Value extends TaskSummary>(
   tasks: readonly Value[],
   draft: PreviewQuery,
-  match?: (task: Value) => ReturnType<typeof evaluationContext> | undefined,
+  match?: (task: Value) => TaskEvaluationContext | undefined,
 ): Value[] {
   if (!draft.sort.length)
     return match ? tasks.filter((task) => Boolean(match(task))) : [...tasks];
@@ -170,36 +170,39 @@ function calendarFunctions(
   return functions;
 }
 
-function evaluationContext(
-  task: TaskSummary,
-  formulas: Record<string, string>,
-  functions?: EvaluationContext["functions"],
-) {
-  let note: Record<string, unknown> | undefined;
-  let files: NonNullable<EvaluationContext["files"]> | undefined;
-  let file: ReturnType<typeof createFileContext> | undefined;
-  let resolutions: ReturnType<typeof createLinkResolutionMap> | undefined;
-  return {
-    get note() {
-      return (note ??= taskProperties(task));
-    },
-    get file() {
-      return (file ??= createFileContext({
-        path: task.path,
-        properties: task.frontmatter,
-        tags: task.tags,
-      }));
-    },
-    get files() {
-      return (files ??= task.path ? [this.file] : []);
-    },
-    formulas,
-    functions,
-    // A filter on task fields or file tags never resolves a link.
-    get linkResolutions() {
-      return (resolutions ??= createLinkResolutionMap(this.files));
-    },
-  };
+/** Share accessor implementations across rows. Only materialize the parts a
+ * Bases expression reads, and reuse them if a sort follows its filter. */
+class TaskEvaluationContext implements EvaluationContext {
+  private properties?: Record<string, unknown>;
+  private currentFile?: NonNullable<EvaluationContext["files"]>[number];
+  private currentFiles?: NonNullable<EvaluationContext["files"]>;
+  private resolutions?: ReturnType<typeof createLinkResolutionMap>;
+
+  constructor(
+    private readonly task: TaskSummary,
+    readonly formulas: Record<string, string>,
+    readonly functions?: EvaluationContext["functions"],
+  ) {}
+
+  get note() {
+    return (this.properties ??= taskProperties(this.task));
+  }
+
+  get file() {
+    return (this.currentFile ??= createFileContext({
+      path: this.task.path,
+      properties: this.task.frontmatter,
+      tags: this.task.tags,
+    }));
+  }
+
+  get files() {
+    return (this.currentFiles ??= this.task.path ? [this.file] : []);
+  }
+
+  get linkResolutions() {
+    return (this.resolutions ??= createLinkResolutionMap(this.files));
+  }
 }
 
 function propertyKey(reference: string): string {

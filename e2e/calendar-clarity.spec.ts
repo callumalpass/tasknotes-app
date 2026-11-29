@@ -27,7 +27,19 @@ test("Upcoming has named, counted week days, respects the first day preference a
   const first = await days.first().getAttribute("data-date");
   expect(new Date(`${first}T12:00:00`).getDay()).toBe(1);
   const today = strip.locator('.tnc-strip-day[aria-current="date"]');
-  await expect(today).toHaveAttribute("aria-label", /\d+ tasks?$/);
+  await expect(today).toHaveAccessibleDescription(
+    /^Wednesday, November 4, 2026, \d+ tasks?$/,
+  );
+  for (const day of await days.all()) {
+    await expect(day).toHaveAccessibleName(
+      (await day.innerText()).trim().replace(/\s+/g, " "),
+    );
+  }
+  const labelScan = await new AxeBuilder({ page })
+    .include(".tnc-strip")
+    .withRules(["label-content-name-mismatch"])
+    .analyze();
+  expect(labelScan.violations).toEqual([]);
   const date = await today.getAttribute("data-date");
   const group = page.locator(`.tnc-list-section[data-date="${date}"]`);
   await expect(group.getByRole("heading")).toContainText("Today ·");
@@ -83,6 +95,15 @@ test("an empty agenda day creates a saved task on that day", async ({
     .locator(".tnc-strip-day")
     .filter({ has: page.locator(".agenda-strip-count[hidden]") })
     .first();
+  await expect(day).toHaveAccessibleName(
+    (await day.innerText()).trim().replace(/\s+/g, " "),
+  );
+  await expect(day).toHaveAccessibleDescription(/, 0 tasks$/);
+  const scan = await new AxeBuilder({ page })
+    .include(".tnc-strip")
+    .withRules(["label-content-name-mismatch"])
+    .analyze();
+  expect(scan.violations).toEqual([]);
   const date = await day.getAttribute("data-date");
   await day.click();
   const section = page.locator(`.tnc-list-section[data-date="${date}"]`);

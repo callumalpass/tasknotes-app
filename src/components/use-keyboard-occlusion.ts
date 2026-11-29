@@ -19,6 +19,10 @@ export function useKeyboardOcclusion(): boolean {
       if (!editing || width !== window.innerWidth)
         baseline = window.innerHeight;
       width = window.innerWidth;
+      if (!editing) {
+        setOccluded(false);
+        return;
+      }
       const overlay = viewport
         ? window.innerHeight - viewport.height - viewport.offsetTop
         : 0;
@@ -27,9 +31,7 @@ export function useKeyboardOcclusion(): boolean {
         : 0;
       setOccluded(
         Boolean(
-          editing &&
-          (viewport?.scale ?? 1) === 1 &&
-          Math.max(overlay, resized) > 120,
+          (viewport?.scale ?? 1) === 1 && Math.max(overlay, resized) > 120,
         ),
       );
     };
