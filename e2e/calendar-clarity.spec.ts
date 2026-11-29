@@ -173,23 +173,24 @@ test("desktop agenda tasks drag onto a week-strip day without opening details", 
   ).toHaveCount(0);
 });
 
-for (const [timezoneId, from] of [
-  ["UTC", "2026-11-10"],
-  ["America/Los_Angeles", "2026-11-09"],
+for (const [instant, timezoneId, from, to] of [
+  ["2026-11-11T00:13:00Z", "UTC", "2026-11-10", "2026-11-04"],
+  ["2026-11-11T00:13:00Z", "America/Los_Angeles", "2026-11-09", "2026-11-04"],
+  // UTC has entered Sunday while California is still on Saturday.
+  ["2026-11-29T00:05:00Z", "America/Los_Angeles", "2026-11-27", "2026-11-21"],
+  // Yesterday is in the previous month, visible in December's first week.
+  ["2026-12-01T00:05:00Z", "UTC", "2026-11-30", "2026-12-10"],
 ]) {
-  test.describe(`calendar drops in ${timezoneId}`, () => {
+  test.describe(`calendar drops in ${timezoneId} at ${instant}`, () => {
     test.use({ timezoneId });
     test.skip(({ isMobile }) => isMobile, "Phone months draw indicator dots");
     test("a dropped task never returns to its old day before settling", async ({
       page,
     }) => {
-      // The same instant is Wednesday in UTC and Tuesday in California. The
-      // demo schedules this task yesterday. November 4 is empty in both grids.
-      await page.clock.setFixedTime(new Date("2026-11-11T00:13:00Z"));
+      await page.clock.setFixedTime(new Date(instant));
       await page.goto(view("calendar"));
       const selector = '.tnc-dg .tnc-item[data-id="scheduled-demo-task-3"]';
       const event = page.locator(selector);
-      const to = "2026-11-04";
       const target = page.locator(`.tnc-dg-day[data-date="${to}"]`);
       await expect(event).toHaveAttribute("data-date", from);
       await expect(
