@@ -76,7 +76,8 @@ it.each(["code=a%2fb", "error=access_denied"])(
     );
     const url = TASKNOTES_NATIVE_RETURN_URL + "?state=st%41te&" + result;
     const listener = native.addListener.mock.lastCall![1];
-    await listener({ url });
+    listener({ url });
+    await act(async () => {});
     expect(deliver).toHaveBeenCalledExactlyOnceWith(url);
     expect(wake).toHaveBeenCalledExactlyOnceWith(true);
     expect(delivered).toHaveBeenCalledBefore(wake);

@@ -68,10 +68,12 @@ export function followNativeSignInReturn(
     void Browser.close().catch(() => undefined);
     mdbase.setForeground(true);
   };
-  const listener = App.addListener("appUrlOpen", ({ url }) => returned(url));
+  const listener = App.addListener("appUrlOpen", ({ url }) => {
+    void returned(url);
+  });
   void App.getLaunchUrl()
     .then((launch) => {
-      if (launch) returned(launch.url);
+      if (launch) return returned(launch.url);
     })
     .catch(() => undefined);
   return () => {
