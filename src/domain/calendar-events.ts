@@ -255,6 +255,7 @@ function groupCalendarEntries(
   // DST rules, so reuse the result only within this range and timezone.
   const instants = new Map<string, number>();
   const civilDays = new Map<number, string>();
+  const nextDays = new Map<string, string>();
   function instant(value: string) {
     let result = instants.get(value);
     if (result === undefined) {
@@ -329,15 +330,24 @@ function groupCalendarEntries(
     const last = civilDay(Math.max(start, end - 1));
     // Group across every touched civil day without projecting/deduplicating tasks again.
     for (let day = first; day <= last;) {
-      const values = result.get(day) ?? [];
+      let values = result.get(day);
+      if (!values) {
+        values = [];
+        result.set(day, values);
+      }
       values.push(entry);
-      result.set(day, values);
       if (day === last) {
         if (singleDay && first === last)
           singleDayBuckets.set(modelEntry.start, values);
         break;
       }
-      day = shiftCalendarDay(day, 1);
+      // Overlapping spans traverse the same civil days within this range.
+      let next = nextDays.get(day);
+      if (!next) {
+        next = shiftCalendarDay(day, 1);
+        nextDays.set(day, next);
+      }
+      day = next;
     }
   }
   return result;
