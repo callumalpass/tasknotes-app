@@ -50,10 +50,8 @@ it("warm iOS sign-in return wakes the same SDK owner without accepting Android g
   });
   expect(deliver).not.toHaveBeenCalled();
   expect(mdbase.setForeground).not.toHaveBeenCalled();
-  returned({
-    url:
-      TASKNOTES_NATIVE_RETURN_URL + "?code=not-authority&state=not-authority",
-  });
+  returned({ url: TASKNOTES_NATIVE_RETURN_URL });
+  expect(deliver).not.toHaveBeenCalled();
   expect(mdbase.setForeground).toHaveBeenCalledExactlyOnceWith(true);
   stop();
   returned({ url: TASKNOTES_NATIVE_RETURN_URL });
@@ -61,6 +59,31 @@ it("warm iOS sign-in return wakes the same SDK owner without accepting Android g
   expect(mdbase.setForeground).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledOnce();
 });
+it.each(["code=a%2fb", "error=access_denied"])(
+  "delivers the exact native grant URL before waking the SDK (%s)",
+  async (result) => {
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("ios");
+    native.addListener.mockResolvedValueOnce({ remove: async () => {} });
+    const wake = vi.fn();
+    const delivered = vi.fn();
+    const deliver = vi.fn(async () => {
+      await Promise.resolve();
+      delivered();
+    });
+    const stop = followNativeSignInReturn(
+      { setForeground: wake } as unknown as Mdbase,
+      deliver,
+    );
+    const url = TASKNOTES_NATIVE_RETURN_URL + "?state=st%41te&" + result;
+    const listener = native.addListener.mock.lastCall![1];
+    listener({ url });
+    await act(async () => {});
+    expect(deliver).toHaveBeenCalledExactlyOnceWith(url);
+    expect(wake).toHaveBeenCalledExactlyOnceWith(true);
+    expect(delivered).toHaveBeenCalledBefore(wake);
+    stop();
+  },
+);
 it("cold return also wakes the original SDK owner", async () => {
   native.getLaunchUrl.mockResolvedValueOnce({
     url: TASKNOTES_NATIVE_RETURN_URL,

@@ -25,8 +25,6 @@ export function nativeSignInOpener() {
 export function isNativeSignInReturn(value: string): boolean {
   try {
     const url = new URL(value);
-    // Query values are not credentials or authority here. The SDK completes
-    // sign-in only through its original authenticated pairing poll.
     return (
       url.protocol === "dev.tasknotes.app:" &&
       url.host === "auth" &&
@@ -50,20 +48,32 @@ export function followNativeSignInReturn(
 ): () => void {
   const { grantReturnUrl } = nativeSignInOpener();
   let active = true;
-  const returned = (url: string) => {
+  const returned = async (url: string) => {
     if (!active) return;
     const grant = grantReturnUrl
       ? grantCallbackFromHandoff(url, grantReturnUrl)
       : null;
     if (grant) void deliverGrant(grant).catch(() => undefined);
-    else if (!isNativeSignInReturn(url)) return;
+    else {
+      if (!isNativeSignInReturn(url)) return;
+      const { searchParams } = new URL(url);
+      if (
+        searchParams.get("state") &&
+        (searchParams.get("code") || searchParams.get("error"))
+      ) {
+        await deliverGrant(url).catch(() => undefined);
+        if (!active) return;
+      }
+    }
     void Browser.close().catch(() => undefined);
     mdbase.setForeground(true);
   };
-  const listener = App.addListener("appUrlOpen", ({ url }) => returned(url));
+  const listener = App.addListener("appUrlOpen", ({ url }) => {
+    void returned(url);
+  });
   void App.getLaunchUrl()
     .then((launch) => {
-      if (launch) returned(launch.url);
+      if (launch) return returned(launch.url);
     })
     .catch(() => undefined);
   return () => {
