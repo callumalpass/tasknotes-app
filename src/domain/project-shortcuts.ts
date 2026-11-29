@@ -11,11 +11,6 @@ export function projectLabel(value: string): string {
   return linkLabel(value) ?? linkTarget(value).split("/").at(-1) ?? value;
 }
 
-function taskLinkKeys(path: string) {
-  const target = path.replace(/\.md$/i, "").toLocaleLowerCase();
-  return [target, target.split("/").at(-1) ?? target];
-}
-
 function isProjectTag(tag: string): boolean {
   const normalized = tag.trim().replace(/^#+/, "").toLocaleLowerCase();
   return /(?:^|\/)projects?$/u.test(normalized);
@@ -69,19 +64,22 @@ export function projectShortcuts(
     for (const value of task.projects)
       references.set(value, (references.get(value) ?? 0) + 1);
   }
-  const targets = new Map(
-    [...references.keys()].map((value) => [
-      value,
-      linkTarget(value).toLocaleLowerCase(),
-    ]),
-  );
-  const projectTargets = new Set(targets.values());
+  if (!references.size) return [];
+  const targets = new Map<string, string>();
+  const projectTargets = new Set<string>();
+  for (const value of references.keys()) {
+    const target = linkTarget(value).toLocaleLowerCase();
+    targets.set(value, target);
+    projectTargets.add(target);
+  }
   for (const task of all) {
-    const [path, basename] = taskLinkKeys(task.path);
+    const path = task.path.replace(/\.md$/i, "").toLocaleLowerCase();
+    const basename = path.slice(path.lastIndexOf("/") + 1);
     if (!projectTargets.has(path) && !projectTargets.has(basename)) continue;
     if (!isMarkedProjectNote(task)) {
       projectTargets.delete(path);
       projectTargets.delete(basename);
+      if (!projectTargets.size) return [];
     }
   }
   const counts = new Map<string, number>();
