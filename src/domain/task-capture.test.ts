@@ -311,10 +311,10 @@ describe.each(["new", "known"])("%s project tokens", (state) => {
         text,
         configuration,
         "en",
-        state === "known" ? [name] : ["R&D.v1"],
+        state === "known" ? [name] : [],
       );
       expect(input).toEqual({
-        title: ["Check budget", punctuation].filter(Boolean).join(" "),
+        title: punctuation ? `Check budget ${punctuation}` : "Check budget",
         projects: [name],
         tags: ["ops"],
       });
@@ -323,6 +323,16 @@ describe.each(["new", "known"])("%s project tokens", (state) => {
       expect(project.value).toBe(name);
     },
   );
+});
+
+it("respects literal text, linked projects and the details line", async () => {
+  const text = 'Read "about +R&D" +[[Design review]] +R&D.v2\nSee +R&D notes';
+  const { input } = await parseTaskCapture(text, configuration, "en", ["R&D"]);
+  expect(input).toEqual({
+    title: "Read about +R&D",
+    projects: ["[[Design review]]", "R&D.v2"],
+    body: "See +R&D notes",
+  });
 });
 
 describe("known projects with spaces", () => {

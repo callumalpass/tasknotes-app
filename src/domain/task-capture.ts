@@ -7,7 +7,7 @@ import {
   todayString,
   type CreateTaskInput,
 } from "./task";
-import { activeCaptureToken, captureTriggers } from "./capture-autosuggest";
+import { captureTriggers } from "./capture-autosuggest";
 import { linkDisplayLabel } from "./completion";
 import {
   captureHighlightsFromSpans,
@@ -45,17 +45,15 @@ export async function parseTaskCapture(
   knownProjects: readonly string[] = [],
 ): Promise<TaskCaptureResult> {
   const parser = await captureParser(configuration, locale);
-  const triggers = captureTriggers(configuration);
   const titleWords = [
     ...dayPartsInTitle(text),
     ...choiceWordsInTitle(text, configuration),
-  ]
-    .filter(
-      ({ start }) =>
-        activeCaptureToken(text, start, triggers)?.propertyId !== "projects",
-    )
-    .sort((left, right) => left.start - right.start);
-  const projectWords = knownProjectRanges(text, knownProjects, triggers);
+  ].sort((left, right) => left.start - right.start);
+  const projectWords = captureProjectRanges(
+    text,
+    knownProjects,
+    captureTriggers(configuration),
+  );
   const readable = (value: string) => {
     let masked = titleWords.reduce(
       (current, { start, end }) =>
@@ -103,7 +101,7 @@ export async function parseTaskCapture(
         ? { ...span, text: text.trimStart().slice(span.start, span.end) }
         : span,
     ),
-    triggers,
+    captureTriggers(configuration),
   );
   if (monthly)
     highlights.push({
@@ -142,8 +140,8 @@ function nextMonthDay(day: number, timezone?: string): string {
   }
 }
 
-/** Protect known project phrases as single words of the same UTF-16 length. */
-function knownProjectRanges(
+/** Present a project token or known phrase to the word-based NLP parser as one word. */
+function captureProjectRanges(
   text: string,
   projects: readonly string[],
   triggers: readonly NlpTriggerConfig[],
@@ -151,18 +149,25 @@ function knownProjectRanges(
   const trigger = triggers.find(
     ({ propertyId }) => propertyId === "projects",
   )?.trigger;
-  if (!trigger) return [];
+  if (!trigger || !text.includes(trigger)) return [];
+  // The portable parser interprets only the first nonblank line and treats
+  // wikilinks and quoted text as literals. Keep their offsets while scanning.
+  const line = /^\s*[^\n]*/u.exec(text)![0];
+  const searchable = line.replace(
+    /\[\[[\s\S]*?\]\]|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(?<![\p{L}\p{N}\p{M}_])'(?:\\.|[^'\\])*'(?![\p{L}\p{N}\p{M}_])/gu,
+    (literal) => " ".repeat(literal.length),
+  );
   const names = projects
     .filter((name) => /\s/u.test(name))
     .sort((left, right) => right.length - left.length);
   const masks = new Map<string, string>();
   const ranges: { start: number; end: number; mask: string }[] = [];
   let marker = 0x4e00;
-  let index = text.indexOf(trigger);
+  let index = searchable.indexOf(trigger);
   while (index >= 0) {
     const start = index + trigger.length;
     if (index === 0 || /\s/u.test(text[index - 1])) {
-      const name = names.find((candidate) => {
+      const phrase = names.find((candidate) => {
         const end = start + candidate.length;
         return (
           text.slice(start, end).toLocaleLowerCase() ===
@@ -170,7 +175,10 @@ function knownProjectRanges(
           /^[.,;:!?)]*(?:\s|$)/u.test(text.slice(end))
         );
       });
-      if (name) {
+      const name =
+        phrase ??
+        /^\S+/u.exec(searchable.slice(start))?.[0].replace(/[.,;:!?)]+$/u, "");
+      if (name && !name.startsWith("[[")) {
         // Pick a word character absent from the input to avoid aliasing real projects.
         const typed = text.slice(start, start + name.length);
         let mask = masks.get(typed);
@@ -182,11 +190,11 @@ function knownProjectRanges(
           masks.set(typed, mask);
         }
         ranges.push({ start, end: start + name.length, mask });
-        index = text.indexOf(trigger, start + name.length);
+        index = searchable.indexOf(trigger, start + name.length);
         continue;
       }
     }
-    index = text.indexOf(trigger, start);
+    index = searchable.indexOf(trigger, start);
   }
   return ranges;
 }
