@@ -314,13 +314,35 @@ describe.each(["new", "known"])("%s project tokens", (state) => {
         state === "known" ? [name] : [],
       );
       expect(input).toEqual({
-        title: punctuation ? `Check budget ${punctuation}` : "Check budget",
+        title: `Check budget${punctuation}`,
         projects: [name],
         tags: ["ops"],
       });
       const project = highlights!.find(({ kind }) => kind === "project")!;
       expect(text.slice(project.start, project.end)).toBe(`+${name}`);
       expect(project.value).toBe(name);
+    },
+  );
+});
+
+describe("sentence punctuation after capture fields", () => {
+  it.each([
+    ["Plan Q1 +R&D.", "Plan Q1.", { projects: ["R&D"] }],
+    ["Plan Q1 #ops!", "Plan Q1!", { tags: ["ops"] }],
+    ["検討 #ops。", "検討。", { tags: ["ops"] }],
+    ["Plan Q1 @home?!", "Plan Q1?!", { contexts: ["home"] }],
+    [
+      "  Plan Q1 +R&D. #ops\nKeep the notes .",
+      "Plan Q1.",
+      { projects: ["R&D"], tags: ["ops"], body: "Keep the notes ." },
+    ],
+    ['Ask #ops to write "wait !"', "Ask to write wait !", { tags: ["ops"] }],
+    ["Keep this space ! #ops", "Keep this space !", { tags: ["ops"] }],
+  ] as const)(
+    "saves %s with the expected title and fields",
+    async (text, title, fields) => {
+      const { input } = await parseTaskCapture(text, configuration, "en");
+      expect(input).toEqual({ title, ...fields });
     },
   );
 });
