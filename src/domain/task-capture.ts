@@ -17,6 +17,7 @@ import {
 import type { TaskCollectionConfiguration } from "./task-configuration";
 import type {
   NaturalLanguageParserCore,
+  ParsedSpan,
   ParsedTaskData,
 } from "tasknotes-nlp-core";
 
@@ -88,7 +89,11 @@ export async function parseTaskCapture(
   data.projects = data.projects?.map(
     (project) => projectNames.get(project) ?? project,
   );
-  data.title = restoreTitleWords(data.title, titleWords, text);
+  data.title = restoreTitleWords(
+    closeTrailingFieldPunctuation(data.title, source, spans),
+    titleWords,
+    text,
+  );
   // A frequency that stays in the title names the task ("weekly review");
   // only a command such as "every week" makes it repeat.
   if (spans.some((span) => span.kind === "recurrence" && span.inTitle)) {
@@ -114,6 +119,34 @@ export async function parseTaskCapture(
     ...mapParsedCapture(data, configuration),
     ...(highlights.length ? { highlights } : {}),
   };
+}
+
+/** The core blanks metadata with spaces. Keep punctuation that followed a removed field. */
+function closeTrailingFieldPunctuation(
+  title: string,
+  source: string,
+  spans: readonly ParsedSpan[],
+): string {
+  const trailing = / +([.,;:!?，。；：！？、]+)$/u.exec(title);
+  if (!trailing) return title;
+
+  // A field after the punctuation (e.g. "+R&D. #ops") can also have been removed.
+  let end: number | undefined;
+  for (let i = spans.length - 1; i >= 0; i--) {
+    const span = spans[i];
+    if (span.inTitle) break;
+    const after = source.slice(span.end, end).split("\n", 1)[0].trim();
+    if (after) {
+      if (
+        after === trailing[1] &&
+        ["project", "tag", "context", "field"].includes(span.kind)
+      )
+        return title.slice(0, trailing.index) + after;
+      break;
+    }
+    end = span.start;
+  }
+  return title;
 }
 
 /** "every 1st", "every month on the 15th": a repeating day of the month. */
