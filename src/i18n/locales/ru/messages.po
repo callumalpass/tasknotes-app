@@ -4121,6 +4121,7 @@ msgid "Not answered"
 msgstr "Без ответа"
 
 #: src/app/more-screen.tsx
+#: src/app/notification-label.ts
 msgid "Not available"
 msgstr "Недоступно"
 
@@ -4837,6 +4838,10 @@ msgstr "Время напоминания"
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "Напоминания"
+
+#: src/app/more-screen.tsx
+msgid "Reminders are saved on tasks. Background notifications aren't available yet for Private collections."
+msgstr "Напоминания сохраняются в задачах. Фоновые уведомления пока недоступны для закрытых коллекций."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx

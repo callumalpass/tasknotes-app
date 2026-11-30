@@ -10,6 +10,7 @@ vi.mock("../cloud/tasknotes-application", () => ({
     getSnapshot: () => ({
       phase: {
         kind: "ready",
+        collection: {},
         connection: { id: "collection", timers: connect },
       },
     }),
