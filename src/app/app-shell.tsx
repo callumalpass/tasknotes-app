@@ -29,7 +29,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { ConnectionNoticeContext } from "./connection-notice";
+import { WaitingForComputerContext } from "./connection-notice";
 import { createPortal } from "react-dom";
 import { FeedbackButton } from "@mdbase-dev/ui/feedback";
 import { moveMenuFocus } from "@mdbase-dev/ui/popover";
@@ -873,8 +873,7 @@ export function ViewDiscoveryNotice({
   /** Present only where the person can explicitly add the starter views. */
   onStarterViewsAdded?(): Promise<void>;
 }) {
-  const waitingForComputer =
-    useContext(ConnectionNoticeContext) === "waiting_for_computer";
+  const waitingForComputer = useContext(WaitingForComputerContext);
   if (waitingForComputer && outcome === "error") return null;
   if ((outcome === "ok" || outcome === "empty") && unreadableFiles.length)
     return <UnreadableViewsNotice files={unreadableFiles} />;

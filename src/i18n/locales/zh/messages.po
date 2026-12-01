@@ -4235,10 +4235,6 @@ msgstr " / 4"
 msgid "Off"
 msgstr "关闭"
 
-#: src/app/connection-notice.ts
-msgid "Offline"
-msgstr "离线"
-
 #: src/components/recurrence-field.tsx
 msgid "On"
 msgstr "重复日期"
@@ -4690,10 +4686,6 @@ msgstr "已识别的任务详情"
 #: src/calendar-service/settings.tsx
 msgid "Reconnect"
 msgstr "重新连接"
-
-#: src/app/connection-notice.ts
-msgid "Reconnecting"
-msgstr "正在重新连接"
 
 #: src/components/collection-availability.tsx
 msgid "Reconnecting…"
@@ -5215,7 +5207,6 @@ msgstr "保存恢复密钥"
 msgid "Saved"
 msgstr "已保存"
 
-#: src/app/connection-notice.ts
 #: src/app/more-screen.tsx
 #: src/app/task-screen.tsx
 #: src/components/collection-write-status.tsx

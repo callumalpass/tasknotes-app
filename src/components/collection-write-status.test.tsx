@@ -87,20 +87,23 @@ it("deduplicates a task shown in the list, detail and capture confirmation and p
   const failed = { ...repository, writeState: () => "failed" as const };
   const onReview = vi.fn();
   render(
-    <CollectionWriteStatus
-      repository={failed}
-      connection={{ state: "connected" }}
-      onReview={onReview}
-    >
-      <div data-testid="row">
-        Task title
+    <ConnectionNoticeContext.Provider value="sync_delayed">
+      <CollectionWriteStatus
+        repository={failed}
+        connection={{ state: "connected" }}
+        onReview={onReview}
+      >
+        <div data-testid="row">
+          Task title
+          <RecordWriteNotice repository={failed} target={target} />
+        </div>
         <RecordWriteNotice repository={failed} target={target} />
-      </div>
-      <RecordWriteNotice repository={failed} target={target} />
-      <RecordWriteNotice repository={failed} target={target} />
-    </CollectionWriteStatus>,
+        <RecordWriteNotice repository={failed} target={target} />
+      </CollectionWriteStatus>
+    </ConnectionNoticeContext.Provider>,
   );
   expect(screen.getAllByTestId("collection-write-status")).toHaveLength(1);
+  expect(screen.getByRole("status")).toHaveTextContent("Change rejected");
   expect(screen.getByTestId("row")).toHaveTextContent(/^Task title$/);
   expect(screen.queryByText(/changes need review/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Review record" }));

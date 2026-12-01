@@ -1,5 +1,6 @@
 import { t as translate, plural } from "@lingui/core/macro";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { useLingui as useI18n } from "@lingui/react";
 import {
   ArrowLeft,
   Bell,
@@ -48,7 +49,7 @@ import { CollectionSwitcher } from "@mdbase-dev/ui/collections";
 import { FeedbackButton } from "@mdbase-dev/ui/feedback";
 import {
   ConnectionNoticeContext,
-  connectionNoticeLabels,
+  connectionNoticeLabel,
   type ConnectionNotice,
 } from "./connection-notice";
 import { useCollectionGate } from "./collection-context";
@@ -96,6 +97,7 @@ export function MoreScreen({
   onCalendarPreferencesChange(value: CalendarPreferences): void;
   onSection(section: SettingsSection | undefined, replace?: boolean): void;
 }) {
+  useI18n();
   const narrow = useNarrowLayout();
   const { info, stats, loading } = useCollectionSummary();
   const { connection, repository, privateAccount } = useRepository();
@@ -341,6 +343,7 @@ function SettingsPanel({
 }
 
 function CollectionSettings({ onImport }: { onImport?: () => void }) {
+  useI18n();
   const {
     info,
     stats,
@@ -1048,7 +1051,7 @@ function connectionLabel(
 ): string {
   if (connection.state === "connecting")
     return translate({ message: "Connecting" });
-  if (notice) return connectionNoticeLabels[notice];
+  if (notice) return connectionNoticeLabel(notice);
   if (connection.state === "unavailable")
     return translate({ message: "Collection unavailable" });
   if (connection.savedOnDevice)

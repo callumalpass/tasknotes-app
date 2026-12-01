@@ -4235,10 +4235,6 @@ msgstr "4件中"
 msgid "Off"
 msgstr "オフ"
 
-#: src/app/connection-notice.ts
-msgid "Offline"
-msgstr "オフライン"
-
 #: src/components/recurrence-field.tsx
 msgid "On"
 msgstr "実行日"
@@ -4690,10 +4686,6 @@ msgstr "認識されたタスクの詳細"
 #: src/calendar-service/settings.tsx
 msgid "Reconnect"
 msgstr "再接続"
-
-#: src/app/connection-notice.ts
-msgid "Reconnecting"
-msgstr "再接続中"
 
 #: src/components/collection-availability.tsx
 msgid "Reconnecting…"
@@ -5215,7 +5207,6 @@ msgstr "復元キーを保存"
 msgid "Saved"
 msgstr "保存済み"
 
-#: src/app/connection-notice.ts
 #: src/app/more-screen.tsx
 #: src/app/task-screen.tsx
 #: src/components/collection-write-status.tsx

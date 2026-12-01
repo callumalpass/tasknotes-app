@@ -3,7 +3,7 @@ import { useLingui as useI18n } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { t as translate } from "@lingui/core/macro";
 import { useContext, useEffect, useState } from "react";
-import { ConnectionNoticeContext } from "../app/connection-notice";
+import { WaitingForComputerContext } from "../app/connection-notice";
 import { useRepository } from "../app/repository-context";
 import { HeldEditsNotice } from "./held-edits";
 
@@ -14,8 +14,7 @@ export function CollectionAvailability({
 }) {
   useI18n();
   const { connection, refresh, refreshing } = useRepository();
-  const waitingForComputer =
-    useContext(ConnectionNoticeContext) === "waiting_for_computer";
+  const waitingForComputer = useContext(WaitingForComputerContext);
   const [failed, setFailed] = useState(false);
   const waiting =
     connection.state === "connecting" ||

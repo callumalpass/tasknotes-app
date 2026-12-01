@@ -4235,10 +4235,6 @@ msgstr "из 4"
 msgid "Off"
 msgstr "Выкл."
 
-#: src/app/connection-notice.ts
-msgid "Offline"
-msgstr "Не в сети"
-
 #: src/components/recurrence-field.tsx
 msgid "On"
 msgstr "По дням"
@@ -4690,10 +4686,6 @@ msgstr "Распознанные сведения о задаче"
 #: src/calendar-service/settings.tsx
 msgid "Reconnect"
 msgstr "Подключить заново"
-
-#: src/app/connection-notice.ts
-msgid "Reconnecting"
-msgstr "Повторное подключение"
 
 #: src/components/collection-availability.tsx
 msgid "Reconnecting…"
@@ -5215,7 +5207,6 @@ msgstr "Сохраните ключ восстановления"
 msgid "Saved"
 msgstr "Сохранено"
 
-#: src/app/connection-notice.ts
 #: src/app/more-screen.tsx
 #: src/app/task-screen.tsx
 #: src/components/collection-write-status.tsx
