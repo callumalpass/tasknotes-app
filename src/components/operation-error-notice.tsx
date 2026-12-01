@@ -4,7 +4,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { t as translate } from "@lingui/core/macro";
 import { useContext } from "react";
-import { ConnectionNoticeContext } from "../app/connection-notice";
+import { WaitingForComputerContext } from "../app/connection-notice";
 import { cleanOperationError } from "../app/operation-error";
 import {
   toOperationalError,
@@ -25,8 +25,7 @@ export function OperationErrorNotice({
   useI18n();
   const failure =
     typeof message === "string" ? toOperationalError(message, action) : message;
-  const waiting =
-    useContext(ConnectionNoticeContext) === "waiting_for_computer";
+  const waiting = useContext(WaitingForComputerContext);
   if (waiting && failure.code === "unavailable")
     return (
       <p role="status">

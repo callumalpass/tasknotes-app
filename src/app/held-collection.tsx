@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ComponentType } from "react";
+import { useConnectionNotice } from "@mdbase-dev/ui/connection-notice";
 import type { MdbaseApplicationConnection } from "@mdbase-dev/sdk";
 import {
   CollectionProblem,
@@ -18,7 +19,8 @@ import { NextTaskRepository } from "../storage/next-repository";
 import type { CollectionGateContextValue } from "./collection-context";
 import {
   ConnectionNoticeContext,
-  useConnectionNotice,
+  WaitingForComputerContext,
+  waitingForComputer,
 } from "./connection-notice";
 import { OpenedCollection } from "./opened-collection";
 import type { StarterViewArming } from "./starter-view-arming";
@@ -111,20 +113,32 @@ function HeldCollection({
     };
   }, [collectionId, connection, mdbase, ui]);
 
-  const notice = useConnectionNotice(mdbase);
+  const sync = useConnectionNotice(mdbase);
+  const readWaiting = () => waitingForComputer(mdbase.getSnapshot());
+  const waiting = useSyncExternalStore(
+    mdbase.subscribe,
+    readWaiting,
+    readWaiting,
+  );
+  const notice =
+    waiting && (!sync || sync === "reconnecting")
+      ? "waiting_for_computer"
+      : sync;
 
   return (
-    <ConnectionNoticeContext.Provider value={notice}>
-      {problem !== undefined ? (
-        <CollectionProblem {...ui} problem={problem} />
-      ) : null}
-      <Workspace
-        actions={actions}
-        repository={repository}
-        reminderAuthority="connect"
-        discardPendingRecovery={preserveOriginalPending}
-      />
-    </ConnectionNoticeContext.Provider>
+    <WaitingForComputerContext.Provider value={waiting}>
+      <ConnectionNoticeContext.Provider value={notice}>
+        {problem !== undefined ? (
+          <CollectionProblem {...ui} problem={problem} />
+        ) : null}
+        <Workspace
+          actions={actions}
+          repository={repository}
+          reminderAuthority="connect"
+          discardPendingRecovery={preserveOriginalPending}
+        />
+      </ConnectionNoticeContext.Provider>
+    </WaitingForComputerContext.Provider>
   );
 }
 

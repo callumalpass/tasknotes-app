@@ -4236,10 +4236,6 @@ msgstr "sur 4"
 msgid "Off"
 msgstr "Désactivées"
 
-#: src/app/connection-notice.ts
-msgid "Offline"
-msgstr "Hors ligne"
-
 #: src/components/recurrence-field.tsx
 msgid "On"
 msgstr "Le"
@@ -4691,10 +4687,6 @@ msgstr "Informations de tâche reconnues"
 #: src/calendar-service/settings.tsx
 msgid "Reconnect"
 msgstr "Reconnecter"
-
-#: src/app/connection-notice.ts
-msgid "Reconnecting"
-msgstr "Reconnexion en cours"
 
 #: src/components/collection-availability.tsx
 msgid "Reconnecting…"
@@ -5216,7 +5208,6 @@ msgstr "Enregistrez votre clé de récupération"
 msgid "Saved"
 msgstr "Enregistré"
 
-#: src/app/connection-notice.ts
 #: src/app/more-screen.tsx
 #: src/app/task-screen.tsx
 #: src/components/collection-write-status.tsx

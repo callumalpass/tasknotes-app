@@ -4235,10 +4235,6 @@ msgstr "4개 중"
 msgid "Off"
 msgstr "끔"
 
-#: src/app/connection-notice.ts
-msgid "Offline"
-msgstr "오프라인"
-
 #: src/components/recurrence-field.tsx
 msgid "On"
 msgstr "반복 날짜"
@@ -4690,10 +4686,6 @@ msgstr "인식된 작업 세부정보"
 #: src/calendar-service/settings.tsx
 msgid "Reconnect"
 msgstr "다시 연결"
-
-#: src/app/connection-notice.ts
-msgid "Reconnecting"
-msgstr "다시 연결 중"
 
 #: src/components/collection-availability.tsx
 msgid "Reconnecting…"
@@ -5215,7 +5207,6 @@ msgstr "복구 키 저장"
 msgid "Saved"
 msgstr "저장됨"
 
-#: src/app/connection-notice.ts
 #: src/app/more-screen.tsx
 #: src/app/task-screen.tsx
 #: src/components/collection-write-status.tsx

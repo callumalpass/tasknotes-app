@@ -1,5 +1,6 @@
 import { t as translate } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react";
 import {
   CollectionSaveWarning,
   useCollectionSaveWarning,
@@ -22,7 +23,7 @@ import type {
 
 import {
   ConnectionNoticeContext,
-  connectionNoticeLabels,
+  connectionNoticeLabel,
   type ConnectionNotice,
 } from "../app/connection-notice";
 import {
@@ -150,6 +151,7 @@ export function WriteStatusOverlay({
   problemCount?: number;
   onReview?(target: RecordWriteTarget): void;
 }) {
+  useLingui();
   const saveWarning = useCollectionSaveWarning();
   const disconnected = reportedDisconnected || notice !== null;
   const syncing = useProlonged(repository, pending > 0, 2_000);
@@ -170,7 +172,7 @@ export function WriteStatusOverlay({
           ? translate({ message: "Saving…" })
           : ""
       : notice
-        ? connectionNoticeLabels[notice]
+        ? connectionNoticeLabel(notice)
         : offline
           ? translate({ message: "Saved on this device; waiting for sync" })
           : slow
