@@ -47,7 +47,8 @@ for (const [width, height, hasTouch] of [
               );
             })
             .map((el) => el.getAttribute("title"));
-          // How far the box's middle sits from the middle of its line's text.
+          // How far the box's middle sits from the middle of the capitals of
+          // its line's text: the baseline less half the cap height.
           const line = box.closest(".cm-line")!;
           const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
           let text: Node | null;
@@ -58,16 +59,22 @@ for (const [width, height, hasTouch] of [
             )
               break;
           }
-          const range = document.createRange();
-          range.selectNodeContents(text!);
-          const glyphs = range.getClientRects()[0]!;
+          const probe = document.createElement("span");
+          probe.style.cssText =
+            "display:inline-block;width:0;height:0;vertical-align:baseline";
+          text!.parentElement!.insertBefore(probe, text);
+          const baseline = probe.getBoundingClientRect().top;
+          probe.remove();
+          const style = getComputedStyle(text!.parentElement!);
+          const context = document.createElement("canvas").getContext("2d")!;
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const cap = context.measureText("H").actualBoundingBoxAscent;
           return {
             x: rect.x,
             y: rect.y,
             width: rect.width,
             height: rect.height,
-            textOffset:
-              rect.top + rect.height / 2 - (glyphs.top + glyphs.height / 2),
+            textOffset: rect.top + rect.height / 2 - (baseline - cap / 2),
             overlaps,
           };
         });
@@ -81,7 +88,7 @@ for (const [width, height, hasTouch] of [
         .toMatchObject({ overlaps: [] });
       expect
         .soft(Math.abs(inactive.textOffset), JSON.stringify(inactive))
-        .toBeLessThanOrEqual(3);
+        .toBeLessThanOrEqual(1);
       await editor.fill(
         "- [ ] Draft\n\n| Item | Value |\n| --- | --- |\n| One | Two |\n\n",
       );
@@ -98,7 +105,7 @@ for (const [width, height, hasTouch] of [
         contentType: "application/json",
       });
       expect(active).toMatchObject({ overlaps: [] });
-      expect(Math.abs(active.textOffset)).toBeLessThanOrEqual(3);
+      expect(Math.abs(active.textOffset)).toBeLessThanOrEqual(1);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth - innerWidth,
