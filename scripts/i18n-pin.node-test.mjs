@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import semver from "semver";
 import { parse } from "yaml";
 import { locales, localeNames, negotiateLocale } from "@mdbase-dev/i18n";
 
@@ -40,15 +41,14 @@ for (const dependency of dependencies) {
   });
 }
 
-// Both come from one release line, but i18n is published only when it
-// changes, so its newest release can be older than ui's, never newer.
-test("shared i18n is pinned no later than ui on the same release line", async () => {
+// i18n is published only when it changes, including across UI minor releases.
+test("shared i18n is pinned no later than ui", async () => {
   const { pkg } = await readPins();
-  const [i18n, ui] = dependencies.map((name) =>
-    pkg.dependencies[name].split(/[.-]/, 3).map(Number),
+  const [i18n, ui] = dependencies.map((name) => pkg.dependencies[name]);
+  assert.ok(
+    semver.lte(i18n, ui),
+    `i18n ${i18n} must not be newer than ui ${ui}`,
   );
-  assert.deepEqual(i18n.slice(0, 2), ui.slice(0, 2));
-  assert.ok(i18n[2] <= ui[2], "i18n must not be newer than ui");
 });
 
 test("the shared kit enables ten locales, Italian negotiation and its endonym", () => {
