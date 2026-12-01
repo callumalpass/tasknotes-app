@@ -134,6 +134,7 @@
     "globals": "17.7.0",
     "jsdom": "29.1.1",
     "prettier": "3.9.6",
+    "semver": "7.8.5",
     "sharp": "0.35.4",
     "tasknotes-spec": "file:vendor/tasknotes-spec-0.3.0-rc.5.tgz",
     "typescript": "6.0.3",

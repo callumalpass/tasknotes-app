@@ -128,9 +128,9 @@ unchanged. Requalify this bundler integration when replacing the npm pins.
 
 ## Published shared packages
 
-Both `@mdbase-dev/i18n` and `@mdbase-dev/ui` are pinned in `package.json` to the
-same exact npm version, never a dist-tag or range. The release automation moves the
-pin; the lockfile records registry integrity, and release tests verify the pin's
+Both `@mdbase-dev/i18n` and `@mdbase-dev/ui` have exact npm pins in `package.json`.
+The i18n version can trail the UI version across minor releases because i18n
+publishes only when it changes. Release automation updates the pins; the lockfile records registry integrity, and release tests verify the pin's
 shape, lockfile agreement, sha512 registry resolution and installed versions without
 naming a release, so a repin needs no hand edits. When a new UI release adds a message
 whose English source matches app copy for a different concept, composition fails
