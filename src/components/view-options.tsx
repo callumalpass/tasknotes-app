@@ -52,6 +52,8 @@ export function ViewOptions({
         {children}
         {onManageViews ? (
           <button type="button" onClick={onManageViews}>
+            {/* Keeps the label in the column the options above share. */}
+            <span aria-hidden="true" className="layout-option-space" />
             <Trans>Manage views</Trans>
           </button>
         ) : null}

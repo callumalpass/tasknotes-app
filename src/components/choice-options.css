@@ -1,6 +1,6 @@
 .choice-options > input[role="combobox"] {
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   margin-bottom: 6px;
   padding: 8px 12px;
   color: var(--ink);
@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 32px;
   padding-inline-start: 4px;
   margin-bottom: 6px;
   color: var(--ink);
@@ -31,10 +31,10 @@
 }
 .choice-options-header > button {
   display: grid;
-  flex: 0 0 44px;
+  flex: 0 0 32px;
   place-items: center;
-  width: 44px;
-  min-height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-soft);
   background: transparent;
@@ -75,7 +75,8 @@
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 20px;
   gap: 12px;
-  min-height: 44px;
+  min-height: var(--menu-row);
+  font-size: var(--menu-text);
   text-align: start;
 }
 .choice-options .tasknotes-option-list > button > span {
@@ -112,8 +113,9 @@
   overflow-wrap: anywhere;
 }
 .tasknotes-select-actions > button {
-  min-height: 44px;
-  padding: 8px;
+  min-height: var(--menu-row);
+  padding: 4px 8px;
+  font-size: var(--menu-text);
   color: var(--ink-soft);
   font: inherit;
   text-align: start;

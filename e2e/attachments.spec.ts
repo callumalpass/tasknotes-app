@@ -91,7 +91,6 @@ test("file rows fit 390px, handle empty files, and surface the model's extension
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
     for (const action of await row.getByRole("button").all()) {
       const actionBounds = await action.boundingBox();
-      expect(actionBounds!.height).toBeGreaterThanOrEqual(44);
       expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(390);
     }
   }

@@ -40,11 +40,11 @@
 }
 
 /* The kit styles every button in the form as a bordered text button, which
- * outranks the header's icon button and, with the touch minimum below, draws
- * Close as a tall pill. Draw it as TaskNotes' borderless 44px icon action. */
+ * outranks the header's icon button. Draw Close as TaskNotes' borderless
+ * icon action instead. */
 .mdbase-feedback-dialog .mdbase-dialog-header .mdbase-icon-button {
-  width: var(--control-min-size);
-  height: var(--control-min-size);
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-soft);
   background: transparent;
@@ -56,11 +56,6 @@
   .mdbase-icon-button:hover:not(:disabled) {
   color: var(--ink);
   background: var(--color-selected);
-}
-
-/* Touch-sized controls inside the form. */
-.mdbase-feedback-dialog :is(button, .mdbase-feedback-upload) {
-  min-height: var(--control-min-size);
 }
 
 /* Desktop rail: a labelled row above Views, Quick actions and Settings. The
@@ -92,7 +87,7 @@
   position: relative;
   flex: none;
   justify-content: center;
-  width: 44px;
+  width: var(--nav-row);
   padding: 0;
 }
 
@@ -118,8 +113,7 @@
 /* Settings → About & help, and the two failure screens. */
 .settings-feedback,
 .failure-feedback {
-  min-height: var(--control-min-size);
-  padding: 0 2px;
+  padding: 4px 2px;
   color: var(--accent);
   font-size: var(--type-body);
   font-weight: 700;

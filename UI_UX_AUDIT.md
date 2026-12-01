@@ -3,7 +3,8 @@
 > Historical audit, not the current product contract. Some observations below
 > predate removal of device-local collection storage and subsequent navigation
 > changes. The daily experience changes and local validation are recorded in
-> `docs/daily-experience.md`.
+> `docs/daily-experience.md`. Its 44-point target recommendations (items 3 and
+> 6 and the validation list) were reversed on 2026-12-01; see item 6.
 
 ## Product target
 
@@ -74,6 +75,13 @@ different minimum sizes.
 
 **Improve:** Define a shared 44-pixel control token and apply it to menus,
 calendar cells, settings, editor controls, and touch layouts.
+
+> **Reversed 2026-12-01.** TaskNotes no longer enforces a minimum control
+> size, and the `--control-min-size` token has been removed. Each control is
+> sized by design next to its content and aligned with its text: compact with
+> a mouse, a little roomier under a finger where that looks right, judged case
+> by case. Menus and sidebar rows share deliberate row sizes (`--menu-row`,
+> `--nav-row`) rather than a minimum.
 
 ### 7. Completed content is dimmed as a whole
 

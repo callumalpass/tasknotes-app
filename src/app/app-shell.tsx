@@ -472,8 +472,17 @@ export function AppShell() {
     workspaceViewKey &&
     navigationViews.some((view) => view.key === workspaceViewKey),
   );
+  const workspaceView = workspaceViewKey
+    ? views?.find((view) => view.key === workspaceViewKey)
+    : undefined;
+  // A view that turns task creation off (Archive) has nothing to add to; the
+  // Projects overview still offers capture for a task without a project.
+  const workspaceViewRefusesCreate =
+    workspaceView?.presentation?.options.create === false &&
+    !isProjectsPresentation(workspaceView);
   const showGlobalCaptureFab =
     !viewsLoading &&
+    !workspaceViewRefusesCreate &&
     (workspacePage === "search" ||
       workspacePage === "view" ||
       Boolean(workspacePage === "views" && workspaceViewKey));
@@ -1036,6 +1045,9 @@ function SidebarProjects({ projects }: { projects: ProjectShortcut[] }) {
             : Array.from(label.trim()).slice(0, 2).join("")
         ).toLocaleUpperCase();
         const showTooltip = (button: HTMLButtonElement) => {
+          // The expanded rail already shows the name and count; only the
+          // collapsed rail, which shows just the monogram, needs a tooltip.
+          if (!button.closest(".sidebar-collapsed")) return;
           const bounds = button.getBoundingClientRect();
           setTooltip({
             label,

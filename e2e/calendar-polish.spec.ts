@@ -285,7 +285,16 @@ test("one to five simultaneous tasks keep readable titles and keyboard access", 
   const halfHour = page
     .locator(".tnc-item--timed")
     .filter({ hasText: "Echo release" });
-  expect((await halfHour.boundingBox())!.height).toBeLessThanOrEqual(44);
+  const hour = page
+    .locator(".tnc-item--timed")
+    .filter({ hasText: "Bravo research" });
+  // Items are as tall as their time: half an hour is half an hour's height.
+  expect(
+    Math.abs(
+      (await halfHour.boundingBox())!.height * 2 -
+        (await hour.boundingBox())!.height,
+    ),
+  ).toBeLessThanOrEqual(2);
   await expect(halfHour.locator(".full-calendar-event-secondary")).toBeHidden();
   const reveal = page
     .locator(".tnc-item--timed")
@@ -311,6 +320,41 @@ test("one to five simultaneous tasks keep readable titles and keyboard access", 
     .getByRole("button", { name: "Scheduled date", exact: true });
   await expect(scheduled).toHaveAttribute("data-value", "2026-11-05");
   await expect(scheduled).toContainText("2:00 PM");
+});
+
+test("a timed task without an estimate is a one-line chip at its start", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-04T12:00:00Z"));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(upcoming);
+  const input = page.getByRole("textbox", { name: "New task title" });
+  await input.fill("Foxtrot standup tomorrow 3pm");
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  await input.fill("Golf review tomorrow 3pm 60m");
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  await page.getByLabel("Calendar layout", { exact: true }).click();
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  const chip = page
+    .locator(".tnc-item--timed")
+    .filter({ hasText: "Foxtrot standup" });
+  const hour = page
+    .locator(".tnc-item--timed")
+    .filter({ hasText: "Golf review" });
+  await expect(chip).toBeVisible();
+  const box = (await chip.boundingBox())!;
+  const title = (await chip
+    .locator(".full-calendar-event-primary > span")
+    .boundingBox())!;
+  // One line of title and its inset: no invented hour below it.
+  expect(box.height).toBeLessThanOrEqual(title.height + 6);
+  expect(box.height).toBeLessThan((await hour.boundingBox())!.height / 2);
+  expect(Math.abs(box.y - (await hour.boundingBox())!.y)).toBeLessThan(1);
+  await page.screenshot({
+    path: test.info().outputPath("week-unestimated-chip.png"),
+  });
 });
 
 for (const width of [1440, 390]) {
@@ -360,8 +404,12 @@ for (const width of [1440, 390]) {
     expect((await section.boundingBox())!.height).toBe(before.height);
     await expect(tomorrow).toHaveAccessibleName(/Add task/);
     if (width === 390) {
-      expect((await tomorrow.boundingBox())!.width).toBe(44);
-      expect((await tomorrow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // The add control sits within its day's heading, clear of the label.
+      const add = (await tomorrow.boundingBox())!;
+      const label = (await section
+        .locator(".tnc-list-day > :first-child")
+        .boundingBox())!;
+      expect(add.x).toBeGreaterThanOrEqual(label.x + label.width);
       expect(
         (await section.locator(".tnc-list-day").boundingBox())!.height,
       ).toBeLessThanOrEqual(60);

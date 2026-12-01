@@ -5,8 +5,8 @@
 }
 
 .direct-collection-form input:not([type="checkbox"]) {
-  min-height: 48px;
-  padding: 0 12px;
+  padding: 10px 12px;
+  line-height: 24px;
   color: var(--ink);
   background: var(--paper-raised);
   border: 1px solid var(--line-strong);
@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 44px;
+  padding-block: var(--space-sm);
 }
 
 .direct-collection-screen {

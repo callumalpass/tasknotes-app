@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./local-test";
 import { openFixture } from "./next-fixture";
 
@@ -123,9 +122,8 @@ test("phone navigation and capture save without leaving the current view", async
     page.getByRole("heading", { name: "Today", exact: true }),
   ).toBeVisible();
   const trigger = page.locator(".view-context-capture");
-  const bounds = (await trigger.boundingBox())!;
-  expect(bounds.width).toBeGreaterThanOrEqual(44);
-  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toBeInViewport();
   await trigger.tap();
   const dialog = page.getByRole("dialog", { name: "New task", exact: true });
   await dialog
@@ -195,13 +193,31 @@ test("touch month selection consumes its compatibility click, not the next inten
   await page.setViewportSize({ width: 360, height: 713 });
   await page.clock.setFixedTime(new Date("2026-11-06T10:00:00"));
   await page.goto(route("calendar"));
-  for (const name of ["Previous period", "Next period"]) {
-    const bounds = await page
-      .getByRole("button", { name, exact: true })
-      .boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
-    expect(bounds?.height).toBeGreaterThanOrEqual(44);
-  }
+  // The period arrows sit apart from the controls beside them, so a tap on
+  // one cannot land on its neighbour.
+  const arrows = await Promise.all(
+    ["Previous period", "Next period"].map(async (name) => {
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeInViewport();
+      return (await button.boundingBox())!;
+    }),
+  );
+  const neighbours = await page
+    .locator(".full-calendar-navigation > button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect();
+        return { left: box.left, right: box.right };
+      }),
+    );
+  for (const arrow of arrows)
+    expect(
+      neighbours.filter(
+        (other) =>
+          other.left < arrow.x + arrow.width - 0.5 &&
+          other.right > arrow.x + 0.5,
+      ),
+    ).toHaveLength(1);
   await expectNoHorizontalOverflow(page);
   const day = page.locator('.tnc-dg-day[data-date="2026-11-06"]');
   await expect(day).toBeVisible();
@@ -317,44 +333,3 @@ test("touch long press selects, tap toggles, and swipes still act outside select
   await expect(selectedRows(page)).toHaveCount(1);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-
-for (const hasTouch of [true, false]) {
-  test.describe(hasTouch ? "touch pointer" : "fine pointer", () => {
-    test.use({ hasTouch });
-    test("Scratchpad draft checkboxes own their full phone touch target", async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("scratchpad/?demo=60");
-      const note = page.locator(".scratchpad-current-document");
-      const box = note
-        .getByRole("checkbox", { name: "Mark task complete" })
-        .first();
-      await expect(box).toBeVisible();
-      const bounds = (await box.boundingBox())!;
-      expect(bounds.width).toBeGreaterThanOrEqual(44);
-      expect(bounds.height).toBeGreaterThanOrEqual(44);
-      await expect
-        .poll(() =>
-          box.evaluate((el) => {
-            const rect = el.getBoundingClientRect();
-            return [1, 43].every((x) =>
-              [1, 43].every(
-                (y) =>
-                  document.elementFromPoint(rect.left + x, rect.top + y) === el,
-              ),
-            );
-          }),
-        )
-        .toBe(true);
-      if (hasTouch) await box.tap({ position: { x: 1, y: 1 } });
-      else await box.click({ position: { x: 1, y: 1 } });
-      await expect(
-        note.getByRole("checkbox", { name: "Mark task incomplete" }).first(),
-      ).toBeChecked();
-      await expect(box).not.toBeChecked();
-      await expectNoHorizontalOverflow(page);
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    });
-  });
-}

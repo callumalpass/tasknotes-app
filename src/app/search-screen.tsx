@@ -165,7 +165,7 @@ export function SearchScreen({
 
   return (
     <section className="screen" aria-labelledby="search-title">
-      <header className="screen-header compact-header detail-header search-header">
+      <header className="screen-header detail-header search-header">
         {onBack ? (
           <button
             aria-label={t({ message: "Back" })}
@@ -185,7 +185,8 @@ export function SearchScreen({
             <Trans>Across this collection</Trans>
           </p>
         </div>
-        <SelectTasksOption />
+        {/* Selecting acts on results, so it appears once there are some. */}
+        {searching && tasks.length ? <SelectTasksOption /> : null}
       </header>
       <div className="search-field">
         <Search aria-hidden="true" size={19} strokeWidth={1.7} />

@@ -24,7 +24,6 @@
 .private-account-settings textarea {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
   padding: 8px;
   color: var(--ink);
   font: inherit;
@@ -43,14 +42,16 @@
   flex-wrap: wrap;
   gap: 8px 16px;
 }
+/* The checkbox sits on the first line of a consent that may wrap. */
 .private-account-settings .private-account-consent {
   grid-template-columns: 24px minmax(0, 1fr);
-  min-height: 44px;
-  align-items: center;
+  align-items: start;
   gap: 8px;
+  line-height: 24px;
 }
 .private-account-consent input {
   width: 18px;
   height: 18px;
+  margin: 3px 0 0;
   accent-color: var(--accent);
 }

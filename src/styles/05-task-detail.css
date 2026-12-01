@@ -28,7 +28,7 @@
 
 .form-field select {
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   padding: var(--space-sm) 28px var(--space-sm) 0;
   font-size: var(--type-field);
   color: var(--ink);
@@ -47,7 +47,7 @@
 
 .duration-field-controls > input,
 .duration-field-controls .tasknotes-control-trigger {
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -68,7 +68,7 @@
 
 .duration-field-source summary {
   width: max-content;
-  min-height: var(--control-min-size);
+  padding-block: 6px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
   cursor: pointer;
@@ -111,7 +111,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 14px;
   color: var(--ink-soft);
   background: transparent;
@@ -194,7 +194,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 14px;
   color: var(--accent);
   background: var(--accent-soft);
@@ -321,7 +321,7 @@
 .form-field input {
   width: 100%;
   min-width: 0;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: var(--space-sm) 0;
   font-size: var(--type-field);
   background: transparent;
@@ -348,7 +348,7 @@
   gap: var(--space-sm);
   width: 100%;
   min-width: 0;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 8px 12px;
   font-size: var(--type-field);
   color: var(--ink);
@@ -391,7 +391,7 @@
 }
 .tasknotes-combobox > input,
 .task-actions-filter input {
-  min-height: 44px;
+  min-height: 36px;
   padding: 8px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
@@ -457,7 +457,7 @@
   justify-content: space-between;
   gap: 18px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--menu-row);
   padding: 7px 10px;
   color: var(--ink-soft);
   text-align: left;
@@ -527,7 +527,7 @@
 }
 
 .tasknotes-calendar-popover {
-  width: calc(7 * var(--control-min-size) + 20px);
+  width: calc(7 * 36px + 20px);
   max-width: calc(100vw - 2 * var(--page-inset));
   padding: 9px;
 }
@@ -541,13 +541,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
+  min-height: 36px;
 }
 
 .tasknotes-calendar-heading > button {
   display: grid;
-  width: var(--control-min-size);
-  min-height: var(--control-min-size);
+  width: 32px;
+  height: 32px;
   padding: 0;
   place-items: center;
   color: var(--ink-soft);
@@ -589,8 +589,8 @@
   position: relative;
   display: grid;
   width: 100%;
-  max-width: var(--control-min-size);
-  height: var(--control-min-size);
+  max-width: 36px;
+  height: 36px;
   justify-self: center;
   padding: 0;
   place-items: center;
@@ -601,8 +601,6 @@
   cursor: pointer;
 }
 
-.task-actions-menu button,
-.tasknotes-calendar-heading > button,
 .tasknotes-time-list > button,
 .choice-field button,
 .timer-action,
@@ -612,17 +610,11 @@
 .theme-picker .tasknotes-control-trigger,
 .browse-fields button,
 .quiet-icon {
-  min-height: var(--control-min-size);
+  min-height: 36px;
 }
 
 .quiet-icon {
-  min-width: var(--control-min-size);
-}
-
-@media (min-width: 840px) {
-  .task-actions-menu button {
-    min-height: 40px;
-  }
+  min-width: 36px;
 }
 
 .tasknotes-calendar-grid [role="gridcell"]:hover,
@@ -682,8 +674,8 @@
 .tasknotes-time-heading > button {
   display: grid;
   place-items: center;
-  width: 44px;
-  min-height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-soft);
   background: transparent;
@@ -700,7 +692,7 @@
 .tasknotes-time-entry {
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   padding-inline: 9px;
   color: var(--ink);
   background: var(--surface);
@@ -732,7 +724,7 @@
   --time-list-height: 210px;
   position: relative;
   height: var(--time-list-height);
-  padding-block: calc((var(--time-list-height) - 44px) / 2);
+  padding-block: calc((var(--time-list-height) - 36px) / 2);
   overflow-y: auto;
   overscroll-behavior: contain;
   mask-image: linear-gradient(
@@ -745,7 +737,7 @@
 
 .tasknotes-time-list > button {
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 9px;
   color: var(--ink-soft);
   text-align: center;
@@ -771,8 +763,7 @@
 }
 
 .tasknotes-time-popover .tasknotes-picker-actions > button {
-  min-width: 44px;
-  min-height: 44px;
+  min-height: 32px;
   padding-inline: 12px;
 }
 
@@ -799,7 +790,7 @@
 
 .language-picker,
 .theme-picker .tasknotes-control-trigger {
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 8px 0 10px;
   color: var(--ink-soft);
   background: var(--paper-raised);
@@ -828,7 +819,7 @@
 
 .boolean-field {
   display: grid;
-  grid-template-columns: 1fr 44px;
+  grid-template-columns: 1fr 36px;
   align-items: center;
 }
 
@@ -860,8 +851,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 5px 0;
+  min-height: 36px;
+  padding: 2px 0;
   border-bottom: 1px solid var(--line-strong);
   cursor: text;
 }
@@ -896,8 +887,8 @@
 .field-token button {
   display: grid;
   place-items: center;
-  width: var(--control-min-size);
-  min-height: var(--control-min-size);
+  width: 24px;
+  height: 24px;
   padding: 0;
   color: var(--ink-muted);
   background: transparent;
@@ -926,7 +917,7 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--menu-row);
   padding: 7px 9px;
   color: var(--ink);
   text-align: left;
@@ -965,7 +956,6 @@
 
 .field-suggestion-status {
   display: block;
-  min-height: 44px;
   padding: 13px 9px;
 }
 
@@ -993,7 +983,6 @@
 }
 
 .repeat-heading > .text-action {
-  min-width: 44px;
   margin-bottom: 1px;
 }
 
@@ -1108,8 +1097,7 @@
 }
 
 .recurrence-rule-actions button {
-  min-height: 44px;
-  padding: 0 13px;
+  padding: 6px 13px;
   color: var(--accent);
   background: transparent;
   border: 1px solid var(--line-strong);
@@ -1158,7 +1146,7 @@
 
 .recurrence-interval input,
 .recurrence-interval .tasknotes-control-trigger {
-  min-height: 44px;
+  min-height: 36px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--line-strong);
@@ -1182,8 +1170,8 @@
 }
 
 .recurrence-weekdays button {
-  width: 44px;
-  min-height: 44px;
+  width: 36px;
+  min-height: 36px;
   color: var(--ink-soft);
   background: transparent;
   border: 1px solid var(--line-strong);
@@ -1218,7 +1206,7 @@
 
 .recurrence-count input {
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--line-strong);
@@ -1232,7 +1220,6 @@
 
 .recurrence-advanced-action {
   display: block;
-  min-height: 44px;
   margin: 12px 0 -8px auto;
   padding-right: 0;
   padding-left: 12px;
@@ -1253,11 +1240,6 @@
     justify-content: space-between;
     gap: 4px;
   }
-
-  .recurrence-weekdays button {
-    width: 44px;
-    min-height: 44px;
-  }
 }
 
 .reminder-editor {
@@ -1273,9 +1255,7 @@
 }
 
 .reminder-quick-actions button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
+  padding: 6px 10px;
   color: var(--accent);
   font-family: "Azeret Mono", ui-monospace, monospace;
   font-size: var(--type-label);
@@ -1359,7 +1339,7 @@
 .notes-field-heading {
   display: flex;
   flex-wrap: wrap;
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
@@ -1499,7 +1479,7 @@
 
 .task-extra-action {
   display: inline-flex;
-  min-height: var(--control-min-size);
+  min-height: 32px;
   align-items: center;
   gap: 6px;
   margin-inline-start: -6px;
@@ -1573,7 +1553,7 @@
    than the bold accent text-action, so they never outrank the headings. */
 .task-attachment-add-actions label.text-action {
   display: inline-flex;
-  min-height: var(--control-min-size);
+  min-height: 32px;
   align-items: center;
   gap: 6px;
   padding: 0 6px;
@@ -1603,8 +1583,8 @@
 .attachment-status,
 .attachment-empty,
 .attachment-error {
-  min-height: 44px;
   margin: 0;
+  padding-block: 8px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
   line-height: 1.45;
@@ -1684,8 +1664,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: var(--control-min-size);
-  min-height: var(--control-min-size);
+  min-width: 32px;
+  min-height: 32px;
   padding: 0 9px;
   color: var(--ink-muted);
   background: transparent;
@@ -1800,7 +1780,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: var(--control-min-size);
+  min-height: 32px;
   padding: 0 2px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
@@ -1929,10 +1909,12 @@
   align-items: flex-start;
   gap: 4px;
 }
+/* Centred on the title's first line. */
 .task-title-line > .completion-control {
-  flex: 0 0 44px;
+  flex: 0 0 28px;
+  height: 36px;
   align-self: flex-start;
-  margin-top: 10px;
+  margin-top: 14px;
 }
 .task-title-line > .title-field {
   min-width: 0;
@@ -1944,7 +1926,6 @@
   margin-bottom: 16px;
 }
 .task-date-shortcuts > button {
-  min-height: 44px;
   padding: 6px 10px;
   color: var(--accent);
   background: var(--paper-soft);
@@ -2001,8 +1982,7 @@
   align-items: start;
 }
 .task-subtask-title {
-  min-height: 44px;
-  padding: 10px 0;
+  padding: 8px 0;
   text-align: start;
   overflow-wrap: anywhere;
   font: inherit;
@@ -2032,7 +2012,6 @@
   margin-inline: 13px 5px;
 }
 .task-subtasks input {
-  min-height: 44px;
   width: 100%;
   min-width: 0;
   padding: 8px 0;
@@ -2058,8 +2037,9 @@
   }
 }
 
+/* The close or back button sizes its own column. */
 .task-screen .task-toolbar {
-  grid-template-columns: 44px minmax(88px, 1fr) minmax(0, auto) auto;
+  grid-template-columns: auto minmax(88px, 1fr) minmax(0, auto) auto;
 }
 
 .task-screen .task-toolbar .save-state {
@@ -2068,8 +2048,9 @@
   overflow-wrap: anywhere;
 }
 
+/* As tall as the title's first line, so the circle centres on it. */
 .task-subtask-row > .completion-control {
-  flex: 0 0 44px;
-  min-width: 44px;
+  flex: 0 0 36px;
+  height: calc(1lh + 16px);
   align-self: start;
 }

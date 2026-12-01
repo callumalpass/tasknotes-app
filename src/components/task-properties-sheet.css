@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 36px;
 }
 
 .task-properties-sheet .task-properties-sheet-heading h2 {
@@ -22,9 +22,9 @@
 .task-properties-sheet-heading button {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
-  min-width: 44px;
-  min-height: 44px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   color: var(--ink-soft);
   background: transparent;
   border: 0;

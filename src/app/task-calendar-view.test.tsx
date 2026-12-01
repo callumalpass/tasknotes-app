@@ -409,30 +409,22 @@ describe("calendar drops", () => {
     ).toBeNull();
     expect(calendar.props).toMatchObject({ monthDisplay: "dots" });
   });
-  it("bounds calendar previews and keeps event targets compact", () => {
+  it("lets a wider Month fit single-line bars to the available height, whatever the pointer", () => {
+    for (const fine of [true, false]) {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("pointer: fine") ? fine : false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      renderCalendar(execution("2026-07-24"), vi.fn());
+      expect(calendar.props).toMatchObject({
+        dayMaxEvents: true,
+        dayMaxEventRows: 0,
+        height: "fill",
+      });
+      cleanup();
+    }
     renderCalendar(execution("2026-07-24"), vi.fn());
-    expect(calendar.props).toMatchObject({
-      eventMinHeight: 44,
-      dayMaxEvents: 2,
-      dayMaxEventRows: 3,
-    });
-  });
-
-  it("lets fine-pointer Month fit single-line bars to the available height", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("pointer: fine"),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    renderCalendar(execution("2026-07-24"), vi.fn());
-    expect(calendar.props).toMatchObject({
-      dayMaxEvents: true,
-      dayMaxEventRows: 0,
-    });
-    expect(calendar.props).toMatchObject({
-      height: "fill",
-      eventMinHeight: 26,
-    });
     expect(calendar.props).toMatchObject({
       style: { height: expect.any(Number) },
     });
@@ -450,8 +442,11 @@ describe("calendar drops", () => {
     const original = execution("2026-07-24");
     original.view.presentation!.options.calendarView = "timeGridWeek";
     renderCalendar(original, vi.fn());
+    // Timed items follow their time; one without an estimate is a one-line
+    // chip at its start rather than an invented hour.
     expect(calendar.props).toMatchObject({
-      eventMinHeight: 44,
+      eventMinHeight: 22,
+      defaultTimedMinutes: 1,
       slotHeight: 36,
       dayMaxEventRows: 2,
     });
@@ -893,6 +888,25 @@ describe("calendar entry labels", () => {
     });
     el.append(fragment);
     expect(el.textContent).toMatch(/^Calendar task9:30am/);
+  });
+  it("writes only the start of a timed task without an estimate", () => {
+    renderCalendar(execution("2026-07-24T09:30"), vi.fn());
+    const item = items().find((entry) => !entry.allDay)!;
+    const time = (end: TaskCalendarItem["end"]) => {
+      const el = document.createElement("div");
+      el.append(
+        (calendar.props!.itemContent as (arg: unknown) => Node)({
+          item: { ...item, end },
+          el,
+          variant: "timed",
+          timeText: "9:30am – 9:31am",
+        }),
+      );
+      return el.querySelector(".full-calendar-event-secondary time")
+        ?.textContent;
+    };
+    expect(time(null)).toBe("9:30am");
+    expect(time(item.start)).toBe("9:30am – 9:31am");
   });
   it("keeps month entry times and titles together for two-line wrapping", () => {
     renderCalendar(execution("2026-07-24T09:30"), vi.fn());

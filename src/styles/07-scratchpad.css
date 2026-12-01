@@ -32,7 +32,7 @@ html.scratchpad-route .page-surface {
 .scratchpad-stream-header {
   display: flex;
   width: min(100%, var(--scratch-feed-width));
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   justify-content: flex-end;
   padding: 0 var(--page-inset);
@@ -62,7 +62,7 @@ html.scratchpad-route .page-surface {
 .scratchpad-earlier-action {
   display: inline-flex;
   width: auto;
-  min-height: 44px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -153,9 +153,8 @@ html.scratchpad-route .page-surface {
   position: relative;
   display: grid;
   width: 100%;
-  min-height: 64px;
   grid-template-columns: minmax(0, 1fr);
-  padding: 12px 44px 12px 12px;
+  padding: 12px 36px 12px 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -182,9 +181,8 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-document-menu-trigger {
   display: inline-flex;
-  width: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -202,7 +200,6 @@ html.scratchpad-route .page-surface {
 }
 
 .scratchpad-document-disclosure:not(.has-title) {
-  min-height: 48px;
   align-items: center;
 }
 
@@ -333,14 +330,12 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-title-row {
   display: flex;
-  min-height: 46px;
   align-items: baseline;
   gap: 16px;
 }
 
 .scratchpad-title-row input {
   min-width: 0;
-  min-height: 44px;
   flex: 1;
   padding: 8px 0;
   color: var(--ink);
@@ -518,7 +513,6 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-header-actions {
   display: flex;
-  min-height: 44px;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
@@ -564,7 +558,7 @@ html.scratchpad-route .page-surface {
   justify-content: center;
   gap: 7px;
   width: auto;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 4px;
 }
 
@@ -575,7 +569,6 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-error {
   display: flex;
-  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -588,7 +581,7 @@ html.scratchpad-route .page-surface {
 }
 
 .scratchpad-error button {
-  min-height: 44px;
+  padding: 4px 0;
   color: inherit;
   background: transparent;
   border: 0;
@@ -610,10 +603,11 @@ html.scratchpad-route .page-surface {
 .scratchpad-row-menu button {
   display: flex;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--menu-row);
   align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
+  gap: var(--menu-icon-gap);
+  padding: 4px 9px;
+  font-size: var(--menu-text);
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -690,8 +684,8 @@ html.scratchpad-route .page-surface {
 .scratchpad-dialog header button,
 .scratchpad-notice button {
   display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 32px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -708,7 +702,6 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-review-toolbar {
   display: flex;
-  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -721,7 +714,7 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-review-toolbar button,
 .scratchpad-review-branch {
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 8px;
   color: var(--accent);
   background: transparent;
@@ -823,7 +816,6 @@ html.scratchpad-route .page-surface {
 
 .scratchpad-dialog-actions button {
   width: auto;
-  min-height: 44px;
 }
 
 .scratchpad-notice {
@@ -833,10 +825,9 @@ html.scratchpad-route .page-surface {
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 18px);
   display: flex;
   max-width: min(28rem, calc(100vw - 36px));
-  min-height: 48px;
   align-items: center;
   gap: 12px;
-  padding: 4px 4px 4px 16px;
+  padding: 6px 6px 6px 16px;
   color: var(--ink);
   background: var(--paper-raised);
   border: 1px solid var(--line-strong);
@@ -885,14 +876,12 @@ html.scratchpad-route .page-surface {
   }
 
   .scratchpad-stream-header {
-    min-height: 44px;
     padding-right: 12px;
     padding-left: 12px;
   }
 
   .scratchpad-new-action,
   .scratchpad-image-action {
-    min-height: 44px;
     padding-right: 8px;
     padding-left: 8px;
     font-size: 0.86rem;
@@ -961,7 +950,7 @@ html.scratchpad-route .page-surface {
 .undo-toast > button,
 .undo-toast .task-added-actions > button {
   min-width: 64px;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 4px 0 12px;
   color: var(--accent);
   font-weight: 700;

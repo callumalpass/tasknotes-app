@@ -171,9 +171,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-inline-start: -8px;
+  width: 18px;
+  height: 18px;
   cursor: pointer;
 }
 
@@ -330,12 +329,12 @@
 .task-property-menu-items > button {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 38px;
-  padding: 6px 10px;
+  gap: var(--menu-icon-gap);
+  min-height: var(--menu-row);
+  padding: 4px 10px;
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-supporting);
+  font-size: var(--menu-text);
   text-align: start;
   background: transparent;
   border: 0;
@@ -483,29 +482,19 @@ input.reminder-description:focus {
   font-size: var(--type-supporting);
 }
 
+/* Touch rows get a little more room; the controls keep their drawn size. */
 @media (pointer: coarse) {
   .task-property-row,
   .task-property-trigger,
   .task-property-value .tasknotes-control-trigger,
   .task-property-input,
-  .task-property-add-trigger,
-  .task-property-menu-items > button {
-    min-height: 44px;
-  }
-
-  .task-property-check {
-    width: 44px;
-    height: 44px;
+  .task-property-add-trigger {
+    min-height: 40px;
   }
 
   .task-property-value .tasknotes-select-trigger > svg:last-child,
   .task-property-chevron {
     opacity: 1;
-  }
-
-  .reminder-remove {
-    width: 44px;
-    height: 44px;
   }
 }
 

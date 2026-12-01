@@ -14,7 +14,7 @@ for (const [width, height, hasTouch] of [
       hasTouch,
       reducedMotion: "reduce",
     });
-    test("Scratchpad checkbox clears inactive and active table controls", async ({
+    test("Scratchpad checkbox sits on its text and clears inactive and active table controls", async ({
       page,
     }) => {
       await page.goto("scratchpad/?demo=60");
@@ -47,11 +47,27 @@ for (const [width, height, hasTouch] of [
               );
             })
             .map((el) => el.getAttribute("title"));
+          // How far the box's middle sits from the middle of its line's text.
+          const line = box.closest(".cm-line")!;
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          let text: Node | null;
+          while ((text = walker.nextNode())) {
+            if (
+              text.textContent?.trim() &&
+              !text.parentElement?.closest(".cm-lp-list-prefix")
+            )
+              break;
+          }
+          const range = document.createRange();
+          range.selectNodeContents(text!);
+          const glyphs = range.getClientRects()[0]!;
           return {
             x: rect.x,
             y: rect.y,
             width: rect.width,
             height: rect.height,
+            textOffset:
+              rect.top + rect.height / 2 - (glyphs.top + glyphs.height / 2),
             overlaps,
           };
         });
@@ -62,7 +78,10 @@ for (const [width, height, hasTouch] of [
       });
       expect
         .soft(inactive, JSON.stringify(inactive))
-        .toMatchObject({ width: 44, height: 44, overlaps: [] });
+        .toMatchObject({ overlaps: [] });
+      expect
+        .soft(Math.abs(inactive.textOffset), JSON.stringify(inactive))
+        .toBeLessThanOrEqual(3);
       await editor.fill(
         "- [ ] Draft\n\n| Item | Value |\n| --- | --- |\n| One | Two |\n\n",
       );
@@ -78,7 +97,8 @@ for (const [width, height, hasTouch] of [
         body: JSON.stringify(active),
         contentType: "application/json",
       });
-      expect(active).toMatchObject({ width: 44, height: 44, overlaps: [] });
+      expect(active).toMatchObject({ overlaps: [] });
+      expect(Math.abs(active.textOffset)).toBeLessThanOrEqual(3);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth - innerWidth,

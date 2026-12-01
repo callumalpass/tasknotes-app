@@ -6,6 +6,11 @@ This is UI/interaction refinement, not a new authority or synchronization layer.
 
 ## Findings addressed
 
+> **Superseded 2026-12-01.** The 44px sizes recorded in P05–P07 followed a
+> minimum target size that TaskNotes has since retired. Controls are now sized
+> by design next to their content and aligned with their text, with no
+> hard-coded minimum.
+
 | Finding | Response                                                                                                                                                                                                                                                                           |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P01     | Navigation responds to observed keyboard/viewport occlusion, not editable focus alone.                                                                                                                                                                                             |
