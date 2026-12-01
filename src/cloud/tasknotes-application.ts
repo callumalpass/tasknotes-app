@@ -35,6 +35,7 @@ export function taskNotesApplicationDeclaration(
     // manifest a "superseded ID". Storage stays pinned, so local data never moves.
     id: manifest.id,
     name: TASKNOTES_APPLICATION_REGISTRATION.appName,
+    version: __APP_VERSION__,
     origin: environment.appOrigin,
     environment: sdkEnvironment(environment.environment),
     manifest,

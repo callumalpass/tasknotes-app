@@ -1,5 +1,7 @@
 # Unreleased
 
+- Behaviour change. TaskNotes supplies the web or store build version to the SDK when opening the app.
+
 - Settings now explains that background reminder notifications aren't available yet for Private collections.
 
 - Quick capture keeps the full project name the first time you type a name such as `+R&D` or `+release.v2`. A full stop after a project, tag or context stays attached to the title, so `Plan Q1 +R&D.` saves as `Plan Q1.`.
