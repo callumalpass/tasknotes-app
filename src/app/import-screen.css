@@ -18,15 +18,24 @@
   gap: 4px;
   color: var(--ink-soft);
 }
+/* Buttons, selects and fields share one height: a line of text with room
+   around it, a little roomier under a finger. */
 .import-screen button,
 .import-screen select,
 .import-screen input:not([type="checkbox"]) {
-  min-height: 44px;
   max-width: 100%;
+  padding: 6px 12px;
+  line-height: 22px;
+}
+@media (pointer: coarse) {
+  .import-screen button,
+  .import-screen select,
+  .import-screen input:not([type="checkbox"]) {
+    padding-block: 8px;
+  }
 }
 .import-screen select,
 .import-screen input:not([type="checkbox"]) {
-  padding: 8px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--paper-raised);
@@ -48,7 +57,7 @@
   overflow: auto;
 }
 .import-tasks label {
-  min-height: 44px;
+  padding-block: 6px;
   overflow-wrap: anywhere;
 }
 .import-preview {

@@ -1,10 +1,35 @@
 /* Saved views: headers, catalog, Manage views, and the view editor. */
 
+/*
+ * Page headers share one shape on every view page: the title's line sits at
+ * the top of the screen's padding, and the header's actions (and a back link)
+ * centre on that line however much the title block wraps or adds beneath it.
+ * Settings, Search, Views and Import use the same shape (`.screen-header`).
+ */
+.view-header,
+.screen-header {
+  --view-title-line: calc(var(--type-page) * 1.08);
+  align-items: flex-start;
+  min-height: 0;
+  margin-bottom: var(--space-xl);
+}
+
+.view-header > .back-action,
+.screen-header > .back-action,
+.view-header-actions,
+.views-header-actions,
+.search-header > .icon-action,
+.search-header > .view-header-action {
+  align-self: flex-start;
+  height: var(--view-title-line);
+  min-height: 0;
+}
+
 .edit-view-action,
 .view-header-action,
 .save-view-action {
   align-self: center;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 14px;
   color: var(--accent);
   background: transparent;
@@ -18,7 +43,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-min-size);
+  width: 32px;
+  height: 32px;
+  min-height: 0;
   padding: 0;
   border-color: transparent;
 }
@@ -42,9 +69,8 @@
 .views-create-action {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 13px;
+  gap: 6px;
+  padding: 0 4px;
   white-space: nowrap;
 }
 
@@ -87,7 +113,7 @@
 }
 
 .planner-view-handoff a {
-  min-height: var(--control-min-size);
+  min-height: 36px;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -116,7 +142,7 @@
   align-items: center;
   gap: 2px;
   width: max-content;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0;
   color: var(--accent);
   background: transparent;
@@ -207,7 +233,7 @@
 
 .navigation-reorder-toggle {
   min-width: 76px;
-  min-height: 44px;
+  min-height: 32px;
   flex: 0 0 auto;
 }
 
@@ -218,18 +244,19 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Each entry mirrors a sidebar destination, so it shares that row's size. */
 .navigation-view-order li {
   position: relative;
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr);
   align-items: center;
-  min-height: 54px;
+  min-height: var(--nav-row);
   border-top: 1px solid var(--line);
   transition: opacity 140ms var(--ease-out);
 }
 
 .navigation-view-order li.is-reorderable {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
 }
 
 .navigation-view-order li > svg,
@@ -277,8 +304,8 @@
 .navigation-drag-handle {
   z-index: 3;
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 36px;
   padding: 0;
   place-items: center;
   color: var(--ink-muted);
@@ -329,8 +356,8 @@
 
 .navigation-order-actions button {
   display: grid;
-  width: var(--control-min-size);
-  height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   place-items: center;
   color: var(--ink-muted);
@@ -354,7 +381,6 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  min-height: 46px;
   padding: 0 var(--space-md);
   color: var(--ink-muted);
   background: var(--paper-raised);
@@ -369,7 +395,7 @@
 
 .view-search-field input {
   min-width: 0;
-  height: 44px;
+  height: 38px;
   padding: 0 0 0 var(--space-sm);
   color: var(--ink);
   background: transparent;
@@ -391,16 +417,22 @@
 
 .view-filter-list button {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 30px;
   flex: 0 0 auto;
   align-items: center;
-  gap: 7px;
-  padding: 0 13px;
+  gap: 6px;
+  padding: 0 10px;
   color: var(--ink-muted);
   background: transparent;
   border: 1px solid var(--line);
   border-radius: 6px;
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .view-filter-list button {
+    min-height: 34px;
+  }
 }
 
 .view-filter-list button[aria-pressed="true"] {
@@ -431,7 +463,8 @@
   color: var(--ink-muted);
 }
 
-.view-document + .view-document {
+.view-document + .view-document,
+.saved-views-section + .view-document {
   margin-top: var(--space-xxl);
 }
 
@@ -465,13 +498,15 @@
   margin-top: 0;
 }
 
+/* Every row shares the same trailing columns, so "…" and the navigation
+   control sit at the same x whatever the control says. */
 .saved-view-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px minmax(112px, auto);
+  grid-template-columns: minmax(0, 1fr) 32px 132px;
+  column-gap: 4px;
   align-items: center;
   width: 100%;
-  min-height: 64px;
   padding: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
@@ -485,8 +520,7 @@
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   min-width: 0;
-  min-height: 63px;
-  padding: var(--space-sm) 0;
+  padding: 10px 0;
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -531,14 +565,14 @@
 
 .saved-view-more {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   place-items: center;
   color: var(--ink-muted);
   background: transparent;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -565,7 +599,7 @@
 
 .saved-view-menu button {
   display: flex;
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   gap: 9px;
   padding: 0 10px;
@@ -591,12 +625,11 @@
 
 .saved-view-membership {
   display: inline-flex;
-  min-width: 108px;
-  min-height: 44px;
+  height: 32px;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 8px;
   color: var(--ink-muted);
   background: transparent;
   border: 1px solid transparent;
@@ -640,11 +673,11 @@
   }
 
   .saved-view-row {
-    grid-template-columns: minmax(0, 1fr) 44px 82px;
+    grid-template-columns: minmax(0, 1fr) 32px 80px;
   }
 
   .saved-view-row.is-tool-row {
-    grid-template-columns: minmax(0, 1fr) 82px;
+    grid-template-columns: minmax(0, 1fr) 80px;
   }
 
   .saved-view-row.is-tool-row .saved-view-membership {
@@ -652,10 +685,8 @@
   }
 
   .saved-view-membership {
-    min-width: 76px;
-    width: auto;
-    height: 44px;
-    padding: 0;
+    height: 36px;
+    padding: 0 4px;
     border-color: transparent;
   }
 
@@ -715,7 +746,7 @@
 .view-editor button,
 .view-editor summary,
 .view-editor input:not([type="checkbox"]):not([type="radio"]) {
-  min-height: var(--control-min-size);
+  min-height: 36px;
 }
 
 .view-editor:focus {
@@ -789,7 +820,6 @@
 .view-draft-preview > summary,
 .view-layout-disclosure > summary,
 .connection-technical-details > summary {
-  min-height: 44px;
   padding: 10px 0;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -938,8 +968,8 @@
 .view-editor-body input[type="text"],
 .view-editor-body input[type="number"] {
   width: 100%;
-  min-height: var(--control-min-size);
-  padding: var(--space-sm) 12px;
+  min-height: 36px;
+  padding: 6px 12px;
   color: var(--ink);
   font-size: var(--type-field);
   background: transparent;
@@ -989,7 +1019,6 @@
   grid-template-columns: 24px minmax(0, 1fr) 22px;
   gap: 8px;
   align-items: center;
-  min-height: 44px;
   padding: 6px 10px;
   color: var(--ink-soft);
   background: transparent;
@@ -1067,7 +1096,7 @@
 }
 
 .view-editor .view-editor-section-heading:not(:has(p)) {
-  min-height: 44px;
+  min-height: 32px;
 }
 
 .view-editor-section-heading > svg {
@@ -1224,7 +1253,7 @@
 }
 
 .expression-mode button {
-  min-height: var(--control-min-size);
+  min-height: 32px;
   border: 0;
   border-radius: 0;
 }
@@ -1247,14 +1276,14 @@
 }
 
 .filter-group-heading .tasknotes-control-trigger {
-  min-height: var(--control-min-size);
+  min-height: 36px;
 }
 
 .filter-rule {
   display: grid;
   grid-template-columns:
     minmax(120px, 1fr) minmax(130px, 1fr) minmax(110px, 1fr)
-    var(--control-min-size);
+    32px;
   gap: 8px;
   align-items: end;
 }
@@ -1263,9 +1292,9 @@
 .view-order-actions button {
   display: grid;
   place-items: center;
-  width: var(--control-min-size);
-  min-width: var(--control-min-size);
-  height: var(--control-min-size);
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-muted);
   background: transparent;
@@ -1399,7 +1428,7 @@
 }
 
 .view-create-defaults-fields .multi-value-control {
-  min-height: 44px;
+  min-height: 36px;
   padding: 5px 0;
   background: transparent;
   border: 0;
@@ -1541,7 +1570,7 @@
 }
 
 .view-editor-footer .save-view-action {
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 16px;
   color: var(--color-on-accent);
   background: var(--accent);
@@ -1602,7 +1631,7 @@
 }
 
 .danger-outline-action {
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 14px;
   color: var(--danger);
   background: transparent;
@@ -1613,8 +1642,7 @@
 
 .danger-text-action {
   justify-self: start;
-  min-height: 44px;
-  padding: 0;
+  padding: 6px 0;
   color: var(--danger);
   background: transparent;
   border: 0;
@@ -1647,14 +1675,8 @@
   .has-context-capture > .capture-composer {
     display: none;
   }
-  /* Let the last rows and their menus scroll clear of the Add task button. */
-  .app-shell:has(.global-capture-fab)
-    :is(
-      .view-detail:not(.is-kanban-view, .is-full-calendar-view),
-      .screen:has(> .search-header)
-    ) {
-    padding-bottom: calc(52px + 16px + 32px);
-  }
+  /* The page surface keeps the last rows clear of the Add task button
+     (--fab-clearance, 06-navigation.css). */
   .view-context-capture {
     display: flex;
   }
@@ -1676,9 +1698,6 @@
   margin-inline-start: 6px;
 }
 .today-overdue a {
-  min-height: 44px;
-  margin-block: -12px;
-  padding: 12px 0;
   color: var(--danger);
   font: inherit;
   font-weight: 600;
@@ -1751,7 +1770,6 @@
 .section-heading-action {
   position: relative;
   flex: none;
-  min-height: 44px;
   padding: 0 2px 0 13px;
   color: var(--ink-soft);
   font: inherit;
@@ -1791,8 +1809,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   cursor: pointer;
   list-style: none;
   color: var(--ink-soft);
@@ -1816,18 +1834,21 @@
   border-radius: 6px;
   box-shadow: 0 12px 22px var(--color-shadow-soft);
 }
+/* Menu density is shared with the row actions menu (--menu-row, 01-foundation.css). */
 .view-options-panel > button {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: var(--menu-icon-gap);
+  min-height: var(--menu-row);
   width: 100%;
-  padding: 8px 12px;
+  padding: 4px 8px;
   text-align: left;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  font-size: var(--menu-text);
   cursor: pointer;
 }
 .view-options-panel > button:hover {
@@ -1836,7 +1857,7 @@
 
 .view-options-heading {
   margin: 0;
-  padding: 6px 12px 2px;
+  padding: 6px 8px 2px;
   color: var(--ink-soft);
   font-size: 0.75rem;
 }
@@ -1879,7 +1900,7 @@
   overflow-wrap: anywhere;
 }
 .view-editor-header > .icon-action {
-  flex: 0 0 44px;
+  flex: 0 0 auto;
 }
 .section-title-with-count > h2 {
   min-width: 0;
@@ -1908,7 +1929,7 @@
 }
 
 .starter-views-offer button {
-  min-height: 44px;
+  min-height: 36px;
 }
 
 /* Lists read at a measure: titles and their details stay within one glance. */
@@ -1916,8 +1937,12 @@
   width: min(100%, var(--content-width));
 }
 
+/* An agenda (Upcoming, or a calendar shown as a list) is a list too: its
+   header, capture, week strip and rows share the lists' column. Grid layouts
+   keep the calendar's full width. */
 .views-screen.view-detail.is-task-list-view,
-.views-screen.view-detail.is-agenda-default:not(:has(.full-calendar-view)) {
+.views-screen.view-detail.is-agenda-default:not(:has(.full-calendar-view)),
+.views-screen.view-detail:has(.full-calendar-view.is-agenda) {
   width: min(100%, var(--content-width));
 }
 .view-date {
@@ -2001,6 +2026,7 @@
 .view-heading-select .tasknotes-control-trigger {
   width: auto;
   max-width: 100%;
+  min-height: 0;
   padding: 0;
   gap: 10px;
   color: inherit;
@@ -2031,14 +2057,13 @@
     padding-bottom: 0;
   }
   .view-detail.is-kanban-view > .kanban-board {
-    padding-bottom: calc(44px + 16px + 32px);
+    padding-bottom: calc(var(--fab-height) + 16px + 32px);
   }
   .view-date .today-progress {
     flex-basis: 100%;
   }
   .views-screen:has(.full-calendar-view.is-agenda) > .view-header {
     margin-bottom: 8px;
-    min-height: 44px;
   }
   .views-screen:has(.full-calendar-view.is-agenda)
     > .view-header

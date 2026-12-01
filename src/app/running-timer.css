@@ -15,7 +15,7 @@
 }
 
 .running-timer button {
-  min-height: var(--control-min-size);
+  min-height: 36px;
   color: inherit;
   font: inherit;
   background: transparent;
@@ -91,7 +91,7 @@
 .running-timer-problem button {
   display: inline-grid;
   place-items: center;
-  width: var(--control-min-size);
+  width: 36px;
   color: var(--ink-soft);
 }
 
@@ -109,7 +109,7 @@ body:has(.bulk-actions) .running-timer {
 
   .running-timer .running-timer-stop {
     justify-content: center;
-    width: var(--control-min-size);
+    width: 36px;
     padding: 0;
   }
 

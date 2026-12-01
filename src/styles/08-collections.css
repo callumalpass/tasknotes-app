@@ -55,7 +55,7 @@
 
 .deletion-recovery-actions button {
   min-width: 64px;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   padding: 0 var(--space-md);
   color: var(--accent);
   font-weight: 700;
@@ -87,7 +87,7 @@
 
 .mdbase-explainer summary {
   display: inline-flex;
-  min-height: 44px;
+  padding-block: 4px;
   align-items: center;
   gap: 5px;
   color: var(--accent);
@@ -131,8 +131,7 @@
 }
 
 .outline-action {
-  min-height: 48px;
-  padding: 0 18px;
+  padding: 10px 18px;
   color: var(--accent);
   font-weight: 700;
   background: transparent;
@@ -266,12 +265,12 @@
   --mdbase-collections-radius-lg: var(--radius-sheet);
   --mdbase-collections-elevation-low: 0 10px 28px var(--color-shadow-soft);
   --mdbase-collections-elevation-high: 0 24px 70px var(--color-shadow);
-  --mdbase-collections-control-height: var(--control-min-size);
+  --mdbase-collections-control-height: 36px;
 }
 
 /* Gate footer: Report a problem, Choose a different collection, Manage access
  * and Sign out are one kind of control: TaskNotes' text action, at the same
- * size, weight and touch target, underlined only on hover. */
+ * size and weight, underlined only on hover. */
 .mdbase-collections-footer
   :is(
     .mdbase-collections-button.is-quiet,
@@ -280,9 +279,8 @@
   ) {
   display: inline-flex;
   align-items: center;
-  min-height: var(--control-min-size);
   margin: 0;
-  padding: 0 2px;
+  padding: 4px 2px;
   color: var(--accent);
   font-size: var(--type-body);
   font-weight: 700;

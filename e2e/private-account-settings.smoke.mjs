@@ -66,14 +66,9 @@ try {
     const dimensions = await page.evaluate(() => ({
       viewport: innerWidth,
       scroll: document.documentElement.scrollWidth,
-      inputHeight: document.querySelector("textarea").getBoundingClientRect()
-        .height,
     }));
-    if (
-      dimensions.scroll > dimensions.viewport + 1 ||
-      dimensions.inputHeight < 44
-    )
-      throw new Error("private-account UI reflow/target regression");
+    if (dimensions.scroll > dimensions.viewport + 1)
+      throw new Error("private-account UI reflow regression");
     await page.getByRole("button", { name: "I saved my recovery key" }).click();
     await expect(page.getByLabel("Recovery key (shown once)")).toHaveCount(0);
     await page.getByRole("button", { name: "Review strict mode" }).click();

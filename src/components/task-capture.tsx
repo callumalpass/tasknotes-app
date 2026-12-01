@@ -366,16 +366,18 @@ export function TaskCapture({
       return;
     }
     const resize = () => {
+      // Up to a quarter of the viewport, never less than one 43px line.
       const cap = Math.min(
         135,
         Math.max(
-          44,
+          43,
           (window.visualViewport?.height ?? window.innerHeight) * 0.24,
         ),
       );
       input.style.height = "0px";
       input.style.maxHeight = `${cap}px`;
-      input.style.height = `${Math.min(cap, Math.max(44, input.scrollHeight))}px`;
+      // scrollHeight already includes the first line and its padding.
+      input.style.height = `${Math.min(cap, input.scrollHeight)}px`;
       input.parentElement?.toggleAttribute(
         "data-overflow",
         input.scrollHeight > input.clientHeight + 1,

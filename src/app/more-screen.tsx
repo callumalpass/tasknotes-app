@@ -163,7 +163,7 @@ export function MoreScreen({
         className="screen settings-screen settings-detail"
         aria-labelledby="settings-title"
       >
-        <header className="screen-header compact-header settings-detail-header">
+        <header className="screen-header settings-detail-header">
           <button
             aria-label={translate({ message: "Back to Settings" })}
             className="back-action"
@@ -187,7 +187,7 @@ export function MoreScreen({
       className="screen settings-screen"
       aria-labelledby="settings-title"
     >
-      <header className="screen-header compact-header">
+      <header className="screen-header">
         <h1 id="settings-title">
           <Trans>Settings</Trans>
         </h1>

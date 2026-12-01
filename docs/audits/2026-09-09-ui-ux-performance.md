@@ -282,6 +282,10 @@ contract.
 title/completion actions. Test actual bounds and adjacent targets, not just font
 size or visual padding.
 
+> **Superseded 2026-12-01.** The 44-point "touch-target contract" this finding
+> measures against was retired. TaskNotes sizes each control by design, aligned
+> with its text, with no hard-coded minimum.
+
 ## Performance comparison
 
 Medians of three runs, 4× CPU slowdown. Dataset size counts all fixture tasks;
@@ -312,6 +316,7 @@ numbers must not be represented as real-device or real-authority benchmarks.
 4. Give large-list rendering and search completeness an explicit performance
    budget and a coordinated pagination strategy (A07–A08).
 5. Finish the touch-target pass (A13) without inflating every row indiscriminately.
+   (Superseded 2026-12-01: there is no longer a minimum target size; see A13.)
 
 ## Evidence and limitations
 

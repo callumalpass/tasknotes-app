@@ -69,7 +69,7 @@
   display: grid;
   place-items: center;
   width: 32px;
-  min-height: 52px;
+  height: var(--task-row-lead);
   padding: 0;
   color: var(--ink-muted);
   touch-action: none;
@@ -134,8 +134,8 @@
 
 .task-list-empty-drop-zone {
   display: grid;
-  min-height: 44px;
   place-items: center;
+  padding-block: var(--space-md);
   color: var(--ink-muted);
   font-family: inherit;
   font-size: var(--type-label);
@@ -167,18 +167,22 @@
   color: var(--ink-muted);
   font-size: var(--type-supporting);
 }
-.project-index select {
+/* The jump control is sized to the count line beside it, not to a field. */
+.project-index .tasknotes-select {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: min(100%, 18rem);
-  min-height: 44px;
-  flex: 0 1 auto;
-  padding: 8px 12px;
-  color: var(--accent);
+}
+.project-index .tasknotes-control-trigger {
+  min-height: 0;
+  padding: 4px 8px 4px 10px;
+  color: var(--ink-soft);
+  font-size: var(--type-supporting);
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  font: inherit;
-  cursor: pointer;
+  border-color: var(--line);
+}
+.project-index .tasknotes-control-trigger .is-placeholder {
+  color: inherit;
 }
 .project-group {
   scroll-margin-top: 16px;
@@ -248,7 +252,6 @@
   align-items: end;
   justify-content: space-between;
   gap: 20px;
-  min-height: 48px;
   padding-bottom: 9px;
 }
 
@@ -270,8 +273,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0;
+  padding: 4px 0;
   color: var(--accent);
   white-space: normal;
   background: transparent;
@@ -329,7 +331,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 12px;
   color: var(--ink-soft);
   font: inherit;
@@ -376,7 +378,7 @@
     flex: 0 0 auto;
     align-items: center;
     gap: 6px;
-    min-height: var(--control-min-size);
+    min-height: 36px;
     padding: 0 12px;
     color: var(--ink-soft);
     font: inherit;
@@ -414,10 +416,9 @@
 
 .kanban-column > header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  min-height: 42px;
-  padding-inline: 8px 2px;
+  padding: 7px 2px 3px 8px;
 }
 
 .kanban-column > header h2 {
@@ -444,8 +445,8 @@
 .kanban-column-add {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   color: var(--ink-muted);
   background: transparent;
@@ -458,6 +459,13 @@
 .kanban-column-add:focus-visible {
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+@media (pointer: coarse) {
+  .kanban-column-add {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .kanban-card {
@@ -550,27 +558,21 @@
 }
 
 .kanban-card .task-row {
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  --task-row-inset: 8px;
+  grid-template-columns: 44px minmax(0, 1fr) 28px;
   min-width: 0;
   border-bottom: 0;
 }
 
-/* A pointer reveals "…" over the card, so the title keeps that column. */
+/* A pointer reveals "…" in its own narrow column, clear of the title. */
 @media (hover: hover) and (pointer: fine) {
   .kanban-card .task-row {
     position: relative;
-    grid-template-columns: 44px minmax(0, 1fr);
     padding-inline: 0;
   }
 
-  .kanban-card .task-actions-trigger {
-    position: absolute;
-    top: 4px;
-    right: 0;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+  .kanban-card .task-row > .task-actions-trigger {
+    width: 28px;
   }
 }
 
@@ -583,7 +585,7 @@
   container-type: inline-size;
   width: calc(100% + 32px);
   margin-left: -32px;
-  padding: 6px 0;
+  padding: 0 0 6px;
   cursor: pointer;
   -webkit-user-drag: none;
 }
@@ -593,10 +595,14 @@
 }
 
 .kanban-card .task-row-title {
-  padding-block: 2px;
+  padding-block: var(--task-row-inset) 2px;
 }
 
 @media (pointer: coarse) {
+  .kanban-card .task-row {
+    --task-row-inset: 12px;
+    grid-template-columns: 44px minmax(0, 1fr) 36px;
+  }
   .kanban-card .task-row-content {
     width: auto;
     margin-left: 0;
@@ -665,7 +671,7 @@
 
 .mini-calendar-toolbar {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  grid-template-columns: 32px minmax(0, 1fr) 32px 32px;
   align-items: center;
   margin-bottom: 10px;
 }
@@ -679,7 +685,7 @@
 .mini-calendar-toolbar button {
   display: grid;
   place-items: center;
-  min-height: 44px;
+  height: 32px;
   padding: 0;
   background: transparent;
   border: 0;

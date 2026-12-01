@@ -26,12 +26,6 @@
   display: none;
 }
 @media (max-width: 839px) {
-  .app-shell:has(.global-capture-fab) .page-surface:not(:has(.is-kanban-view)) {
-    padding-bottom: calc(
-      var(--nav-height) + env(safe-area-inset-bottom) + 88px
-    );
-    scroll-padding-bottom: 88px;
-  }
   .view-detail.is-agenda-default > .view-header {
     margin-bottom: 4px;
   }

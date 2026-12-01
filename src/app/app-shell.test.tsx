@@ -445,8 +445,8 @@ it("names Today counts, reserves unknown badges, and preserves custom navigation
   expect(onNavigate).toHaveBeenCalledWith({ page: "views", key: today.key });
 });
 
-it("keeps project identity and task counts accessible in the rail with focus tooltips", () => {
-  render(
+it("keeps project identity and task counts accessible in the rail", () => {
+  const { container } = render(
     <Navigation
       active="views"
       mode="desktop"
@@ -473,6 +473,12 @@ it("keeps project identity and task counts accessible in the rail with focus too
     "FR",
   );
   expect(fieldResearch).toHaveAccessibleDescription("Field research, 1 task");
+  // The expanded rail already shows the name and count.
+  fireEvent.focus(project);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.blur(project);
+  // A collapsed rail shows only the monogram, so it names the project.
+  container.classList.add("sidebar-collapsed");
   fireEvent.focus(project);
   expect(screen.getByRole("tooltip")).toHaveTextContent(
     "Product refresh, 10 tasks",

@@ -48,32 +48,24 @@
   position: relative;
   display: inline-block;
   box-sizing: border-box;
-  width: 44px;
-  height: 44px;
+  width: 17px;
+  height: 17px;
   margin: 0;
   padding: 0;
-  vertical-align: middle;
+  vertical-align: -3px;
   color: var(--paper);
   background: transparent;
-  border: 0;
+  border: 1.75px solid var(--ink-muted);
+  border-radius: 5px;
   cursor: pointer;
-  border-radius: 0;
   appearance: none;
 }
 
-.markdown-source-editor .cm-lp-task::before {
-  position: absolute;
-  inset: 12px;
-  content: "";
-  border: 1.75px solid var(--ink-muted);
-  border-radius: 5px;
-}
-
-.markdown-source-editor .cm-lp-task:hover::before {
+.markdown-source-editor .cm-lp-task:hover {
   border-color: var(--accent);
 }
 
-.markdown-source-editor .cm-lp-task[aria-checked="true"]::before {
+.markdown-source-editor .cm-lp-task[aria-checked="true"] {
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -123,11 +115,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: var(--menu-row);
   padding: 0 10px;
   color: inherit;
   font: inherit;
-  font-size: var(--type-supporting);
+  font-size: var(--menu-text);
   text-align: start;
   background: transparent;
   border: 0;
@@ -146,8 +138,10 @@
 }
 
 @media (pointer: coarse) {
-  .cm-lp-table-menu .mdbase-menu-item {
-    min-height: 44px;
+  .markdown-source-editor .cm-lp-task {
+    width: 20px;
+    height: 20px;
+    vertical-align: -4px;
   }
 }
 

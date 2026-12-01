@@ -26,6 +26,9 @@
   --calendar-event-fill: var(--paper-soft);
   --calendar-event-border: var(--line);
   --calendar-event-inset: 4px;
+  /* Toolbar buttons: compact like the app's other icon buttons, a little
+     roomier under a finger. */
+  --calendar-control: 32px;
   /* @tasknotes/calendar reads its palette from these theme variables. */
   --tnc-theme-bg: var(--paper);
   --tnc-theme-bg-2: var(--paper-soft);
@@ -43,18 +46,18 @@
   min-width: 0;
 }
 
+@media (pointer: coarse) {
+  .full-calendar-view {
+    --calendar-control: 36px;
+  }
+}
+
 .views-screen:has(.full-calendar-view) > .view-header {
   margin-bottom: var(--space-sm);
 }
 
 .views-screen:has(.full-calendar-view) > .capture-composer {
   margin-bottom: var(--space-sm);
-}
-
-@media (min-width: 840px) {
-  .views-screen:has(.full-calendar-view) {
-    padding-top: calc(28px + env(safe-area-inset-top));
-  }
 }
 
 .full-calendar-commandbar {
@@ -70,7 +73,7 @@
 }
 
 .full-calendar-view .tnc--has-strip {
-  --tnc-sticky-top: 44px;
+  --tnc-sticky-top: var(--calendar-control);
 }
 
 .full-calendar-commandbar > h2 {
@@ -100,7 +103,7 @@
 
 .full-calendar-navigation button,
 .full-calendar-modes button {
-  min-height: 44px;
+  height: var(--calendar-control);
   padding: 0 11px;
   color: var(--ink-soft);
   background: transparent;
@@ -127,7 +130,7 @@
 .full-calendar-navigation button:last-child {
   display: grid;
   place-items: center;
-  min-width: 44px;
+  width: var(--calendar-control);
   padding: 0;
 }
 
@@ -182,7 +185,10 @@
 }
 
 .full-calendar-inspector .icon-action {
-  flex: 0 0 44px;
+  flex: 0 0 var(--calendar-control);
+  width: var(--calendar-control);
+  height: var(--calendar-control);
+  align-self: center;
   border-radius: var(--radius-control);
 }
 
@@ -212,15 +218,16 @@
   --tnc-radius: var(--calendar-event-radius);
   --tnc-font-size: var(--calendar-event-size);
   --tnc-small: 13px;
-  --tnc-bar-h: 46px;
+  /* One line of event text: month bars and all-day chips share it. */
+  --tnc-bar-h: 24px;
   --tnc-col-min: 120px;
   /* Overlapping tasks always cascade (use-calendar-timed-layout keeps each
      title readable), so the calendar never folds a cluster into a summary. */
   --tnc-event-min-width: 1px;
   /* Where planned and tracked time overlap, tracked time keeps this share. */
   --tnc-actual-w: 40%;
-  /* More is a 44px target; the calendar sizes rows to fit it. */
-  --tnc-more-h: 44px;
+  /* "+N more" reads as a line of text; the calendar sizes rows to fit it. */
+  --tnc-more-h: 20px;
   --tnc-dg-top-h: 30px;
   --tnc-day-min-h: 66px;
   --tnc-item-c: var(--ink-muted);
@@ -467,11 +474,20 @@
   white-space: nowrap;
 }
 
-.full-calendar-view .tnc-tg-allday .tnc-item--bar {
-  padding-block: var(--calendar-event-inset);
+/* Month bars and all-day chips are one line of text, like a month row. */
+.full-calendar-view .tnc-item--bar {
+  padding-block: 0;
 }
-.full-calendar-view .tnc-tg-allday .full-calendar-event-primary > span {
-  -webkit-line-clamp: 2;
+.full-calendar-view .tnc-item--bar .full-calendar-event-content {
+  min-height: 0;
+  line-height: 18px;
+}
+.full-calendar-view .tnc-item--bar .full-calendar-event-primary > span {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .full-calendar-view .tnc-tg-allday .full-calendar-event-secondary {
   display: none;
@@ -486,23 +502,21 @@
   white-space: nowrap;
 }
 
+/* Year cells stay square and small enough for four months across. */
+.full-calendar-view .tnc {
+  --tnc-theme-date-target: 24px;
+}
+
 .full-calendar-view .tnc-year-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 
-.full-calendar-view .tnc-ym-title {
-  min-height: 44px;
-}
-
-.full-calendar-view .tnc-ym-day {
-  min-height: 44px;
-}
-
 @media (max-width: 839px) {
+  /* The day headings scroll with their columns, so the fade covers them too. */
   .full-calendar-view[data-more-days="true"] .full-calendar-surface::after {
     content: "";
     position: absolute;
-    inset: 44px 0 0 auto;
+    inset: 0 0 0 auto;
     width: 16px;
     background: linear-gradient(to left, var(--paper), transparent);
     border-inline-end: 2px solid var(--line-strong);
@@ -510,40 +524,18 @@
     z-index: 5;
   }
 
+  /* Two months across a phone, as a year overview rather than a scroll. */
   .full-calendar-view .tnc-year-grid {
-    grid-template-columns: minmax(308px, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   }
 }
 
-.full-calendar-view .tnc-dg .tnc-item:not(.tnc-item--indicator) {
-  min-height: 44px;
-}
-
-@media (min-width: 840px) and (pointer: fine) {
+@media (min-width: 840px) {
   .full-calendar-view .tnc--month {
-    --tnc-bar-h: 26px;
-    --tnc-more-h: 44px;
     --tnc-dg-top-h: 26px;
     --tnc-day-min-h: 100px;
   }
-  .full-calendar-view .tnc-dg .tnc-item:not(.tnc-item--indicator) {
-    min-height: 26px;
-  }
-  .full-calendar-view .tnc-dg .full-calendar-event-content {
-    min-height: 18px;
-    font-size: var(--calendar-event-size);
-    line-height: 18px;
-  }
-  .full-calendar-view .tnc-dg .full-calendar-event-primary > span,
-  .full-calendar-view .tnc-dg .full-calendar-event-secondary {
-    line-height: 18px;
-  }
   .full-calendar-view .tnc-dg .full-calendar-event-primary > span {
-    display: block;
-    -webkit-line-clamp: unset;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
     color: var(--ink);
   }
   .full-calendar-view .tnc-dg .full-calendar-event-secondary {
@@ -556,14 +548,6 @@
     > span {
     color: var(--ink-soft);
     font-weight: 400;
-  }
-  .full-calendar-view .tnc-ym-day {
-    min-height: 26px;
-    height: 26px;
-    aspect-ratio: auto;
-  }
-  .full-calendar-view .tnc-ym-title {
-    min-height: 32px;
   }
 }
 
@@ -681,6 +665,16 @@
   .tnc-item--timed[data-readable-cascade]:is(:hover, :focus-visible) {
   left: var(--calendar-lane-left) !important;
   width: var(--calendar-lane-width) !important;
+}
+
+/* A short or untimed-length task is a one-line chip at its start time. */
+.full-calendar-view .tnc-item--timed.is-short {
+  padding-block: 1px;
+}
+
+/* Its resize edges stay slim so most of a chip opens the task. */
+.full-calendar-view .tnc-item--timed.is-short > .tnc-resize.is-v {
+  height: 4px;
 }
 
 .full-calendar-view .tnc-item--timed.is-short .tnc-item-main {
@@ -899,7 +893,6 @@
 .full-calendar-view .tnc-more {
   display: inline-flex;
   align-items: center;
-  min-width: 44px;
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -919,7 +912,7 @@
     padding-block: 0;
   }
   .full-calendar-view:not(.is-agenda) .tnc-strip-head {
-    height: 44px;
+    height: var(--calendar-control);
     padding-block: 0;
   }
   .full-calendar-view:not(.is-agenda) .tnc-strip-dows {
@@ -931,7 +924,6 @@
     display: none;
   }
   .full-calendar-view:not(.is-agenda) .tnc-strip-day {
-    min-height: 44px;
     padding-block: 0;
   }
   .full-calendar-view[data-calendar-mode="timeGridDay"] .tnc-tg-head {
@@ -970,7 +962,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 44px;
+    min-height: 32px;
     padding: 0 8px;
     margin-bottom: 34px;
     font-size: var(--type-control);
@@ -992,7 +984,7 @@
     flex-direction: row;
     justify-content: flex-start;
     width: 100%;
-    min-height: 46px;
+    min-height: var(--nav-row);
     padding: 0 10px;
     border-radius: var(--radius-control);
   }
@@ -1006,16 +998,6 @@
     button.is-active:not(.navigation-project-section .is-active) {
     color: var(--ink-muted);
     background: transparent;
-  }
-
-  /* With a mouse the rail can sit tighter, so projects stay in view. */
-  @media (pointer: fine) {
-    .navigation-rail > button:not(.wordmark),
-    .navigation-destinations > button,
-    .navigation-rail nav button,
-    .navigation-rail .navigation-view-section button {
-      min-height: 36px;
-    }
   }
 
   .navigation-rail button > span {
@@ -1032,7 +1014,7 @@
 
   /* The desktop counterpart of the phone capture button: one filled action. */
   .navigation-rail > button.global-capture-navigation {
-    min-height: 44px;
+    min-height: 36px;
     margin-bottom: 20px;
     color: var(--paper);
     font-weight: 700;
@@ -1083,8 +1065,8 @@
     flex-direction: row;
     flex: none;
     justify-content: center;
-    width: 44px;
-    min-height: 44px;
+    width: var(--nav-row);
+    min-height: var(--nav-row);
     padding: 0;
     color: var(--ink-muted);
     font-size: var(--type-supporting);
@@ -1117,7 +1099,7 @@
   .sidebar-collapsed .navigation-rail .navigation-utility .navigation-views {
     flex: none;
     justify-content: center;
-    width: 44px;
+    width: var(--nav-row);
     padding: 0;
   }
 
@@ -1280,8 +1262,9 @@
     container: calendar-commandbar / inline-size;
   }
 
+  /* Agenda's row holds only navigation, range and layout, so it stays one. */
   @container calendar-commandbar (max-width: 759px) {
-    .full-calendar-commandbar > h2 {
+    .full-calendar-view:not(.is-agenda) .full-calendar-commandbar > h2 {
       flex-basis: 100%;
       order: -1;
       text-align: left;
@@ -1442,38 +1425,6 @@
     gap: 16px;
   }
 
-  .settings-screen button,
-  .settings-screen input:not([type="checkbox"]),
-  .settings-screen .tasknotes-control-trigger,
-  .view-editor button,
-  .view-editor summary,
-  .view-editor input:not([type="checkbox"]):not([type="radio"]) {
-    min-height: 44px;
-  }
-
-  .view-editor .quiet-icon,
-  .view-editor .view-order-actions button,
-  .saved-view-edit {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-  }
-
-  .task-actions-subheading {
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-  }
-
-  .task-actions-subheading button,
-  .browse-fields button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .view-editor .filter-group-heading .tasknotes-control-trigger,
-  .view-editor .view-editor-footer .save-view-action {
-    min-height: 44px;
-  }
-
   body:has(.settings-disclosure[open]) .global-capture-fab {
     pointer-events: none;
     opacity: 0;
@@ -1601,7 +1552,7 @@
   }
 
   .tasknotes-option-list > button {
-    min-height: 48px;
+    min-height: var(--menu-row);
     padding-right: 7px;
     padding-left: 7px;
   }
@@ -1625,15 +1576,15 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    min-height: 44px;
+    padding-block: 4px;
     border-bottom: 1px solid var(--line);
   }
 
   .tasknotes-calendar-sheet-heading button {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     color: var(--ink-soft);
     background: transparent;
@@ -1670,7 +1621,7 @@
 
 @media (max-width: 480px) {
   .filter-rule {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
   }
 
   .filter-rule > label:nth-of-type(3) {
@@ -1802,8 +1753,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  width: var(--calendar-control);
+  height: var(--calendar-control);
 }
 .full-calendar-view.is-day .tnc-allday-layer {
   display: grid;
@@ -1822,7 +1773,6 @@
   top: auto !important;
   width: auto !important;
   max-width: 320px;
-  min-height: 44px;
 }
 .full-calendar-view.is-day .tnc-allday-layer > .tnc-more-layer {
   display: contents;
@@ -1838,20 +1788,17 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   box-shadow: 0 8px 24px var(--color-shadow);
-} /* Agenda rows retain a ~44px overall minimum without inflating grid events. */
-.full-calendar-view .tnc-item--list .full-calendar-event-content {
-  min-height: 36px;
 }
 .full-calendar-view .tnc-popover .tnc-item {
   height: auto;
-  padding: 0 4px;
+  padding: 4px;
   background: transparent;
   border: 0;
   box-shadow: none;
 }
 .full-calendar-view .tnc-popover-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) var(--calendar-control);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -1861,7 +1808,7 @@
   font-weight: 600;
 }
 .full-calendar-view .tnc-popover .full-calendar-event-content {
-  min-height: 44px;
+  min-height: 0;
   font-size: var(--calendar-event-size);
 }
 
@@ -1905,7 +1852,7 @@
   /* The row has no room for a second label; the glyph keeps the name. */
   .full-calendar-navigation .full-calendar-new-event {
     justify-content: center;
-    width: 44px;
+    width: var(--calendar-control);
     padding: 0;
   }
   .full-calendar-new-event > span {
@@ -2007,7 +1954,8 @@
 .full-calendar-view .view-options > summary {
   gap: var(--space-sm);
   width: auto;
-  min-width: 44px;
+  min-width: var(--calendar-control);
+  height: var(--calendar-control);
   padding-inline: var(--space-sm);
   font-size: var(--type-supporting);
 }
@@ -2024,7 +1972,7 @@
 }
 
 .full-calendar-view.is-agenda .tnc {
-  --tnc-sticky-top: 44px;
+  --tnc-sticky-top: var(--calendar-control);
   border-top: 0;
 }
 
@@ -2058,7 +2006,7 @@
 }
 
 .full-calendar-view.is-agenda .tnc-strip-slot .view-options > summary {
-  width: 44px;
+  width: var(--calendar-control);
   padding-inline: 0;
 }
 
@@ -2095,12 +2043,6 @@
   max-width: 100%;
 }
 
-.full-calendar-view.is-agenda
-  :is(.tnc-strip-nav, .tnc-strip-today, .tnc-strip-title) {
-  min-width: 44px;
-  min-height: 44px;
-}
-
 .full-calendar-view.is-agenda .tnc-strip-today {
   color: var(--accent);
   background: transparent;
@@ -2134,7 +2076,6 @@
   grid-template-rows: 16px 28px;
   justify-content: center;
   align-items: center;
-  min-height: 44px;
   height: auto;
   padding: 2px;
   color: var(--ink-soft);
@@ -2171,7 +2112,9 @@
 /* Previous, the range, Today, next, New event (when a calendar can take one)
    and the layout. An absent New event leaves its track empty. */
 .full-calendar-view.is-agenda .full-calendar-commandbar {
-  grid-template-columns: 44px minmax(0, 1fr) 44px 44px auto 44px;
+  grid-template-columns:
+    var(--calendar-control) minmax(0, 1fr) auto var(--calendar-control)
+    auto var(--calendar-control);
   gap: 0;
   margin-bottom: 0;
 }
@@ -2204,7 +2147,7 @@
   grid-column: 5;
   grid-row: 1;
   justify-content: center;
-  width: 44px;
+  width: var(--calendar-control);
   padding: 0;
 }
 
@@ -2240,7 +2183,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+  min-height: var(--calendar-control);
   width: 100%;
   padding: 0;
   background: transparent;
@@ -2258,7 +2201,7 @@
   .full-calendar-commandbar
   > .view-options
   > summary {
-  width: 44px;
+  width: var(--calendar-control);
   padding-inline: 0;
 }
 
@@ -2293,6 +2236,15 @@
   border-top: 0;
 }
 
+.full-calendar-view.is-agenda .tnc-list-scroll {
+  /* Room after the last loaded day, so choosing a day near the end still
+     brings it up under the date strip instead of stopping at the page end. */
+  padding-block-end: max(
+    0px,
+    calc(100dvh - var(--tnc-sticky-top, 0px) - var(--tnc-strip-h, 0px) - 160px)
+  );
+}
+
 .full-calendar-view.is-agenda .tnc-list--agenda .tnc-list-section {
   padding-top: var(--space-md);
   scroll-margin-top: calc(
@@ -2306,7 +2258,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  min-height: 44px;
   padding: var(--space-sm) 0;
   color: var(--ink);
   background: var(--paper);
@@ -2382,7 +2333,6 @@
 }
 
 .full-calendar-view.is-agenda .tnc-list-add {
-  min-height: 44px;
   padding: var(--space-sm) 12px;
   font-size: var(--type-supporting);
 }
@@ -2400,7 +2350,11 @@
   position: relative;
 }
 
-.full-calendar-view.is-agenda .tnc-list-section:not(.is-add-day) .tnc-list-day {
+/* Day headings leave room for their hover "Add task" button. The lead
+   (Overdue) section has none, so its heading spans the rows' full width. */
+.full-calendar-view.is-agenda
+  .tnc-list-section:not(.is-add-day, .tnc-list-lead)
+  .tnc-list-day {
   padding-inline-end: 110px;
 }
 
@@ -2424,7 +2378,6 @@
 .agenda-load-more {
   display: flex;
   align-items: center;
-  min-height: 44px;
   padding: var(--space-sm) 0;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
@@ -2462,24 +2415,23 @@
 }
 
 .full-calendar-view.is-agenda .tnc-strip.is-expanded .tnc-strip-day {
-  min-height: 44px;
-  height: 44px;
   grid-template-rows: 28px;
   padding-block: 2px;
 }
 
 @media (max-width: 839px) {
   .full-calendar-view.is-agenda
-    .tnc-list-section:not(.is-add-day)
+    .tnc-list-section:not(.is-add-day, .tnc-list-lead)
     .tnc-list-day {
-    padding-inline-end: 48px;
+    padding-inline-end: calc(var(--calendar-control) + 4px);
   }
 
   .full-calendar-view.is-agenda
     .tnc-list-section:not(.is-add-day)
     .tnc-list-add {
-    width: 44px;
-    padding: 0;
+    width: var(--calendar-control);
+    /* As tall as the day heading it sits in, like the wide layout's. */
+    padding: var(--space-sm) 0;
     font-size: 0;
     text-align: center;
   }
@@ -2493,7 +2445,6 @@
   }
 
   .full-calendar-view.is-agenda .tnc-strip-day {
-    min-height: 44px;
     padding-inline: 0;
   }
 
@@ -2502,7 +2453,6 @@
   }
 
   .full-calendar-view.is-agenda .tnc-strip.is-expanded .tnc-strip-day {
-    min-height: 44px;
     padding-block: 2px;
   }
 }
@@ -2590,8 +2540,8 @@
    completion control uses, so titles line up and nothing looks tickable. */
 .google-event-row {
   display: grid;
+  /* The first column matches a task row's completion control. */
   grid-template-columns: 44px minmax(0, 1fr);
-  min-height: 48px;
   padding-inline-end: var(--space-md);
   text-align: left;
 }
@@ -2774,7 +2724,6 @@
 .google-event-dialog textarea,
 .google-calendar-code input {
   width: 100%;
-  min-height: var(--control-min-size);
   padding: var(--space-sm) var(--space-md);
   color: var(--ink);
   font: inherit;
@@ -2787,7 +2736,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: var(--control-min-size);
 }
 
 .google-event-times {
@@ -2875,7 +2823,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: var(--control-min-size);
 }
 
 .google-calendar-choices i {

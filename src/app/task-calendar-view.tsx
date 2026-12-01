@@ -123,6 +123,14 @@ type CalendarMode =
   | "multiMonthYear";
 
 const PHONE_QUERY = "(max-width: 839px)";
+/** One 18px line of event text plus its border and a pixel of inset. */
+const TIMED_EVENT_MIN_HEIGHT = 22;
+/**
+ * A timed task without an estimate happens at a moment. The calendar needs
+ * some length to place it; one minute draws it at the chip height above
+ * instead of inventing an hour.
+ */
+const UNESTIMATED_TIMED_MINUTES = 1;
 /** From here the selected day's tasks sit beside the calendar, not below it. */
 const DAY_LIST_BESIDE_QUERY = "(min-width: 1200px)";
 /** How long a saved move outlasts view data that still shows the old place. */
@@ -184,9 +192,8 @@ export function TaskCalendarView({
   }, [mode]);
   const phone = useMediaQuery(PHONE_QUERY);
   const phoneMonth = phone && mode === "dayGridMonth";
-  const fineMonth =
-    useMediaQuery("(min-width: 840px) and (pointer: fine)") &&
-    mode === "dayGridMonth";
+  // Wider months draw one-line bars and fit as many as each day holds.
+  const wideMonth = !phone && mode === "dayGridMonth";
   // One agenda on every screen: keep the calendar's date navigation, lazy
   // day loading and drag semantics, with ordinary task rows inside it.
   const agenda = mode === "listWeek";
@@ -349,7 +356,7 @@ export function TaskCalendarView({
   useCalendarTimedLayout(rootRef, mode.startsWith("timeGrid"));
   const monthLayout = useCalendarMonthLayout(
     rootRef,
-    phoneMonth ? "dots" : fineMonth ? "height" : null,
+    phoneMonth ? "dots" : wideMonth ? "height" : null,
     phoneMonth ? items.length : 0,
   );
   const legend = useMemo(
@@ -1019,8 +1026,8 @@ export function TaskCalendarView({
                 onCreate(dateStr);
               }}
               toolbar={false}
-              height={fineMonth ? "fill" : "auto"}
-              style={fineMonth ? { height: monthLayout.height } : undefined}
+              height={wideMonth ? "fill" : "auto"}
+              style={wideMonth ? { height: monthLayout.height } : undefined}
               navLinks={false}
               editable
               selectable
@@ -1054,17 +1061,20 @@ export function TaskCalendarView({
               slotMinTime={preferences.slotMinTime}
               slotMaxTime={preferences.slotMaxTime}
               scrollTime="08:00:00"
-              eventMinHeight={fineMonth ? 26 : 44}
+              // A timed task is as tall as its duration; one without a
+              // length, or a very short one, is a one-line chip.
+              eventMinHeight={TIMED_EVENT_MIN_HEIGHT}
+              defaultTimedMinutes={UNESTIMATED_TIMED_MINUTES}
               eventMaxStack={0}
               slotEventOverlap={false}
               // Phone months draw every task as a dot (the day cell is the
               // target) and list the selected day below.
               monthDisplay={phoneMonth ? "dots" : "full"}
               dayMaxEvents={
-                phoneMonth ? monthLayout.dots : fineMonth ? true : 2
+                phoneMonth ? monthLayout.dots : wideMonth ? true : 2
               }
               dayMaxEventRows={
-                phoneMonth || fineMonth
+                phoneMonth || wideMonth
                   ? 0
                   : mode === "timeGridDay"
                     ? 7
@@ -1387,7 +1397,10 @@ function calendarEventContent(
   const { item, el, variant } = arg;
   const doc = el.ownerDocument;
   const presentation = item.data;
-  const timeText = longEventTime(arg, labels) ?? arg.timeText;
+  // An item without an end has a start, not a range to write.
+  const timeText =
+    longEventTime(arg, labels) ??
+    (item.end ? arg.timeText : arg.timeText.split(" – ")[0]);
   const marker = presentation?.marker;
   const node = (tag: string, className?: string, text?: string) => {
     const element = doc.createElement(tag);

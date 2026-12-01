@@ -58,7 +58,16 @@
   --space-xxl: 32px;
   --radius-control: 10px;
   --radius-sheet: 16px;
-  --control-min-size: 44px;
+  /* Controls are sized by design, case by case, aligned with the text they
+     sit beside; there is no minimum size. These are the shared row sizes:
+     sidebar destinations share one height, and menus (row actions, View
+     options, the command palette) share one density. A mouse keeps them
+     compact; touch gets a little more room and body-size text. */
+  --nav-row: 36px;
+  --menu-row: 32px;
+  --menu-text: var(--type-supporting);
+  --menu-icon-gap: 10px;
+  --fab-height: 48px;
   --page-inset: 20px;
   --nav-height: 72px;
   --content-width: 760px;
@@ -72,6 +81,14 @@
   --motion-sheet-exit: 200ms;
   --motion-view: 200ms;
   --motion-push: 300ms;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --nav-row: 40px;
+    --menu-row: 40px;
+    --menu-text: var(--type-body);
+  }
 }
 
 :root[data-theme="dark"] {
@@ -181,10 +198,6 @@ input[type="checkbox"]:not([role="switch"]):checked::after {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-label:has(> input[type="checkbox"]:not([role="switch"])) {
-  min-height: 44px;
-}
-
 button {
   border-radius: var(--radius-control);
   -webkit-tap-highlight-color: transparent;

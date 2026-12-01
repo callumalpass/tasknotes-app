@@ -65,8 +65,10 @@ The browser suite is the small trust core, not a substitute for exercising the a
   drafts, and delete a historical note with Undo. Check image loading/error states.
 - **Phone:** use touch to navigate, capture, edit and dismiss the property sheet,
   long-press/select and swipe a row. Tap a month day: show its agenda without opening
-  a task; a separate intentional task tap must still work. Check 44px targets and
-  horizontal overflow on Today, task details and Scratchpad, including the keyboard.
+  a task; a separate intentional task tap must still work. Check that controls are
+  sized deliberately and aligned with their text (TaskNotes has no minimum control
+  size; touch may be a little roomier by design), and check horizontal overflow on
+  Today, task details and Scratchpad, including the keyboard.
 
 ## Evidence and follow-up
 

@@ -39,16 +39,17 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 50px;
   color: var(--ink-muted);
   border-bottom: 1px solid var(--line-strong);
 }
 
+/* The page's one search box: a single body-size line with room above and
+   below, like the capture bar. */
 .search-field input {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  padding: 0;
+  padding: 10px 0;
+  line-height: 24px;
   font-size: var(--type-control);
   background: transparent;
   border: 0;
@@ -70,18 +71,43 @@
   display: none;
 }
 
-.search-field button,
-.icon-action,
-.back-action {
+/* Clear sits at the field's end, sized like the app's other icon buttons. */
+.search-field button {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-soft);
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+/* An icon button is drawn at its icon's size plus a little room; touch gets
+   a little more. */
+.icon-action,
+.back-action {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .icon-action,
+  .back-action,
+  .search-field button {
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 
 .search-results {
@@ -132,7 +158,6 @@
 }
 
 .browse-fields button {
-  min-height: 44px;
   padding: 0 12px;
   color: var(--ink-soft);
   background: transparent;
@@ -176,8 +201,7 @@
 }
 
 .search-history header button {
-  min-height: var(--control-min-size);
-  padding: 0 2px;
+  padding: 4px 2px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
   background: transparent;
@@ -194,10 +218,9 @@
 .search-history li button {
   display: flex;
   width: 100%;
-  min-height: var(--control-min-size);
   align-items: center;
   gap: 10px;
-  padding: 0 var(--space-sm);
+  padding: 6px var(--space-sm);
   margin-inline: calc(-1 * var(--space-sm));
   box-sizing: content-box;
   color: var(--ink);
@@ -207,6 +230,12 @@
   border: 0;
   border-radius: var(--radius-control);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .search-history li button {
+    padding-block: 9px;
+  }
 }
 
 .search-history li button svg {
@@ -311,7 +340,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
+  min-height: var(--nav-row);
   padding: 0 10px;
   color: var(--ink-soft);
   font: inherit;
@@ -373,7 +402,6 @@
   .settings-index button {
     display: flex;
     width: 100%;
-    min-height: 40px;
   }
 
   .settings-index button > svg {
@@ -518,7 +546,7 @@
 }
 
 .settings-screen .secondary-action {
-  padding: 0 var(--space-md);
+  padding: 6px var(--space-md);
   color: var(--ink-soft);
   font-size: var(--type-supporting);
   font-weight: 400;
@@ -815,8 +843,7 @@
 .device-settings .tasknotes-select .tasknotes-control-trigger,
 .device-settings .language-picker {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   color: var(--ink);
   font: inherit;
   font-size: var(--type-field);
@@ -846,7 +873,6 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 48px;
   padding: 9px 0;
   color: var(--ink);
   font: inherit;
@@ -920,7 +946,6 @@
 .status-automation-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 48px;
   align-items: center;
   gap: 20px;
   border-bottom: 1px solid var(--line);
@@ -932,7 +957,6 @@
 
 .auto-archive-delay {
   display: flex;
-  min-height: 44px;
   align-items: center;
   gap: 7px;
   color: var(--ink-muted);
@@ -943,7 +967,7 @@
   flex: 0 1 4.5rem;
   min-width: 0;
   width: 4.5rem;
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 8px;
   color: var(--ink);
   font: inherit;
@@ -955,7 +979,6 @@
 .task-model-toggle {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  min-height: 48px;
   align-items: center;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
@@ -971,7 +994,7 @@
 .task-model-toggle label {
   display: grid;
   gap: 2px;
-  padding: 6px 0;
+  padding: 9px 0;
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -1027,11 +1050,9 @@
   font-size: var(--type-supporting);
 }
 
-/* Inline so a wrapped label keeps its arrow after the last word; the vertical
-   padding enlarges the target without moving the text. */
+/* Inline so a wrapped label keeps its arrow after the last word. */
 .settings-external-link {
   display: inline;
-  padding: 12px 0;
   color: var(--accent);
   font-weight: 700;
   line-height: 1.5;
@@ -1062,8 +1083,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 48px;
-  padding: 12px 0;
+  padding: 10px 0;
   color: var(--ink);
   cursor: pointer;
   list-style: none;
@@ -1108,8 +1128,7 @@
 
 .save-state {
   justify-self: end;
-  min-height: var(--control-min-size);
-  padding: 0 8px;
+  padding: 6px 8px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
   background: transparent;
@@ -1133,12 +1152,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  min-height: 56px;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 
-/* Square at any height: phones raise settings inputs to a 44px target. */
+/* Square at any height, beside a name field of the same height. */
 .vocabulary-color {
   flex: 0 0 auto;
   width: auto;
@@ -1176,7 +1194,7 @@
 
 .vocabulary-name > input {
   min-width: 0;
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 10px;
   color: var(--ink);
   font: inherit;
@@ -1217,7 +1235,6 @@
 .vocabulary-flag {
   display: inline-flex;
   flex: 0 0 auto;
-  min-height: 44px;
   align-items: center;
   gap: 8px;
   color: var(--ink-soft);
@@ -1248,8 +1265,8 @@
 
 .vocabulary-actions > button {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   padding: 0;
   color: var(--ink-muted);
@@ -1272,7 +1289,6 @@
 
 .vocabulary-add {
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
   gap: 6px;
   margin-top: 4px;

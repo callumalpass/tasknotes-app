@@ -1358,7 +1358,7 @@ export function ViewsScreen({
     return (
       <>
         <section className="screen views-screen" aria-labelledby="views-title">
-          <header className="screen-header compact-header views-catalog-header">
+          <header className="screen-header views-catalog-header">
             <div>
               <h1 id="views-title">
                 <Trans>Views</Trans>

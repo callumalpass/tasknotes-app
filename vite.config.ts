@@ -75,7 +75,9 @@ export default defineConfig(({ command, mode, isPreview }) => ({
   // the page when it is first opened.
   optimizeDeps: {
     // Let Vite analyze the UI's normalized lazy imports at their real location.
-    exclude: ["@mdbase-dev/ui"],
+    // zod is excluded because the optimizer bundles one copy per bare name, and
+    // @tasknotes/model's zod 3 would then replace the app's zod 4 in dev.
+    exclude: ["@mdbase-dev/ui", "zod"],
     include: ["@tasknotes/calendar", "@tasknotes/calendar/react"],
   },
   build: {

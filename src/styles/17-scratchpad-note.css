@@ -18,8 +18,7 @@
 }
 
 .scratchpad-note-text {
-  --scratch-line-pad: 2px;
-  --scratch-marker-width: 44px;
+  --scratch-line-pad: 3px;
 }
 
 .scratchpad-note-text .cm-line {
@@ -101,10 +100,8 @@
 }
 
 .scratchpad-note-text .cm-scratch-item {
-  min-height: 48px;
   --lp-list-indent: calc(
-    var(--scratch-depth, 0) * var(--scratch-step) +
-      var(--scratch-marker-width, var(--scratch-step))
+    (var(--scratch-depth, 0) + 1) * var(--scratch-step)
   ) !important;
 }
 
@@ -296,11 +293,13 @@
   scrollbar-width: none;
 }
 
+/* The buttons share the row, so all eleven fit a phone without scrolling. */
 .scratchpad-note-tools button {
   display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  flex: 0 0 auto;
+  min-width: 28px;
+  max-width: 40px;
+  height: 36px;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -326,49 +325,17 @@
 }
 
 @media (pointer: coarse) {
-  .scratchpad-note-text .cm-gutters,
-  .scratchpad-note-text .cm-scratch-fold-gutter,
-  .scratchpad-note-text .cm-scratch-fold {
-    width: 44px;
-  }
-
-  .scratchpad-note-text .cm-scratch-fold,
-  .cm-scratch-task-title,
-  .cm-scratch-folded,
-  .scratchpad-review-item label {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  .cm-scratch-fold,
-  .cm-scratch-create {
-    border-radius: 0;
-  }
-
-  /* Keep the linked task's priority ring and extend its hit area inside
-     the same marker column as the draft checkbox. */
-  .scratchpad-note-text .cm-scratch-task .cm-lp-bullet {
-    margin-inline-start: 13px;
-  }
-
-  .scratchpad-note-text .cm-scratch-task .cm-lp-bullet::before {
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: 44px;
-    height: 44px;
-    content: "";
-    transform: translate(-50%, -50%);
-    background: transparent;
-    border: 0;
+  .scratchpad-note-text {
+    --scratch-line-pad: 7px;
   }
 
   .cm-scratch-create {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
   }
 
   .scratchpad-note-text .cm-scratch-draft {
-    padding-right: 44px;
+    padding-right: 40px;
   }
 }
 
@@ -390,6 +357,17 @@
     padding: 0 var(--page-inset);
     background: var(--paper-raised);
     border-top: 1px solid var(--line);
+  }
+
+  /* Narrower than eleven buttons: the row scrolls, and its edge fades to say so. */
+  @media (max-width: 367px) {
+    .scratchpad-note-tools {
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - var(--page-inset) - 24px),
+        transparent calc(100% - var(--page-inset))
+      );
+    }
   }
 
   /* A notice rests on the buttons, and so stays above the keyboard too. */

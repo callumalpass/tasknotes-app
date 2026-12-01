@@ -30,8 +30,7 @@
 .returning-user-notice :is(a, button) {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  min-width: 44px;
+  padding-block: 4px;
   white-space: normal;
   color: var(--accent);
 }

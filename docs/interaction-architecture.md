@@ -78,22 +78,27 @@ path so existing drag, keyboard, and cross-section semantics are preserved.
 
 ## Audit follow-up
 
-| Findings | Implemented response                                                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| A01–A03  | Nested dismissal ownership, retained drafts, explicit discard, acceptance/version guards                                              |
-| A04      | Desired completion, shared pending/error state, duplicate/queued-intent guards and retry                                              |
-| A05, A08 | Explicit failed/stale search state and honest prefix counts/load-more                                                                 |
-| A06      | Mobile property editor isolation, focus containment, and focus return                                                                 |
-| A07      | Paged task-list reads, windowed task-list/search DOM, unmounted collapsed rows; broader collection work remains below                 |
-| A09      | Valid Scratchpad textbox autocomplete relationships without unsupported `aria-expanded`                                               |
-| A10      | 44px calendar event controls; semantic, Space-operable More controls; narrow month grids scroll locally rather than shrinking targets |
-| A11      | Notes/reminder controls wrap at 320px with 200% text                                                                                  |
-| A12      | Authority acknowledgement required before changing manual sort; handles follow the saved primary sort                                 |
-| A13      | 44px row date/action targets; completion remains aligned with the title                                                               |
+| Findings | Implemented response                                                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01–A03  | Nested dismissal ownership, retained drafts, explicit discard, acceptance/version guards                                                            |
+| A04      | Desired completion, shared pending/error state, duplicate/queued-intent guards and retry                                                            |
+| A05, A08 | Explicit failed/stale search state and honest prefix counts/load-more                                                                               |
+| A06      | Mobile property editor isolation, focus containment, and focus return                                                                               |
+| A07      | Paged task-list reads, windowed task-list/search DOM, unmounted collapsed rows; broader collection work remains below                               |
+| A09      | Valid Scratchpad textbox autocomplete relationships without unsupported `aria-expanded`                                                             |
+| A10      | Calendar event controls sized to their text; semantic, Space-operable More controls; narrow month grids scroll locally rather than shrinking events |
+| A11      | Notes/reminder controls wrap at 320px with 200% text                                                                                                |
+| A12      | Authority acknowledgement required before changing manual sort; handles follow the saved primary sort                                               |
+| A13      | Row date/action controls sized by design and aligned with the title line; completion remains aligned with the title                                 |
 
 The two reproduced PR regressions (A03/A12) have permanent passing regression
 coverage. The audit remains a historical record rather than being rewritten to
 remove its original failures.
+
+A10 and A13 originally answered with 44px targets. On 2026-12-01 TaskNotes
+dropped hard-coded size minimums: each control is sized by design next to its
+content and aligned with its text, compact with a mouse and a little roomier
+under a finger, judged case by case.
 
 ## Local performance evidence
 
@@ -124,7 +129,7 @@ Local evidence: `~/.local/state/tasknotes-ui-audit/2026-09-09-pr156/architecture
 Permanent tests cover retained/discarded/failed drafts, stale parsing and refresh
 callbacks, duplicate and alternating completion intent, rejected arrangement,
 partial/failed/cancelled cursors, complete-scope rank placement, nested Escape,
-modal Tab/focus return, Scratchpad/calendar semantics, 44px targets, 200% text,
+modal Tab/focus return, Scratchpad/calendar semantics, control alignment, 200% text,
 and large-list DOM budgets while scrolling, paging, and returning from detail.
 
 PR #156 local validation:

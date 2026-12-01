@@ -1,9 +1,17 @@
 /* Task rows, completion controls, row actions, and list sections. */
 
+/* The completion circle, the row's "…" and a manual-order handle centre on
+   the title's first line: each spans that line plus the inset around it. */
+.task-row,
+.manual-order-row {
+  --task-row-line: calc(var(--type-control) * 1.35);
+  --task-row-inset: 6px;
+  --task-row-lead: calc(var(--task-row-line) + 2 * var(--task-row-inset));
+}
+
 .task-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  min-height: 48px;
+  grid-template-columns: 44px minmax(0, 1fr) 32px;
   background: transparent;
   transition:
     opacity 180ms var(--ease-out),
@@ -81,17 +89,18 @@
   display: grid;
   place-items: center;
   align-self: start;
-  width: 44px;
-  min-height: 44px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--ink-muted);
   background: transparent;
   border: 0;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
-.task-actions-trigger > svg {
-  transform: translateY(-4px);
+.task-row > .task-actions-trigger {
+  height: var(--task-row-lead);
 }
 
 /* A row's overflow recedes until it is hovered, focused, or open. */
@@ -105,7 +114,7 @@
   color: var(--ink-soft);
 }
 
-/* Touch rows keep the 44px target but align the glyph with the page edge. */
+/* Touch rows align the glyph with the page edge. */
 @media (pointer: coarse) {
   .task-row .task-actions-trigger {
     justify-items: end;
@@ -300,8 +309,9 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  min-height: 44px;
+  min-height: var(--menu-row);
   padding: 0 10px;
+  font-size: var(--menu-text);
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -356,11 +366,9 @@
 
 .task-actions-subheading {
   display: grid;
-  grid-template-columns:
-    var(--control-min-size) minmax(0, 1fr)
-    var(--control-min-size);
+  grid-template-columns: var(--menu-row) minmax(0, 1fr) var(--menu-row);
   align-items: center;
-  min-height: 40px;
+  padding-block: 4px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
@@ -380,8 +388,8 @@
 .task-actions-subheading button {
   display: grid;
   place-items: center;
-  width: var(--control-min-size);
-  min-height: var(--control-min-size);
+  width: var(--menu-row);
+  height: var(--menu-row);
   padding: 0;
   color: var(--ink-muted);
   background: transparent;
@@ -404,16 +412,18 @@
   min-width: 0;
 }
 
+/* Menu density is shared with View options (--menu-row, 01-foundation.css). */
 .task-actions-items button,
 .task-actions-confirm button {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--menu-icon-gap);
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  min-height: 40px;
+  min-height: var(--menu-row);
   padding: 0 8px;
+  font-size: var(--menu-text);
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -481,7 +491,7 @@
 
 .task-actions-organize-editor > button.primary {
   justify-content: center;
-  min-height: var(--control-min-size);
+  min-height: 36px;
   color: var(--accent);
   font-weight: 650;
   border: 1px solid var(--line-strong);
@@ -549,7 +559,7 @@
   place-items: center;
   width: auto;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--menu-row);
   padding: 0;
   color: var(--ink-soft);
 }
@@ -612,8 +622,7 @@
 
 .task-actions-subtask input {
   width: 100%;
-  min-height: 44px;
-  padding: 0;
+  padding: 8px 0;
   color: var(--ink);
   font: inherit;
   background: transparent;
@@ -624,7 +633,7 @@
 
 .task-actions-subtask button.primary {
   justify-content: center;
-  min-height: 44px;
+  padding-block: 8px;
   color: var(--paper-raised);
   background: var(--accent);
 }
@@ -670,12 +679,14 @@
   display: grid;
   align-self: stretch;
   place-items: center;
-  min-height: 44px;
   color: var(--ink-muted);
 }
 
+/* Each place a completion circle appears sizes it to the title beside it
+   (rows here; the task page and subtasks in 05-task-detail.css). */
 .task-row > .completion-control {
   align-self: start;
+  height: var(--task-row-lead);
 }
 
 .completion-control span {
@@ -788,7 +799,6 @@
   flex-direction: column;
   justify-content: flex-start;
   gap: 0;
-  min-height: 47px;
   padding: 0 8px 0 0;
 }
 
@@ -796,8 +806,7 @@
   display: block;
   flex: 0 0 auto;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 0;
+  padding: var(--task-row-inset, 6px) 0;
   overflow: hidden;
   font-size: var(--type-control);
   line-height: 1.35;
@@ -1061,8 +1070,8 @@
 
   .task-row-quick-date {
     position: absolute;
-    top: 6px;
-    right: 44px;
+    top: calc(var(--task-row-inset) + var(--task-row-line) / 2 - 16px);
+    right: 32px;
     display: grid;
     place-items: center;
     width: 32px;
@@ -1179,7 +1188,11 @@
 }
 @media (pointer: coarse) {
   .task-property-options button {
-    min-height: 44px;
+    padding-block: 8px;
+  }
+  .task-property-editor header > button {
+    width: 36px;
+    height: 36px;
   }
 }
 .task-property-editor header span {
@@ -1193,8 +1206,8 @@
 .task-property-editor header > button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   background: transparent;
   border: 0;
   border-radius: 50%;
@@ -1212,7 +1225,7 @@
 }
 
 .task-property-editor-clear {
-  min-height: var(--control-min-size);
+  min-height: 32px;
   margin-top: 8px;
 }
 
@@ -1295,8 +1308,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
-  padding: 0;
+  padding: 8px 0;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1313,16 +1325,15 @@
 }
 .completion-control:active span {
   transform: scale(0.92);
-} /* Compact lists on every input type. Completion and overflow retain 44px
-   targets; title and inline properties remain separate, non-overlapping actions.
-   Wrapped content grows naturally rather than being forced into a fixed row. */
+} /* Compact lists on every input type. The title and inline properties remain
+   separate, non-overlapping actions, and wrapped content grows the row
+   naturally. Properties sit close under the title; the row closes with the
+   same inset it opens with. */
 .task-row:not(.kanban-card *) .task-row-content {
-  justify-content: center;
-  padding-block: 2px;
+  padding-block: 0 calc(var(--task-row-inset) - 2px);
 }
 .task-row:not(.kanban-card *) .task-row-title {
-  min-height: 32px;
-  padding-block: 4px;
+  padding-block: var(--task-row-inset) 2px;
 }
 .task-section-count {
   margin-left: auto;
@@ -1432,12 +1443,20 @@
   }
 }
 @media (pointer: coarse) {
+  /* Touch rows are a little roomier: a 24px title line with 12px above it. */
+  .task-row,
+  .manual-order-row {
+    --task-row-line: 24px;
+    --task-row-inset: 12px;
+  }
+  .task-row {
+    grid-template-columns: 44px minmax(0, 1fr) 36px;
+  }
   .task-row .task-row-inline-metadata {
     display: none;
   }
   .task-row:not(.kanban-card *) .task-row-content,
   .kanban-card .task-row .task-row-content {
-    min-height: 48px;
     padding-block: 0;
     justify-content: flex-start;
   }
@@ -1446,10 +1465,9 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    min-height: 48px;
-    padding-block: 12px 8px;
+    padding-block: var(--task-row-inset) 8px;
     overflow: visible;
-    line-height: 24px;
+    line-height: var(--task-row-line);
   }
   .task-row-compact-metadata {
     display: flex;
@@ -1462,17 +1480,13 @@
     display: grid;
     place-items: center;
     align-self: start;
-    width: 44px;
-    min-height: 44px;
-    margin-top: 2px;
+    width: 36px;
+    height: var(--task-row-lead);
     padding: 0;
     color: var(--ink-muted);
     background: transparent;
     border: 0;
     cursor: pointer;
-  }
-  .task-row > .completion-control {
-    margin-top: 2px;
   }
 }
 
@@ -1489,7 +1503,7 @@
 .undo-toast.task-completed-notice > button:last-child {
   display: grid;
   place-items: center;
-  min-width: 44px;
+  min-width: 36px;
   padding: 0;
   color: var(--ink-muted);
   border-left: 0;

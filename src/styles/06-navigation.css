@@ -16,7 +16,6 @@
 }
 
 .view-discovery-notice button {
-  min-height: 44px;
   white-space: normal;
 }
 
@@ -166,7 +165,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 48px;
     padding: 0 10px;
     border-bottom: 1px solid var(--line);
   }
@@ -179,19 +177,10 @@
   }
 
   .task-actions-heading button {
-    min-height: 44px;
+    padding: 8px 0;
     color: var(--accent);
     background: transparent;
     border: 0;
-  }
-
-  .task-actions-items button,
-  .task-actions-confirm button {
-    min-height: 48px;
-  }
-
-  .task-actions-subheading {
-    min-height: 48px;
   }
 
   .app-shell.keyboard-occluded .bottom-navigation {
@@ -255,10 +244,9 @@
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px);
   display: inline-flex;
   width: auto;
-  min-width: 52px;
   /* Large text and long translations shrink the label rather than push the button offscreen. */
   max-width: calc(100vw - 2 * max(18px, env(safe-area-inset-right)));
-  height: 52px;
+  height: var(--fab-height);
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -267,7 +255,7 @@
   font-weight: 700;
   background: var(--accent);
   border: 1px solid var(--line-strong);
-  border-radius: 26px;
+  border-radius: 999px;
   box-shadow: 0 10px 24px var(--color-shadow-soft);
   cursor: pointer;
   transition:
@@ -312,8 +300,7 @@
 }
 
 .app-update-notice button {
-  min-height: 44px;
-  padding: 12px 16px;
+  padding: 8px 14px;
   color: var(--ink-soft);
   font: inherit;
   background: transparent;
@@ -451,7 +438,6 @@
   color: var(--danger);
 }
 .collection-write-status button {
-  min-height: 44px;
   padding: 4px;
   color: var(--accent);
   background: transparent;
@@ -535,9 +521,9 @@
 }
 
 .command-palette-close {
-  flex: 0 0 44px;
-  width: 44px;
-  min-height: 44px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
 }
 
 .command-palette-results {
@@ -556,10 +542,11 @@
 
 .command-palette-option {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-sm);
-  min-height: 44px;
-  padding: 11px var(--space-sm);
+  min-height: var(--menu-row);
+  padding: 4px var(--space-sm);
+  font-size: var(--menu-text);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -948,15 +935,17 @@
 
   .navigation-rail .sidebar-toggle {
     flex: none;
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
     color: var(--ink-muted);
     background: transparent;
   }
 
-  /* The toggle's hit area may overhang the rail's padding, giving the name room. */
+  /* Its icon ends on the counts' right edge below. */
   .app-shell:not(.sidebar-collapsed) .navigation-rail .sidebar-toggle {
-    margin-right: -8px;
+    margin-right: 4px;
   }
 
   .navigation-rail button > svg {
@@ -1004,7 +993,6 @@
 
   .app-shell.sidebar-collapsed .navigation-rail button {
     justify-content: center;
-    min-width: 44px;
     padding-right: 0;
     padding-left: 0;
   }
@@ -1090,14 +1078,16 @@
     border-top: 1px solid var(--line);
   }
 
+  /* Same height and label column as the destinations above: the monogram
+     takes the icon's place and width. */
   .navigation-rail .navigation-project-section button {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
+    gap: var(--space-xs);
     width: 100%;
-    min-height: 44px;
+    min-height: var(--nav-row);
     padding: 0 10px;
     color: var(--ink-soft);
     font: inherit;
@@ -1134,8 +1124,8 @@
 
   .navigation-project-section .project-monogram {
     display: grid;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     flex: none;
     place-items: center;
     font-size: var(--type-label);
@@ -1188,15 +1178,15 @@
 }
 
 @media (max-width: 839px) {
-  .page-surface:has(.global-capture-fab),
-  .app-shell:has(.global-capture-fab) .page-surface {
-    padding-bottom: calc(
-      var(--nav-height) + env(safe-area-inset-bottom) + 80px
-    );
+  /* Room under the last row for the Add task button: its height, its lift
+     above the bottom navigation, and a gap so the row's menu stays clear. */
+  .app-shell:has(.global-capture-fab) {
+    --fab-clearance: calc(var(--fab-height) + 16px + 16px);
   }
-  .global-capture-fab {
-    min-width: 44px;
-    height: 44px;
-    padding: 0 16px;
+  .app-shell .page-surface {
+    padding-bottom: calc(
+      var(--nav-height) + env(safe-area-inset-bottom) +
+        var(--fab-clearance, 0px)
+    );
   }
 }

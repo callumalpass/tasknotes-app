@@ -7,16 +7,15 @@
   padding: calc(20px + env(safe-area-inset-top)) var(--page-inset) 52px;
 }
 
+/* Screen headers (Settings, Search, Views, Import) share the view pages'
+   header shape; see 09-views.css. */
 .screen-header {
   display: flex;
-  align-items: flex-end;
   justify-content: space-between;
-  min-height: 72px;
-  margin-bottom: 16px;
 }
 
 .screen-header h1 {
-  margin: 1px 0 0;
+  margin: 0;
   font-size: var(--type-page);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -26,12 +25,6 @@
 .view-header h1 {
   font-size: var(--type-page);
   letter-spacing: -0.02em;
-}
-
-.compact-header {
-  min-height: 62px;
-  align-items: center;
-  margin-bottom: 14px;
 }
 
 .detail-header {
@@ -119,7 +112,8 @@
   z-index: 1;
   color: transparent;
   caret-color: var(--ink);
-  min-height: 44px;
+  /* One line: 23px of text and 10px above and below it. */
+  min-height: 43px;
   max-height: 135px;
   padding-block: 10px;
   padding-inline-end: 16px;
@@ -132,7 +126,7 @@
 
 .quick-capture .capture-field textarea:placeholder-shown {
   field-sizing: content;
-  max-height: clamp(44px, 24dvh, 135px);
+  max-height: clamp(43px, 24dvh, 135px);
 }
 
 .quick-capture .capture-field textarea::selection {
@@ -212,8 +206,7 @@
 
 .quick-capture button,
 .text-action {
-  min-height: 44px;
-  padding: 0 2px;
+  padding: 4px 2px;
   color: var(--accent);
   font-weight: 700;
   background: transparent;
@@ -232,7 +225,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  min-height: var(--control-min-size);
   padding: var(--space-sm) var(--space-md);
   font-size: var(--type-field);
   font-weight: 600;
@@ -290,16 +282,20 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Compact chips: the hint's own line height plus a little padding. */
 .capture-guide button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
+  padding: 4px 10px;
   color: var(--ink-soft);
   font: inherit;
   background: var(--paper-soft);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   cursor: pointer;
+}
+@media (pointer: coarse) {
+  .capture-guide button {
+    padding: 6px 12px;
+  }
 }
 .capture-guide > p {
   margin: 0;
@@ -341,8 +337,8 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px 8px 30px;
+  min-height: var(--menu-row);
+  padding: 6px 10px 6px 30px;
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -470,7 +466,7 @@
 
 .capture-details .form-field > input,
 .capture-targeted-edit .form-field > input {
-  min-height: 44px;
+  min-height: 36px;
   padding-inline: 12px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
@@ -519,7 +515,6 @@
 
 .view-execution-error summary {
   width: fit-content;
-  min-height: 44px;
   padding: 6px 0;
   cursor: pointer;
   line-height: 1.35;
@@ -583,7 +578,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  min-height: 48px;
+  padding-block: 6px;
   color: var(--ink-soft);
   font-size: var(--type-supporting);
   line-height: 1.45;
@@ -598,7 +593,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 44px;
+  padding-block: 6px;
   color: var(--ink-muted);
   font-size: var(--type-supporting);
 }
@@ -738,15 +733,6 @@
 }
 .capture-token > button:last-child:hover {
   color: var(--danger);
-} /* Touch keeps compact chips but gives each chip action a 44px hit area. */
-@media (pointer: coarse) {
-  .capture-token > button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .capture-token > button:last-child {
-    min-width: 44px;
-  }
 }
 .global-capture-scrim {
   position: fixed;
@@ -824,12 +810,13 @@
   }
 }
 
+/* The checkbox starts on the title's text column, past the capture plus. */
 .capture-keep-adding {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
   margin: 0;
+  padding: 8px 0 8px 30px;
   color: var(--ink-soft);
   font-size: var(--type-supporting);
 }
@@ -854,7 +841,7 @@
 .undo-toast.task-added-notice .task-added-actions > button:last-child {
   display: grid;
   place-items: center;
-  min-width: 44px;
+  min-width: 32px;
   padding: 0;
   color: var(--ink-muted);
   border-left: 0;
@@ -879,7 +866,6 @@
   }
   .task-added-actions {
     flex: 1 1 100%;
-    min-height: 44px;
     justify-content: flex-end;
     gap: 8px;
   }
@@ -899,7 +885,6 @@
   background: var(--paper-raised);
 }
 .capture-footer .capture-discard {
-  min-height: 44px;
   margin-inline-start: auto;
   color: var(--ink-soft);
   font-size: var(--type-supporting);
@@ -911,10 +896,10 @@
 .global-capture-dialog > .capture-close {
   position: absolute;
   z-index: 2;
-  top: 4px;
-  right: 4px;
-  width: 44px;
-  height: 44px;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
 }
 .global-capture-dialog .quick-capture {
   padding-inline-end: 40px;
@@ -926,12 +911,12 @@
   margin-inline-start: auto;
 }
 .capture-footer-actions .capture-add {
-  min-height: 44px;
   padding-inline: 20px;
 }
 .quick-capture .capture-submit {
   display: grid;
-  flex: 0 0 44px;
+  flex: 0 0 32px;
+  height: 32px;
   place-items: center;
   padding: 0;
   color: var(--color-on-accent);
@@ -943,8 +928,6 @@
   background: var(--paper-soft);
 }
 .capture-interpretation > .text-action {
-  min-width: 44px;
-  min-height: 44px;
   color: var(--ink-muted);
   font-size: 13px;
   font-weight: 400;
