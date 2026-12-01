@@ -48,11 +48,13 @@
   position: relative;
   display: inline-block;
   box-sizing: border-box;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   padding: 0;
-  vertical-align: -3px;
+  /* Centred on the capitals: the box reaches (size - cap height) / 2 below the
+     baseline, less the 1px an empty button's baseline sits above its edge. */
+  vertical-align: -2px;
   color: var(--paper);
   background: transparent;
   border: 1.75px solid var(--ink-muted);
@@ -78,14 +80,16 @@
  */
 .markdown-source-editor .cm-lp-task::after {
   position: absolute;
-  top: 45%;
+  top: 50%;
   left: 50%;
   width: 4px;
   height: 8px;
   content: "";
   border: solid currentColor;
   border-width: 0 1.75px 1.75px 0;
-  transform: translate(-50%, -50%) rotate(45deg);
+  /* Only the right and bottom edges are drawn, so the visible tick sits above
+     the element's centre; -40% puts the tick itself in the middle of the box. */
+  transform: translate(-50%, -40%) rotate(45deg);
 }
 
 .markdown-source-editor .cm-lp-task:focus-visible {
@@ -141,7 +145,7 @@
   .markdown-source-editor .cm-lp-task {
     width: 20px;
     height: 20px;
-    vertical-align: -4px;
+    vertical-align: -3px;
   }
 }
 
