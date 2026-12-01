@@ -2,7 +2,7 @@ packages:
   - apps/import
 
 catalog:
-  "@mdbase-dev/sdk": 0.2.106
+  "@mdbase-dev/sdk": 0.2.109
   "@tasknotes/model": 0.3.2
 
 patchedDependencies:
