@@ -13,7 +13,14 @@ import { TASKNOTES_REQUEST_BUDGETS } from "../cloud/request-budgets";
 
 type Files = Pick<
   MdbaseClient["files"],
-  "grant" | "listPage" | "get" | "upload" | "downloadStream" | "move" | "delete"
+  | "grant"
+  | "listPage"
+  | "get"
+  | "upload"
+  | "settle"
+  | "downloadStream"
+  | "move"
+  | "delete"
 >;
 type ReadOptions = {
   signal?: AbortSignal;
@@ -73,10 +80,10 @@ export class NextCollectionFileStore implements CollectionFileStore {
       onProgress?: (progress: CollectionFileProgress) => void;
     } = {},
   ): Promise<CollectionFile> {
-    const signal = this.signal(
-      options.signal,
-      TASKNOTES_REQUEST_BUDGETS.uploadMs,
-    );
+    const signal = options.signal
+      ? AbortSignal.any([this.ownerSignal(), options.signal])
+      : this.ownerSignal();
+    signal.throwIfAborted();
     // Replacement must retain the actual original file ID, not become an add.
     const original =
       options.ifRevision === undefined
@@ -95,14 +102,9 @@ export class NextCollectionFileStore implements CollectionFileStore {
       ...(original ? { fileId: original.id } : {}),
       onProgress: progress(options.onProgress, "uploading"),
     });
-    await settled(write.confirmed, signal);
-    const actual = await this.files.get(write.fileId, { signal });
+    const actual = await this.files.settle(write, { signal });
     signal.throwIfAborted();
-    if (
-      actual.id !== write.fileId ||
-      actual.path !== path ||
-      (original && actual.id !== original.id)
-    )
+    if (actual.path !== path || (original && actual.id !== original.id))
       throw changedFile();
     return collectionFile(actual);
   }

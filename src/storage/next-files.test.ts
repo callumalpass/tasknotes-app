@@ -5,7 +5,14 @@ import { nextTaskFixture } from "../test/next-task-fixture";
 
 type Files = Pick<
   MdbaseClient["files"],
-  "grant" | "listPage" | "get" | "upload" | "downloadStream" | "move" | "delete"
+  | "grant"
+  | "listPage"
+  | "get"
+  | "upload"
+  | "settle"
+  | "downloadStream"
+  | "move"
+  | "delete"
 >;
 const id = "11111111-1111-4111-8111-111111111111";
 const digest: `sha256:${string}` = `sha256:${"a".repeat(64)}`;
@@ -37,6 +44,7 @@ function fixture() {
       .mockResolvedValue({ files: [view()], complete: true }),
     get: vi.fn<Files["get"]>().mockImplementation(async () => view()),
     upload: vi.fn<Files["upload"]>().mockImplementation(async () => write()),
+    settle: vi.fn<Files["settle"]>().mockImplementation(async () => view()),
     downloadStream: vi.fn<Files["downloadStream"]>(),
     move: vi.fn<Files["move"]>().mockImplementation(async () => write()),
     delete: vi.fn<Files["delete"]>().mockImplementation(async () => write()),
@@ -138,6 +146,13 @@ describe("original SDK collection files adapter", () => {
     const { api, store } = fixture();
     const original = write("pending");
     api.upload.mockResolvedValue(original);
+    let confirm!: () => void;
+    api.settle.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          confirm = () => resolve(view());
+        }),
+    );
     const finished = vi.fn();
     const result = store
       .upload(view().path, new Uint8Array([1, 2, 3]), {
@@ -151,14 +166,27 @@ describe("original SDK collection files adapter", () => {
     await vi.waitFor(() => expect(api.upload).toHaveBeenCalledOnce());
     expect(finished).not.toHaveBeenCalled();
     expect(api.get).not.toHaveBeenCalled();
-    original.update({ mutation: id, state: "confirmed" });
-    expect(await result).toMatchObject({ fileId: id, mediaType: "image/png" });
-    expect(api.get).toHaveBeenCalledWith(id, {
+    expect(api.settle).toHaveBeenCalledWith(original, {
       signal: expect.any(AbortSignal),
     });
+    confirm();
+    expect(await result).toMatchObject({ fileId: id, mediaType: "image/png" });
+    expect(api.get).not.toHaveBeenCalled();
     expect(api.upload.mock.calls[0][2]).toMatchObject({ transferId: id });
     expect(api.upload.mock.calls[0][2]).not.toHaveProperty("mediaType");
     expect(api.upload).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the upload deadline to the SDK", async () => {
+    const { api, store } = fixture();
+    const deadline = vi.spyOn(AbortSignal, "timeout");
+    try {
+      await store.upload(view().path, new Uint8Array(3));
+      expect(api.upload).toHaveBeenCalledOnce();
+      expect(deadline).not.toHaveBeenCalled();
+    } finally {
+      deadline.mockRestore();
+    }
   });
 
   it("retains replacement identity/CAS and rejects stale replacement before submission", async () => {
@@ -304,6 +332,15 @@ describe("original SDK collection files adapter", () => {
     const { api, store, owner } = fixture();
     const original = write("pending");
     api.upload.mockResolvedValue(original);
+    api.settle.mockImplementationOnce(
+      (_write, options) =>
+        new Promise((_resolve, reject) => {
+          const signal = options!.signal!;
+          signal.addEventListener("abort", () => reject(signal.reason), {
+            once: true,
+          });
+        }),
+    );
     const result = store.upload(view().path, new Uint8Array(3));
     await vi.waitFor(() => expect(api.upload).toHaveBeenCalledOnce());
     const reason = new Error("original scope retired");
