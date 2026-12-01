@@ -1,5 +1,7 @@
 # Shared SDK connection guidance
 
+For a ready collection, an explicit SDK offline connection takes precedence over pending sync in the connection notice. The selected computer’s availability is evaluated separately when the connection is online.
+
 ## Current declared setup SDK intake — 2026-10-15
 
 SDK `e93ed4bc855cd867850c998993f6e9a596e9868d`, original archive SHA256

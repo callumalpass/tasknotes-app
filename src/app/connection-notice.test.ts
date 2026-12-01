@@ -24,7 +24,18 @@ it("never reads as connected while offline, reconnecting or holding changes", ()
   );
   expect(
     connectionNotice({ ...ready, sync: sync(null, true, "offline") } as never),
-  ).toBe("reconnecting");
+  ).toBe("offline");
+  expect(
+    connectionNotice({
+      ...ready,
+      sync: {
+        connection: "offline",
+        health: null,
+        live: false,
+        writes: { saveState: "saved_on_device" },
+      },
+    } as never),
+  ).toBe("offline");
   // A replica that is still connecting, or a link that is not open, is not a
   // service that cannot be reached.
   expect(

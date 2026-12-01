@@ -6,7 +6,7 @@ import type { MdbaseSnapshot } from "@mdbase-dev/sdk";
  * What the open collection's connection needs to say, from the SDK's own
  * status: nothing while it is connected and live.
  * - saved_on_device: changes are kept on this device until they can sync;
- * - offline: this device has no network;
+ * - offline: the browser or SDK reports that the connection is offline;
  * - reconnecting: the sync service cannot be reached, or other devices'
  *   changes have stopped arriving live.
  */
@@ -46,6 +46,7 @@ export function connectionNotice(
 ): ConnectionNotice | null {
   if (!snapshot || (snapshot.phase && snapshot.phase.kind !== "ready"))
     return null;
+  if (snapshot.sync?.connection === "offline") return "offline";
   if (snapshot.sync?.writes?.saveState === "saved_on_device")
     return "saved_on_device";
   // Availability is an SDK fact, not an app storage choice or an inference
@@ -64,7 +65,6 @@ export function connectionNotice(
     health === "unreachable" ||
     health === "server_busy" ||
     health === "rate_limited" ||
-    snapshot.sync?.connection === "offline" ||
     (snapshot.sync?.live ?? snapshot.live) === false
   )
     return "reconnecting";
