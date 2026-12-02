@@ -1,20 +1,20 @@
 {
   "schema": "tnapp/production-sdk-original/1",
-  "artifact": "sdk-85183596-production-0.7.2.tgz",
-  "version": "0.7.2",
-  "sourceCommit": "85183596f3feed36538c8bf9e549f69ba7dad92e",
+  "artifact": "sdk-be168283-production-0.7.3.tgz",
+  "version": "0.7.3",
+  "sourceCommit": "be1682839a722937a25e98141a3a790b6c779812",
   "environment": "production",
-  "bytes": 5153235,
-  "sha256": "2875af406603d3c9d43110d596d79a1eac6b103a941f8c42d7c79134196d1dc1",
-  "sri": "sha512-hAG6PtWvCD2OzNTHKEAaqAG1p6anhv6G1mQ7a+8eHCZm4bbGzEUOkVFo165IOS3Sh48JCHlB/SQAR2xKy6ueQg==",
+  "bytes": 5153875,
+  "sha256": "7dca2d3ee7ac0a38acfd27dc1f65e026324490d6685cec6540a6948e828f7135",
+  "sri": "sha512-fclB4lHnEPXGzF7gy8NFWcrfj80XGOA0jdlLXXZtxLb06MZ/tralhlkM10DRdA8s29aOrFUlB/OEMQq5+ybAhw==",
   "publication": {
     "repository": "mdbase-dev/mdbase-connect",
     "workflow": ".github/workflows/publish-sdk-npm.yml",
-    "ref": "refs/tags/v0.7.2",
-    "npm": "@mdbase-dev/sdk@0.7.2",
-    "integrity": "sha512-hAG6PtWvCD2OzNTHKEAaqAG1p6anhv6G1mQ7a+8eHCZm4bbGzEUOkVFo165IOS3Sh48JCHlB/SQAR2xKy6ueQg==",
-    "tarball": "https://registry.npmjs.org/@mdbase-dev/sdk/-/sdk-0.7.2.tgz",
-    "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@mdbase-dev%2fsdk@0.7.2"
+    "ref": "refs/tags/v0.7.3",
+    "npm": "@mdbase-dev/sdk@0.7.3",
+    "integrity": "sha512-fclB4lHnEPXGzF7gy8NFWcrfj80XGOA0jdlLXXZtxLb06MZ/tralhlkM10DRdA8s29aOrFUlB/OEMQq5+ybAhw==",
+    "tarball": "https://registry.npmjs.org/@mdbase-dev/sdk/-/sdk-0.7.3.tgz",
+    "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@mdbase-dev%2fsdk@0.7.3"
   },
   "trust": {
     "package": "@mdbase-dev/sdk",
@@ -26,12 +26,12 @@
     "sourceVersion": "0.1.0-beta.141"
   },
   "runtime": {
-    "sha256": "5414cc95d0f5e077bfed9e194368836058418b41ef70b17490eef332ee9a1583",
-    "bytes": 4310395,
-    "maxBytes": 4310395,
+    "sha256": "e9723fad9835bd071f044fc035e655318e6fa34b65d343297c252dfe14c09c96",
+    "bytes": 4310599,
+    "maxBytes": 4310599,
     "source": {
       "repository": "mdbase-dev/mdbase-connect",
-      "commit": "f3e5706eddd7aec1cf7917d2dc3a4c34ede63889"
+      "commit": "d2d37ab28bd8346607e5d8d49ddcec18d226e8d2"
     }
   },
   "packagedTrustModuleSha256": "cf9690968d68b3c1eed2356ccfa2c72198b2f8cf07b9b24b1bb7be499b05bffb",
