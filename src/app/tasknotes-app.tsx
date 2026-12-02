@@ -35,8 +35,7 @@ const app = {
 
 type Workspace = ComponentType<Parameters<typeof OpenedCollection>[0]>;
 
-// The workspace is most of the app's code and is not needed until a collection
-// is ready, so it loads beside the SDK's startup instead of ahead of it.
+// Fetch the workspace only after the collection gate hands over a connection.
 type ReadyCollection = typeof import("./held-collection").ReadyCollection;
 let readyCollection: ReadyCollection | null = null;
 let readyCollectionLoading: Promise<ReadyCollection> | null = null;
@@ -63,7 +62,7 @@ function LoadedReadyCollection(props: Parameters<ReadyCollection>[0]) {
     if (state) return;
     let current = true;
     loadReadyCollection()
-      // The fetch that failed may be the early one, begun before this mounted.
+      // Retry a failed chunk request once before reporting it.
       .catch(() => loadReadyCollection())
       .then(
         (Component) => current && setState({ Component }),
@@ -103,11 +102,6 @@ export function TaskNotesApp({
     [mdbase],
   );
   useMdbaseLifetime(mdbase);
-  useEffect(() => {
-    // A failed early fetch is tried again when a collection is ready, and
-    // reported if it fails then too.
-    void loadReadyCollection().catch(() => undefined);
-  }, []);
   const ui = useMemo<CollectionUiOptions>(
     () => ({ mdbase, app, ...(unsynced ? { unsynced: true } : {}) }),
     [mdbase, unsynced],
