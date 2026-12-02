@@ -90,6 +90,8 @@ describe("TaskScreen across an immediate reload", () => {
         "Unsaved edits from an earlier session are available.",
       ),
     ).toBeVisible();
+    expect(screen.getByText("Unsaved edits found")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
     // Nothing is applied until the person chooses.
     expect(await titleField()).toHaveValue("[test] original title");
 
@@ -104,6 +106,8 @@ describe("TaskScreen across an immediate reload", () => {
         ),
       { timeout: 3_000 },
     );
+    expect(await screen.findByRole("button", { name: "Saved" })).toBeVisible();
+    expect(screen.queryByText("Unsaved edits found")).toBeNull();
     second.unload();
 
     // Once mdbase holds the save, the next open shows it and offers nothing.

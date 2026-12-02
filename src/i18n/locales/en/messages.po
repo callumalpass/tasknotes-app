@@ -6571,6 +6571,7 @@ msgstr "Unsaved edit recovery"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "Unsaved edits found"

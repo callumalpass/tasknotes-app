@@ -851,6 +851,13 @@ function TaskEditor({
     }
   }
 
+  const idleSaveLabel = recovered
+    ? translate({ message: "Unsaved edits found" })
+    : writeState === "pending"
+      ? ""
+      : writeState
+        ? translate({ message: "Review save" })
+        : translate({ message: "Saved" });
   const retrySaveLabel = saveError ?? translate({ message: "Tap to retry." });
   return (
     <section
@@ -905,7 +912,7 @@ function TaskEditor({
               ? translate({ message: "Not saved. Review your edit." })
               : saveState === "error"
                 ? translate`Save failed. ${retrySaveLabel}`
-                : writeState === "pending"
+                : !recovered && writeState === "pending"
                   ? translate({
                       message: "Saved on this device; waiting for sync",
                     })
@@ -920,11 +927,7 @@ function TaskEditor({
                 ? translate({ message: "Saving" })
                 : saveState === "error"
                   ? translate({ message: "Save failed · Retry" })
-                  : writeState === "pending"
-                    ? ""
-                    : writeState
-                      ? translate({ message: "Review save" })
-                      : translate({ message: "Saved" })}
+                  : idleSaveLabel}
         </button>
         <RecordWriteNotice
           repository={repository}

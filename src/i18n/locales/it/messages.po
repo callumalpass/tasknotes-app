@@ -6571,6 +6571,7 @@ msgstr "Recupero delle modifiche non salvate"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "Non è possibile eseguire il backup delle modifiche non salvate in questo browser. Mantieni questa scheda aperta fino al termine del salvataggio."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "Trovate modifiche non salvate"

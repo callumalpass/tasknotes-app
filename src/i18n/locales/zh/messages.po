@@ -6571,6 +6571,7 @@ msgstr "未保存编辑的恢复"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "此浏览器无法备份未保存的编辑。请保持此标签页打开，直到保存完成。"
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "发现未保存的编辑"

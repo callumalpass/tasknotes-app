@@ -6571,6 +6571,7 @@ msgstr "Восстановление несохранённого изменен
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "В этом браузере нельзя создать резервную копию несохранённых изменений. Не закрывайте эту вкладку, пока сохранение не завершится."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "Найдены несохранённые изменения"
