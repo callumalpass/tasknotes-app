@@ -10,7 +10,7 @@ export const developmentDeployments = Object.freeze({
     editorOrigin: "https://lab.mdbase-editor-lab.pages.dev",
     connectOrigin: "https://connect-lab.mdbase.dev",
     loopbackOrigin: "http://127.0.0.1:28487",
-    sdkArtifact: "vendor/sdk-e8ffb806-lab-beta188.tgz",
+    sdkArtifact: "vendor/sdk-be1d2754-lab-0.7.1.tgz",
     project: "tasknotes-app",
     branch: "lab",
     wranglerVersion: "4.114.0",

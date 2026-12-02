@@ -19,6 +19,8 @@ scripts/lib/native-publish-bytes.mjs
 vendor/native-publish/staging/
 vendor/native-publish/staging-eaa4e697/
 vendor/native-publish/production/
+# Preserve the published Sigstore bundle byte for byte.
+vendor/sdk-be1d2754-lab-0.7.1.tgz.sigstore.json
 # Canonical signed production trust bytes; formatting would change its digest.
 vendor/production-trust.json
 # Byte-verbatim protected target trust; never format signed release inputs.
