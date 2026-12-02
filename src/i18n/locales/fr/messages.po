@@ -6572,6 +6572,7 @@ msgstr "Récupération des modifications non enregistrées"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "Impossible de sauvegarder les modifications non enregistrées dans ce navigateur. Gardez cet onglet ouvert jusqu’à la fin de l’enregistrement."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "Modifications non enregistrées trouvées"

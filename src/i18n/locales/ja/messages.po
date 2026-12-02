@@ -6571,6 +6571,7 @@ msgstr "未保存の編集内容を復元"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "このブラウザーでは未保存の編集をバックアップできません。保存が完了するまで、このタブを開いたままにしてください。"
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "未保存の編集があります"

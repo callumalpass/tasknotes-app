@@ -6571,6 +6571,7 @@ msgstr "Recuperación de edición sin guardar"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "Este navegador no puede guardar una copia de seguridad de las ediciones sin guardar. Mantén esta pestaña abierta hasta que termine el guardado."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "Ediciones sin guardar encontradas"

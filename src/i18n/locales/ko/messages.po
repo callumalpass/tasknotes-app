@@ -6571,6 +6571,7 @@ msgstr "저장되지 않은 편집 내용 복구"
 msgid "Unsaved edits cannot be backed up in this browser. Keep this tab open until saving finishes."
 msgstr "이 브라우저에서는 저장되지 않은 편집 내용을 백업할 수 없습니다. 저장이 끝날 때까지 이 탭을 열어 두세요."
 
+#: src/app/task-screen.tsx
 #: src/components/recovered-edit-notice.tsx
 msgid "Unsaved edits found"
 msgstr "저장되지 않은 편집 내용을 찾았습니다."
