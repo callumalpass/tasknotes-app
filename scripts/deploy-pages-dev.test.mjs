@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -44,6 +46,22 @@ afterEach(async () => {
 });
 
 describe("TaskNotes development deployment", () => {
+  it("uses the 0.7.1 runtime for LAB first joins", () => {
+    const archive = join(
+      import.meta.dirname,
+      "..",
+      developmentDeployment.sdkArtifact,
+    );
+    const runtime = execFileSync(
+      "tar",
+      ["-xOf", archive, "package/dist/native/runtime.wasm"],
+      { maxBuffer: 8_000_000 },
+    );
+    expect(createHash("sha256").update(runtime).digest("hex")).toBe(
+      "6323ac71e3ce6995802efea86b327287c4388bbafba7547fdda4d4b766beef6b",
+    );
+  });
+
   it("defaults to the isolated LAB application and Connect authority", () => {
     expect(developmentDeploymentFor({})).toBe(developmentDeployments.lab);
 
