@@ -6,6 +6,7 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import { preloadModule } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import type { Mdbase } from "@mdbase-dev/sdk";
@@ -35,8 +36,7 @@ const app = {
 
 type Workspace = ComponentType<Parameters<typeof OpenedCollection>[0]>;
 
-// The workspace is most of the app's code and is not needed until a collection
-// is ready, so it loads beside the SDK's startup instead of ahead of it.
+// Evaluate the workspace only after the collection gate hands over a connection.
 type ReadyCollection = typeof import("./held-collection").ReadyCollection;
 let readyCollection: ReadyCollection | null = null;
 let readyCollectionLoading: Promise<ReadyCollection> | null = null;
@@ -63,7 +63,7 @@ function LoadedReadyCollection(props: Parameters<ReadyCollection>[0]) {
     if (state) return;
     let current = true;
     loadReadyCollection()
-      // The fetch that failed may be the early one, begun before this mounted.
+      // Retry a failed chunk request once before reporting it.
       .catch(() => loadReadyCollection())
       .then(
         (Component) => current && setState({ Component }),
@@ -93,6 +93,19 @@ export function TaskNotesApp({
 } = {}) {
   const [mdbase] = useState(() => supplied ?? taskNotesMdbase());
   const [arming] = useState(() => new StarterViewArming(mdbase.getSnapshot()));
+  useEffect(() => {
+    const chunk = document.querySelector<HTMLMetaElement>(
+      'meta[name="tasknotes-workspace-module"]',
+    )?.content;
+    if (!chunk) return;
+    const warmWorkspace = () => {
+      if (mdbase.getSnapshot().phase.kind === "opening") {
+        preloadModule(import.meta.env.BASE_URL + chunk);
+      }
+    };
+    warmWorkspace();
+    return mdbase.subscribe(warmWorkspace);
+  }, [mdbase]);
   useEffect(() => arming.follow(mdbase), [arming, mdbase]);
   useEffect(() => followSignOutRoute(mdbase), [mdbase]);
   useEffect(
@@ -103,11 +116,6 @@ export function TaskNotesApp({
     [mdbase],
   );
   useMdbaseLifetime(mdbase);
-  useEffect(() => {
-    // A failed early fetch is tried again when a collection is ready, and
-    // reported if it fails then too.
-    void loadReadyCollection().catch(() => undefined);
-  }, []);
   const ui = useMemo<CollectionUiOptions>(
     () => ({ mdbase, app, ...(unsynced ? { unsynced: true } : {}) }),
     [mdbase, unsynced],

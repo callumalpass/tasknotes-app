@@ -64,6 +64,28 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     mode === DIRECT_MODE
       ? directCollectionEntry(command, isPreview)
       : androidNotificationSmokeEntry(),
+    mode !== DIRECT_MODE && {
+      name: "tasknotes-workspace-preload-url",
+      apply: "build",
+      transformIndexHtml(_html, { bundle }) {
+        const workspace = Object.values(bundle ?? {}).find(
+          (chunk) =>
+            chunk.type === "chunk" &&
+            chunk.facadeModuleId?.endsWith("/held-collection.tsx"),
+        );
+        // Dedicated entry points such as the Android notification smoke omit the workspace.
+        if (!workspace) return;
+        return [
+          {
+            tag: "meta",
+            attrs: {
+              name: "tasknotes-workspace-module",
+              content: workspace.fileName,
+            },
+          },
+        ];
+      },
+    },
     uiCatalogueImports(),
     react(),
     lingui({ macroTransform: true }),
