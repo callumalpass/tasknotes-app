@@ -51,6 +51,7 @@ it("passes exact generated manifest and original compatibility storage data to t
   expect(declaration.id).toBe("dev.tasknotes.app");
   expect(declaration.id).toBe(manifest.id);
   expect(declaration.name).toBe("TaskNotes");
+  expect(declaration.version).toBe(__APP_VERSION__);
   expect(declaration.manifest).toBe(manifest);
   expect(declaration.storage).toEqual({
     applicationNamespace: "tasknotes-web",
@@ -65,6 +66,7 @@ it("passes exact generated manifest and original compatibility storage data to t
     "name",
     "origin",
     "storage",
+    "version",
   ]);
 });
 
