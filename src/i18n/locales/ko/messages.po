@@ -5580,6 +5580,11 @@ msgstr "각 항목 아래에 이 순서로 표시됩니다."
 msgid "Shown in this order wherever a status is chosen. At least one must count as done."
 msgstr "상태를 선택하는 모든 곳에 이 순서로 표시됩니다. 하나 이상은 완료로 간주되어야 합니다."
 
+#: src/app/tasknotes-app.tsx
+msgctxt "Browser-only work action"
+msgid "Sign in to sync"
+msgstr "로그인하여 동기화"
+
 #: src/calendar-service/settings.tsx
 msgid "Sign in with Google"
 msgstr "Google로 로그인"

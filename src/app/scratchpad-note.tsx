@@ -1,6 +1,7 @@
 import { t as translate } from "@lingui/core/macro";
 import { plural } from "@lingui/core/macro";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { useUnsyncedSavedLabel } from "@mdbase-dev/ui/collections";
 import {
   Check,
   ChevronDown,
@@ -148,6 +149,7 @@ export function ScratchpadNote({
   onDocumentUpdated(document: ScratchpadDocument): void;
 }) {
   const { t } = useLingui();
+  const unsyncedSavedLabel = useUnsyncedSavedLabel();
   const { repository, configuration, createTask, updateTask } = useRepository();
   const phoneLine = usePhoneNoteLine();
   const createIntents = useRef(new Map<string, TaskCreateIntent>());
@@ -1132,7 +1134,7 @@ export function ScratchpadNote({
                 : translate({ message: "Not saved" })
               : saveState === "saving" || nativeSaveState
                 ? ""
-                : translate({ message: "Saved" })}
+                : (unsyncedSavedLabel ?? translate({ message: "Saved" }))}
           </span>
           {onReactivate && !phoneLine ? (
             <button

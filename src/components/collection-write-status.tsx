@@ -159,6 +159,8 @@ export function WriteStatusOverlay({
   // start syncing on reconnect and usually finish within moments.
   const slow = useProlonged(repository, pending > 0 && !disconnected, 30_000);
   const offline = useProlonged(repository, pending > 0 && disconnected, 5_000);
+  const queuedOffline =
+    pending > 0 && (notice === "offline" || notice === "saved_on_device");
   const message = problem
     ? problem.state === "failed"
       ? translate({ message: "Change rejected" })
@@ -171,10 +173,10 @@ export function WriteStatusOverlay({
         : syncing
           ? translate({ message: "Saving…" })
           : ""
-      : notice
-        ? connectionNoticeLabel(notice)
-        : offline
-          ? translate({ message: "Saved on this device; waiting for sync" })
+      : queuedOffline || (!notice && offline)
+        ? translate({ message: "Saved on this device; waiting for sync" })
+        : notice
+          ? connectionNoticeLabel(notice)
           : slow
             ? translate({ message: "Sync is taking longer than usual" })
             : syncing

@@ -1,6 +1,7 @@
 import { CollectionGateContext } from "./collection-context";
 import { t as translate } from "@lingui/core/macro";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { useUnsyncedSavedLabel } from "@mdbase-dev/ui/collections";
 import { ArrowLeft, X } from "lucide-react";
 import { useTaskReloadGuard } from "../pwa/use-task-reload";
 import { useHistoryLeaveGuard } from "./use-workspace-navigation";
@@ -161,6 +162,7 @@ function TaskEditor({
   onNavigate,
 }: TaskEditorProps & { recoveryScope: string }) {
   const { t } = useLingui();
+  const unsyncedSavedLabel = useUnsyncedSavedLabel();
   const besideWork = useDetailsBesideWork();
   const [TaskNotesEditor] = useState(taskNotesEditor.component);
   const {
@@ -857,7 +859,7 @@ function TaskEditor({
       ? ""
       : writeState
         ? translate({ message: "Review save" })
-        : translate({ message: "Saved" });
+        : (unsyncedSavedLabel ?? translate({ message: "Saved" }));
   const retrySaveLabel = saveError ?? translate({ message: "Tap to retry." });
   return (
     <section

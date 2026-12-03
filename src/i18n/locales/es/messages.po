@@ -5580,6 +5580,11 @@ msgstr "Se muestra en este orden debajo de cada elemento."
 msgid "Shown in this order wherever a status is chosen. At least one must count as done."
 msgstr "Se muestran en este orden dondequiera que se elija un estado. Al menos uno debe contar como completado."
 
+#: src/app/tasknotes-app.tsx
+msgctxt "Browser-only work action"
+msgid "Sign in to sync"
+msgstr "Inicia sesión para sincronizar"
+
 #: src/calendar-service/settings.tsx
 msgid "Sign in with Google"
 msgstr "Iniciar sesión con Google"

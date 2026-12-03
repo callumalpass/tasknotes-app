@@ -1,9 +1,10 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentType,
 } from "react";
 import { preloadModule } from "react-dom";
@@ -93,6 +94,17 @@ export function TaskNotesApp({
 } = {}) {
   const [mdbase] = useState(() => supplied ?? taskNotesMdbase());
   const [arming] = useState(() => new StarterViewArming(mdbase.getSnapshot()));
+  const { t } = useLingui();
+  const readSignedIn = () => mdbase.getSnapshot().signIn?.state === "paired";
+  const signedIn = useSyncExternalStore(
+    mdbase.subscribe,
+    readSignedIn,
+    readSignedIn,
+  );
+  const signInToSync = t({
+    message: "Sign in to sync",
+    context: "Browser-only work action",
+  });
   useEffect(() => {
     const chunk = document.querySelector<HTMLMetaElement>(
       'meta[name="tasknotes-workspace-module"]',
@@ -117,8 +129,15 @@ export function TaskNotesApp({
   );
   useMdbaseLifetime(mdbase);
   const ui = useMemo<CollectionUiOptions>(
-    () => ({ mdbase, app, ...(unsynced ? { unsynced: true } : {}) }),
-    [mdbase, unsynced],
+    () => ({
+      mdbase,
+      app,
+      ...(unsynced ? { unsynced: true } : {}),
+      ...(!signedIn && unsynced
+        ? { copy: { unsyncedConnect: signInToSync } }
+        : {}),
+    }),
+    [mdbase, signedIn, signInToSync, unsynced],
   );
   return (
     <CollectionGate {...ui} extraActions={(view) => gateExtras(view, mdbase)}>

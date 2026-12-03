@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen, waitFor } from "../test/render";
 import { deferred } from "../test/deferred";
 import { StrictMode } from "react";
 import { expect, it, vi } from "vitest";
-import { createTestMdbase, type TestMdbase } from "@mdbase-dev/sdk/testing";
+import {
+  createApplicationFixture,
+  createTestMdbase,
+  type TestMdbase,
+} from "@mdbase-dev/sdk/testing";
 import type { MdbaseSetupPlan } from "@mdbase-dev/sdk";
 import {
   CollectionSwitcher,
@@ -276,6 +280,41 @@ it("offers to start without connecting when signed out, through the SDK", async 
       mdbase.fixture.controls.observedActions().map((call) => call.action),
     ).toContain("openUnsynced"),
   );
+});
+
+it("offers sign-in beside the browser save without transferring the local tasks", async () => {
+  const local = await testMdbase();
+  const signedOut = await createTestMdbase({ phase: "signed_out" });
+  const { mdbase, controls } = createApplicationFixture({
+    declaration: signedOut.fixture.controls.declaration,
+    connections: [],
+    initialSnapshot: signedOut.getSnapshot(),
+    unsynced: local.connection(collectionId(local, 0))!,
+  });
+  try {
+    await mdbase.unsynced.open();
+    controls.publishSnapshot({
+      ...mdbase.getSnapshot(),
+      unsyncedWork: { since: 1 },
+    });
+    render(
+      <TaskNotesApp mdbase={mdbase} Workspace={Workspace as never} unsynced />,
+    );
+    expect(await screen.findByText("Saved only in this browser")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to sync" }));
+    await waitFor(() =>
+      expect(controls.observedActions().map(({ action }) => action)).toContain(
+        "authorize",
+      ),
+    );
+    expect(
+      controls.observedActions().map(({ action }) => action),
+    ).not.toContain("transferUnsynced");
+  } finally {
+    controls.close();
+    await local.fixture.close();
+    await signedOut.fixture.close();
+  }
 });
 
 it("keeps requiring a collection where work before connecting is off", async () => {

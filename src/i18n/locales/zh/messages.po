@@ -5580,6 +5580,11 @@ msgstr "按此顺序显示在各项目下方。"
 msgid "Shown in this order wherever a status is chosen. At least one must count as done."
 msgstr "在选择状态的地方按此顺序显示。至少要有一个视为已完成。"
 
+#: src/app/tasknotes-app.tsx
+msgctxt "Browser-only work action"
+msgid "Sign in to sync"
+msgstr "登录以同步"
+
 #: src/calendar-service/settings.tsx
 msgid "Sign in with Google"
 msgstr "使用 Google 登录"
