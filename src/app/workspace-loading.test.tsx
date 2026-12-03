@@ -8,6 +8,11 @@ import { render, screen } from "../test/render";
 
 // The workspace's code is fetched apart from the app: each import here is one
 // fetch, and the first `failures` of them fail.
+const preload = vi.hoisted(() => vi.fn());
+vi.mock("react-dom", async (original) => ({
+  ...(await original<typeof import("react-dom")>()),
+  preloadModule: preload,
+}));
 const fetches = vi.hoisted(() => ({ made: 0, failures: 0 }));
 vi.mock("./held-collection", () => {
   if (fetches.made++ < fetches.failures) throw new Error("chunk not fetched");
@@ -38,16 +43,28 @@ async function open() {
 afterEach(() => vi.restoreAllMocks());
 
 it.each(["opening", "signed_out"] as const)(
-  "loads zero workspace bundles while the gate is %s",
+  "keeps workspace evaluation behind the %s gate",
   async (phase) => {
     vi.resetModules();
     const { TaskNotesApp } = await import("./tasknotes-app");
     const mdbase = await createTestMdbase({ phase });
-    await act(async () => {
-      render(<TaskNotesApp mdbase={mdbase} />);
-    });
-    await vi.dynamicImportSettled();
-    expect(fetches.made).toBe(0);
+    preload.mockClear();
+    const hint = document.createElement("meta");
+    hint.name = "tasknotes-workspace-module";
+    hint.content = "assets/test-workspace.js";
+    document.head.append(hint);
+    try {
+      await act(async () => {
+        render(<TaskNotesApp mdbase={mdbase} />);
+      });
+      await vi.dynamicImportSettled();
+      if (phase === "opening")
+        expect(preload).toHaveBeenCalledWith("/assets/test-workspace.js");
+      else expect(preload).not.toHaveBeenCalled();
+      expect(fetches.made).toBe(0);
+    } finally {
+      hint.remove();
+    }
   },
 );
 

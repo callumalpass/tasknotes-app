@@ -6,6 +6,7 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import { preloadModule } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import type { Mdbase } from "@mdbase-dev/sdk";
@@ -35,7 +36,7 @@ const app = {
 
 type Workspace = ComponentType<Parameters<typeof OpenedCollection>[0]>;
 
-// Fetch the workspace only after the collection gate hands over a connection.
+// Evaluate the workspace only after the collection gate hands over a connection.
 type ReadyCollection = typeof import("./held-collection").ReadyCollection;
 let readyCollection: ReadyCollection | null = null;
 let readyCollectionLoading: Promise<ReadyCollection> | null = null;
@@ -92,6 +93,19 @@ export function TaskNotesApp({
 } = {}) {
   const [mdbase] = useState(() => supplied ?? taskNotesMdbase());
   const [arming] = useState(() => new StarterViewArming(mdbase.getSnapshot()));
+  useEffect(() => {
+    const chunk = document.querySelector<HTMLMetaElement>(
+      'meta[name="tasknotes-workspace-module"]',
+    )?.content;
+    if (!chunk) return;
+    const warmWorkspace = () => {
+      if (mdbase.getSnapshot().phase.kind === "opening") {
+        preloadModule(import.meta.env.BASE_URL + chunk);
+      }
+    };
+    warmWorkspace();
+    return mdbase.subscribe(warmWorkspace);
+  }, [mdbase]);
   useEffect(() => arming.follow(mdbase), [arming, mdbase]);
   useEffect(() => followSignOutRoute(mdbase), [mdbase]);
   useEffect(
