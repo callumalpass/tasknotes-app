@@ -5580,6 +5580,11 @@ msgstr "各項目の下にこの順序で表示"
 msgid "Shown in this order wherever a status is chosen. At least one must count as done."
 msgstr "ステータスを選ぶ場所では、この順序で表示されます。少なくとも1つは完了として扱う必要があります。"
 
+#: src/app/tasknotes-app.tsx
+msgctxt "Browser-only work action"
+msgid "Sign in to sync"
+msgstr "同期するにはログイン"
+
 #: src/calendar-service/settings.tsx
 msgid "Sign in with Google"
 msgstr "Google でログイン"

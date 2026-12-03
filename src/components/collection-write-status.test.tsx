@@ -58,6 +58,28 @@ it("explains changes kept on this device while mdbase is unreachable", async () 
     "Saved on this device; waiting for sync",
   );
 });
+it("distinguishes the SDK's offline status from an edit waiting to sync", () => {
+  const view = (pending: number) => (
+    <ConnectionNoticeContext.Provider value="offline">
+      <CollectionWriteStatus
+        repository={repository}
+        connection={{
+          state: "unavailable",
+          sync: { text: "", pending, held: 0 },
+        }}
+        onReview={() => {}}
+      >
+        <div>Editor</div>
+      </CollectionWriteStatus>
+    </ConnectionNoticeContext.Provider>
+  );
+  const { rerender } = render(view(0));
+  expect(screen.getByRole("status")).toHaveTextContent("Offline");
+  rerender(view(1));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Saved on this device; waiting for sync",
+  );
+});
 it("starts a fresh pending grace period when the repository changes", async () => {
   vi.useFakeTimers();
   const view = (current: TaskRepository) => (
@@ -174,7 +196,7 @@ it("does not carry an old collection outcome into a new repository", () => {
   );
   expect(screen.queryByRole("status")).toBeNull();
 });
-it("shows the SDK's offline state and does not call a reconnect slow", async () => {
+it("shows queued writes offline and does not call a reconnect slow", async () => {
   vi.useFakeTimers();
   const view = (notice: "offline" | null) => (
     <ConnectionNoticeContext.Provider value={notice}>
@@ -191,7 +213,9 @@ it("shows the SDK's offline state and does not call a reconnect slow", async () 
     </ConnectionNoticeContext.Provider>
   );
   const { rerender } = render(view("offline"));
-  expect(screen.getByRole("status")).toHaveTextContent("Offline");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Saved on this device; waiting for sync",
+  );
   await act(() => vi.advanceTimersByTime(60_000));
   rerender(view(null));
   expect(screen.queryByText("Sync is taking longer than usual")).toBeNull();
