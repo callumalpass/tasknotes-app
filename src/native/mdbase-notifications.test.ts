@@ -265,6 +265,106 @@ describe("mdbase native notifications", () => {
     },
   );
 
+  it("sends a test reminder through this device's reminder path", async () => {
+    const fixture = manager({
+      checkPermissions: vi.fn(async () => ({ receive: "granted" })),
+    });
+    await fixture.subject.enable();
+    fixture.connect.registerFcm.mockClear();
+    const before = Date.now();
+
+    const result = await fixture.subject.sendTest();
+
+    expect(result.scheduled).toBe(true);
+    // The channel is registered again first, as a real reminder relies on it.
+    expect(fixture.connect.registerFcm).toHaveBeenCalledOnce();
+    expect(fixture.connect.put).toHaveBeenCalledWith(
+      {
+        namespace: "delivery-test",
+        criterionId: "task.reminder",
+        timer: {
+          id: expect.stringMatching(/^test-[0-9a-f]{24}$/),
+          fireAt: expect.any(String),
+        },
+      },
+      { signal: expect.any(AbortSignal) },
+    );
+    const fireAt = Date.parse(
+      (
+        fixture.connect.put.mock.calls[0] as unknown as [
+          { timer: { fireAt: string } },
+        ]
+      )[0].timer.fireAt,
+    );
+    expect(fireAt - before).toBeGreaterThanOrEqual(10_000);
+    expect(fireAt - before).toBeLessThan(15_000);
+  });
+
+  it("does not send a test reminder unless reminders are on", async () => {
+    const fixture = manager();
+    expect(await fixture.subject.sendTest()).toEqual({
+      scheduled: false,
+      status: { state: "off", optedIn: false },
+    });
+    expect(fixture.connect.put).not.toHaveBeenCalled();
+  });
+
+  it("reports renewed approval when a test reminder's channel is refused", async () => {
+    const fixture = manager({
+      checkPermissions: vi.fn(async () => ({ receive: "granted" })),
+    });
+    await fixture.subject.enable();
+    fixture.connect.registerFcm.mockImplementation(async () => {
+      throw mdbaseError(
+        "forbidden",
+        "Review the updated criteria.",
+        "timer_channel_reapproval_required",
+      );
+    });
+    expect(await fixture.subject.sendTest()).toEqual({
+      scheduled: false,
+      status: { state: "reauthorization_required", optedIn: false },
+    });
+    expect(fixture.connect.put).not.toHaveBeenCalled();
+  });
+
+  it("lets observers see wake-ups received by the active listener", async () => {
+    const fixture = manager();
+    const onWake = vi.fn();
+    const observer = vi.fn();
+    const stopObserving = fixture.subject.observe(observer);
+    fixture.subject.listen(onWake);
+    await vi.waitFor(() =>
+      expect(fixture.messaging.addListener).toHaveBeenCalledWith(
+        "notificationReceived",
+        expect.any(Function),
+      ),
+    );
+    const received = (
+      fixture.messaging.addListener.mock.calls as unknown as [
+        string,
+        (event: { notification: { data: unknown } }) => void,
+      ][]
+    ).find(([name]) => name === "notificationReceived")![1];
+    const data = {
+      type: "mdbase.notification",
+      version: "1",
+      signal_id: "signal",
+      criterion_id: "task.reminder",
+      cursor: "1",
+    };
+
+    received({ notification: { data } });
+    stopObserving();
+    received({ notification: { data } });
+
+    expect(onWake).toHaveBeenCalledTimes(2);
+    expect(observer).toHaveBeenCalledOnce();
+    expect(observer).toHaveBeenCalledWith(
+      expect.objectContaining({ opened: false }),
+    );
+  });
+
   it("routes only valid content-free mdbase notification data", () => {
     expect(
       mdbaseNotificationData({
@@ -335,6 +435,7 @@ function manager(
       overrides.unregisterWebPush ?? vi.fn(async () => undefined),
     registerFcm: overrides.registerFcm ?? vi.fn(async () => ({})),
     unregisterFcm: overrides.unregisterFcm ?? vi.fn(async () => undefined),
+    put: overrides.put ?? vi.fn(async () => ({})),
   };
   const messaging = {
     checkPermissions:

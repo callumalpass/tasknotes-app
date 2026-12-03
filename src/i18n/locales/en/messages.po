@@ -147,6 +147,11 @@ msgstr "{0, plural, one {# image was added.} other {# images were added.}}"
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# open} other {# open}}"
 
+#. placeholder {0}: tasks.length
+#: src/app/reminder-delivery-notices.tsx
+msgid "{0, plural, one {# reminder is due} other {# reminders are due}}"
+msgstr "{0, plural, one {# reminder is due} other {# reminders are due}}"
+
 #. placeholder {0}: failures.length
 #: src/app/bulk-task-actions.tsx
 msgid "{0, plural, one {# task could not be updated. Open it to review before trying again.} other {# tasks could not be updated. Open them to review before trying again.}}"
@@ -1421,6 +1426,7 @@ msgid "Check strict completion"
 msgstr "Check strict completion"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Check that the collection is connected, then try again."
 msgstr "Check that the collection is connected, then try again."
 
@@ -2017,6 +2023,10 @@ msgstr "Could not reconnect. Try again or check connection settings."
 msgid "Couldn't add starter views."
 msgstr "Couldn't add starter views."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Couldn't check whether reminders can notify this device."
+msgstr "Couldn't check whether reminders can notify this device."
+
 #: src/components/task-record-file.tsx
 msgid "Couldn’t copy"
 msgstr "Couldn’t copy"
@@ -2424,6 +2434,10 @@ msgstr "Dismiss bulk update notice"
 #: src/components/task-completed-notice.tsx
 msgid "Dismiss completion notice"
 msgstr "Dismiss completion notice"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Dismiss reminder notice"
+msgstr "Dismiss reminder notice"
 
 #: src/components/task-added-notice.tsx
 msgid "Dismiss task added confirmation"
@@ -3086,6 +3100,10 @@ msgstr "I saved my recovery key"
 #: src/components/private-account-settings.tsx
 msgid "I understand that existing devices must finish applying strict mode."
 msgstr "I understand that existing devices must finish applying strict mode."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
 
 #: src/app/direct-collection-gate.tsx
 msgid "If your browser asked, allow local-network access for this site."
@@ -4120,7 +4138,7 @@ msgstr "Not ({condition})"
 msgid "Not answered"
 msgstr "Not answered"
 
-#: src/app/more-screen.tsx
+#: src/app/reminder-delivery.tsx
 msgid "Not available"
 msgstr "Not available"
 
@@ -4187,6 +4205,7 @@ msgid "Notifications are not available here"
 msgstr "Notifications are not available here"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 msgstr "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 
@@ -4271,6 +4290,7 @@ msgstr "Only the task title is shown."
 msgid "Only when I create one"
 msgstr "Only when I create one"
 
+#: src/app/reminder-delivery-notices.tsx
 #: src/components/task-added-notice.tsx
 msgid "Open"
 msgstr "Open"
@@ -4307,6 +4327,7 @@ msgstr "Open in Planner"
 
 #: src/app/keyboard-shortcuts.ts
 #: src/app/palette-commands.ts
+#: src/app/reminder-delivery-notices.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/components/task-capture.tsx
@@ -4817,7 +4838,12 @@ msgstr "Reminder details are saved on tasks, but this version of TaskNotes does 
 msgid "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 msgstr "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder notifications aren't available on this device."
+msgstr "Reminder notifications aren't available on this device."
+
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Reminder setup"
 msgstr "Reminder setup"
 
@@ -4825,10 +4851,22 @@ msgstr "Reminder setup"
 msgid "Reminder time"
 msgstr "Reminder time"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder: “{title}”"
+msgstr "Reminder: “{title}”"
+
 #: src/app/settings-sections.ts
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "Reminders"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders are off on this device, so they won't notify you here."
+msgstr "Reminders are off on this device, so they won't notify you here."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders need your approval before they can notify this device."
+msgstr "Reminders need your approval before they can notify this device."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
@@ -5064,6 +5102,7 @@ msgid "Retry connection"
 msgstr "Retry connection"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Retry notification check"
 msgstr "Retry notification check"
 
@@ -5112,6 +5151,7 @@ msgid "Review import"
 msgstr "Review import"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Review notification access"
 msgstr "Review notification access"
 
@@ -5439,6 +5479,10 @@ msgstr "Selected tasks"
 #: src/app/bulk-task-actions.tsx
 msgid "Selection cleared"
 msgstr "Selection cleared"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Send test reminder"
+msgstr "Send test reminder"
 
 #: src/app/direct-collection-gate.tsx
 msgid "Server unavailable. Check your network and reconnect with the same pairing."
@@ -5916,6 +5960,10 @@ msgstr "Task not found. It may have been deleted or moved."
 msgid "Task properties"
 msgstr "Task properties"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Task reminder"
+msgstr "Task reminder"
+
 #: src/app/more-screen.tsx
 msgid "Task reminders"
 msgstr "Task reminders"
@@ -6023,6 +6071,10 @@ msgstr "Templates/Occurrence.md"
 #: src/components/task-model-settings.tsx
 msgid "Templates/Task.md"
 msgstr "Templates/Task.md"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Test reminder sent. It should arrive in about 10 seconds."
+msgstr "Test reminder sent. It should arrive in about 10 seconds."
 
 #: src/components/task-vocabulary-editor.tsx
 msgid "Text"
@@ -6178,6 +6230,14 @@ msgstr "The task action"
 #: src/app/app-shell.tsx
 msgid "The task remains in the collection. Try again."
 msgstr "The task remains in the collection. Try again."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder arrived on this device."
+msgstr "The test reminder arrived on this device."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
 
 #: src/app/views-screen.tsx
 msgid "The view change"
@@ -6492,6 +6552,10 @@ msgstr "Try loading the view again. If the problem continues, edit its settings 
 #: src/components/task-capture.tsx
 msgid "Try tomorrow 9am, #tag, @context, +project."
 msgstr "Try tomorrow 9am, #tag, @context, +project."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Turn on reminders"
+msgstr "Turn on reminders"
 
 #: src/components/task-capture.tsx
 msgid "Type {example} in the task title."

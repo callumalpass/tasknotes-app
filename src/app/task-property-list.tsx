@@ -34,6 +34,7 @@ import { DependencyEditor } from "../components/dependency-editor";
 import { MultiValueField } from "../components/multi-value-field";
 import { RecurrenceField } from "../components/recurrence-field";
 import { ReminderEditor, reminderSummary } from "../components/reminder-editor";
+import { ReminderDeliveryNote } from "./reminder-delivery-notices";
 import { TaskDatePopover } from "../components/task-detail-dates";
 import {
   PopoverScrim,
@@ -344,6 +345,7 @@ export function TaskPropertyList({
             expanded={expanded.has("reminders")}
             onToggle={() => toggle("reminders")}
           >
+            <ReminderDeliveryNote />
             <ReminderEditor
               deliveryMode="mdbase"
               due={draft.due}

@@ -147,6 +147,11 @@ msgstr "{0, plural, one {# imagem foi adicionada.} other {# imagens foram adicio
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# aberta} other {# abertas}}"
 
+#. placeholder {0}: tasks.length
+#: src/app/reminder-delivery-notices.tsx
+msgid "{0, plural, one {# reminder is due} other {# reminders are due}}"
+msgstr "{0, plural, one {# lembrete venceu} other {# lembretes venceram}}"
+
 #. placeholder {0}: failures.length
 #: src/app/bulk-task-actions.tsx
 msgid "{0, plural, one {# task could not be updated. Open it to review before trying again.} other {# tasks could not be updated. Open them to review before trying again.}}"
@@ -1421,6 +1426,7 @@ msgid "Check strict completion"
 msgstr "Verificar conclusão estrita"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Check that the collection is connected, then try again."
 msgstr "Verifique se a coleção está conectada e tente novamente."
 
@@ -2017,6 +2023,10 @@ msgstr "Não foi possível reconectar. Tente novamente ou verifique as configura
 msgid "Couldn't add starter views."
 msgstr "Não foi possível adicionar as visualizações iniciais."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Couldn't check whether reminders can notify this device."
+msgstr "Não foi possível verificar se os lembretes podem notificar neste dispositivo."
+
 #: src/components/task-record-file.tsx
 msgid "Couldn’t copy"
 msgstr "Não foi possível copiar"
@@ -2424,6 +2434,10 @@ msgstr "Dispensar aviso de atualização em massa"
 #: src/components/task-completed-notice.tsx
 msgid "Dismiss completion notice"
 msgstr "Dispensar aviso de conclusão"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Dismiss reminder notice"
+msgstr "Dispensar aviso de lembrete"
 
 #: src/components/task-added-notice.tsx
 msgid "Dismiss task added confirmation"
@@ -3086,6 +3100,10 @@ msgstr "Salvei minha chave de recuperação"
 #: src/components/private-account-settings.tsx
 msgid "I understand that existing devices must finish applying strict mode."
 msgstr "Entendo que os dispositivos existentes precisam terminar de aplicar o modo estrito."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "Se o lembrete de teste não apareceu, verifique se as notificações do TaskNotes estão permitidas e não silenciadas, e se as configurações de bateria permitem que o TaskNotes funcione em segundo plano."
 
 #: src/app/direct-collection-gate.tsx
 msgid "If your browser asked, allow local-network access for this site."
@@ -4120,7 +4138,7 @@ msgstr "Não ({condition})"
 msgid "Not answered"
 msgstr "Sem resposta"
 
-#: src/app/more-screen.tsx
+#: src/app/reminder-delivery.tsx
 msgid "Not available"
 msgstr "Indisponível"
 
@@ -4187,6 +4205,7 @@ msgid "Notifications are not available here"
 msgstr "As notificações não estão disponíveis aqui"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 msgstr "As notificações do TaskNotes estão desativadas nas configurações do sistema. Ative-as lá para receber lembretes."
 
@@ -4271,6 +4290,7 @@ msgstr "Somente o título da tarefa é exibido."
 msgid "Only when I create one"
 msgstr "Somente quando eu criar uma"
 
+#: src/app/reminder-delivery-notices.tsx
 #: src/components/task-added-notice.tsx
 msgid "Open"
 msgstr "Abrir"
@@ -4307,6 +4327,7 @@ msgstr "Abrir no Planner"
 
 #: src/app/keyboard-shortcuts.ts
 #: src/app/palette-commands.ts
+#: src/app/reminder-delivery-notices.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/components/task-capture.tsx
@@ -4817,7 +4838,12 @@ msgstr "Os detalhes do lembrete são salvos nas tarefas, mas esta versão do Tas
 msgid "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 msgstr "Os detalhes do lembrete permanecem no Markdown, mas tarefas armazenadas neste dispositivo não podem enviar notificações."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder notifications aren't available on this device."
+msgstr "As notificações de lembretes não estão disponíveis neste dispositivo."
+
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Reminder setup"
 msgstr "Configuração de lembretes"
 
@@ -4825,10 +4851,22 @@ msgstr "Configuração de lembretes"
 msgid "Reminder time"
 msgstr "Horário do lembrete"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder: “{title}”"
+msgstr "Lembrete: “{title}”"
+
 #: src/app/settings-sections.ts
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "Lembretes"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders are off on this device, so they won't notify you here."
+msgstr "Os lembretes estão desativados neste dispositivo, então você não será notificado aqui."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders need your approval before they can notify this device."
+msgstr "Os lembretes precisam da sua aprovação antes de poderem notificar este dispositivo."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
@@ -5064,6 +5102,7 @@ msgid "Retry connection"
 msgstr "Tentar novamente a conexão"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Retry notification check"
 msgstr "Tentar novamente a verificação de notificações"
 
@@ -5112,6 +5151,7 @@ msgid "Review import"
 msgstr "Revisar importação"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Review notification access"
 msgstr "Revisar acesso às notificações"
 
@@ -5439,6 +5479,10 @@ msgstr "Tarefas selecionadas"
 #: src/app/bulk-task-actions.tsx
 msgid "Selection cleared"
 msgstr "Seleção limpa"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Send test reminder"
+msgstr "Enviar lembrete de teste"
 
 #: src/app/direct-collection-gate.tsx
 msgid "Server unavailable. Check your network and reconnect with the same pairing."
@@ -5916,6 +5960,10 @@ msgstr "Tarefa não encontrada. Ela pode ter sido excluída ou movida."
 msgid "Task properties"
 msgstr "Propriedades da tarefa"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Task reminder"
+msgstr "Lembrete da tarefa"
+
 #: src/app/more-screen.tsx
 msgid "Task reminders"
 msgstr "Lembretes da tarefa"
@@ -6023,6 +6071,10 @@ msgstr "Templates/Occurrence.md"
 #: src/components/task-model-settings.tsx
 msgid "Templates/Task.md"
 msgstr "Templates/Task.md"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Test reminder sent. It should arrive in about 10 seconds."
+msgstr "Lembrete de teste enviado. Ele deve chegar em cerca de 10 segundos."
 
 #: src/components/task-vocabulary-editor.tsx
 msgid "Text"
@@ -6178,6 +6230,14 @@ msgstr "A ação da tarefa"
 #: src/app/app-shell.tsx
 msgid "The task remains in the collection. Try again."
 msgstr "A tarefa continua na coleção. Tente novamente."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder arrived on this device."
+msgstr "O lembrete de teste chegou a este dispositivo."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "O lembrete de teste não chegou ao TaskNotes. Verifique se as notificações do TaskNotes estão permitidas e não silenciadas, e se as configurações de bateria permitem que o TaskNotes funcione em segundo plano."
 
 #: src/app/views-screen.tsx
 msgid "The view change"
@@ -6492,6 +6552,10 @@ msgstr "Tente carregar a visualização novamente. Se o problema continuar, edit
 #: src/components/task-capture.tsx
 msgid "Try tomorrow 9am, #tag, @context, +project."
 msgstr "Experimente tomorrow 9am, #tag, @context, +project."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Turn on reminders"
+msgstr "Ativar lembretes"
 
 #: src/components/task-capture.tsx
 msgid "Type {example} in the task title."

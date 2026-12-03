@@ -147,6 +147,11 @@ msgstr "{0, plural, one {È stata aggiunta # immagine.} other {Sono state aggiun
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# aperta} other {# aperte}}"
 
+#. placeholder {0}: tasks.length
+#: src/app/reminder-delivery-notices.tsx
+msgid "{0, plural, one {# reminder is due} other {# reminders are due}}"
+msgstr "{0, plural, one {# promemoria in scadenza} other {# promemoria in scadenza}}"
+
 #. placeholder {0}: failures.length
 #: src/app/bulk-task-actions.tsx
 msgid "{0, plural, one {# task could not be updated. Open it to review before trying again.} other {# tasks could not be updated. Open them to review before trying again.}}"
@@ -1421,6 +1426,7 @@ msgid "Check strict completion"
 msgstr "Verifica il completamento della modalità rigorosa"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Check that the collection is connected, then try again."
 msgstr "Verifica che la raccolta sia connessa, poi riprova."
 
@@ -2017,6 +2023,10 @@ msgstr "Impossibile riconnettersi. Riprova o verifica le impostazioni di conness
 msgid "Couldn't add starter views."
 msgstr "Impossibile aggiungere le viste iniziali."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Couldn't check whether reminders can notify this device."
+msgstr "Impossibile verificare se i promemoria possono inviare notifiche su questo dispositivo."
+
 #: src/components/task-record-file.tsx
 msgid "Couldn’t copy"
 msgstr "Impossibile copiare"
@@ -2424,6 +2434,10 @@ msgstr "Chiudi l’avviso di aggiornamento multiplo"
 #: src/components/task-completed-notice.tsx
 msgid "Dismiss completion notice"
 msgstr "Ignora la notifica di completamento"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Dismiss reminder notice"
+msgstr "Chiudi avviso promemoria"
 
 #: src/components/task-added-notice.tsx
 msgid "Dismiss task added confirmation"
@@ -3086,6 +3100,10 @@ msgstr "Ho salvato la chiave di recupero"
 #: src/components/private-account-settings.tsx
 msgid "I understand that existing devices must finish applying strict mode."
 msgstr "Sono consapevole che i dispositivi esistenti devono completare l'applicazione della modalità rigorosa."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "Se il promemoria di prova non è comparso, controlla che le notifiche di TaskNotes siano consentite e non silenziate, e che le impostazioni della batteria permettano a TaskNotes di funzionare in background."
 
 #: src/app/direct-collection-gate.tsx
 msgid "If your browser asked, allow local-network access for this site."
@@ -4120,7 +4138,7 @@ msgstr "Non ({condition})"
 msgid "Not answered"
 msgstr "Senza risposta"
 
-#: src/app/more-screen.tsx
+#: src/app/reminder-delivery.tsx
 msgid "Not available"
 msgstr "Non disponibile"
 
@@ -4187,6 +4205,7 @@ msgid "Notifications are not available here"
 msgstr "Le notifiche non sono disponibili qui"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 msgstr "Le notifiche di TaskNotes sono disattivate nelle impostazioni di sistema. Attivale lì per ricevere i promemoria."
 
@@ -4271,6 +4290,7 @@ msgstr "Viene mostrato solo il titolo dell'attività."
 msgid "Only when I create one"
 msgstr "Solo quando ne creo una"
 
+#: src/app/reminder-delivery-notices.tsx
 #: src/components/task-added-notice.tsx
 msgid "Open"
 msgstr "Apri"
@@ -4307,6 +4327,7 @@ msgstr "Apri nel Pianificatore"
 
 #: src/app/keyboard-shortcuts.ts
 #: src/app/palette-commands.ts
+#: src/app/reminder-delivery-notices.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/components/task-capture.tsx
@@ -4817,7 +4838,12 @@ msgstr "I dettagli dei promemoria vengono salvati nelle attività, ma questa ver
 msgid "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 msgstr "I dettagli dei promemoria rimangono nel Markdown, ma le attività memorizzate su questo dispositivo non possono inviare notifiche."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder notifications aren't available on this device."
+msgstr "Le notifiche dei promemoria non sono disponibili su questo dispositivo."
+
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Reminder setup"
 msgstr "Configurazione dei promemoria"
 
@@ -4825,10 +4851,22 @@ msgstr "Configurazione dei promemoria"
 msgid "Reminder time"
 msgstr "Ora del promemoria"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder: “{title}”"
+msgstr "Promemoria: “{title}”"
+
 #: src/app/settings-sections.ts
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "Promemoria"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders are off on this device, so they won't notify you here."
+msgstr "I promemoria sono disattivati su questo dispositivo, quindi qui non riceverai notifiche."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders need your approval before they can notify this device."
+msgstr "I promemoria richiedono la tua approvazione prima di poter inviare notifiche su questo dispositivo."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
@@ -5064,6 +5102,7 @@ msgid "Retry connection"
 msgstr "Riprova la connessione"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Retry notification check"
 msgstr "Riprova a verificare le notifiche"
 
@@ -5112,6 +5151,7 @@ msgid "Review import"
 msgstr "Verifica l’importazione"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Review notification access"
 msgstr "Verifica l'accesso alle notifiche"
 
@@ -5439,6 +5479,10 @@ msgstr "Attività selezionate"
 #: src/app/bulk-task-actions.tsx
 msgid "Selection cleared"
 msgstr "Selezione cancellata"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Send test reminder"
+msgstr "Invia promemoria di prova"
 
 #: src/app/direct-collection-gate.tsx
 msgid "Server unavailable. Check your network and reconnect with the same pairing."
@@ -5916,6 +5960,10 @@ msgstr "Attività non trovata. Potrebbe essere stata eliminata o spostata."
 msgid "Task properties"
 msgstr "Proprietà dell’attività"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Task reminder"
+msgstr "Promemoria attività"
+
 #: src/app/more-screen.tsx
 msgid "Task reminders"
 msgstr "Promemoria attività"
@@ -6023,6 +6071,10 @@ msgstr "Templates/Occurrence.md"
 #: src/components/task-model-settings.tsx
 msgid "Templates/Task.md"
 msgstr "Templates/Task.md"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Test reminder sent. It should arrive in about 10 seconds."
+msgstr "Promemoria di prova inviato. Dovrebbe arrivare tra circa 10 secondi."
 
 #: src/components/task-vocabulary-editor.tsx
 msgid "Text"
@@ -6178,6 +6230,14 @@ msgstr "L'azione sull'attività"
 #: src/app/app-shell.tsx
 msgid "The task remains in the collection. Try again."
 msgstr "L'attività rimane nella raccolta. Riprova."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder arrived on this device."
+msgstr "Il promemoria di prova è arrivato su questo dispositivo."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "Il promemoria di prova non ha raggiunto TaskNotes. Controlla che le notifiche di TaskNotes siano consentite e non silenziate, e che le impostazioni della batteria permettano a TaskNotes di funzionare in background."
 
 #: src/app/views-screen.tsx
 msgid "The view change"
@@ -6492,6 +6552,10 @@ msgstr "Prova a caricare di nuovo la vista. Se il problema persiste, modifica le
 #: src/components/task-capture.tsx
 msgid "Try tomorrow 9am, #tag, @context, +project."
 msgstr "Prova tomorrow 9am, #tag, @context, +project."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Turn on reminders"
+msgstr "Attiva i promemoria"
 
 #: src/components/task-capture.tsx
 msgid "Type {example} in the task title."
