@@ -4121,7 +4121,6 @@ msgid "Not answered"
 msgstr "미응답"
 
 #: src/app/more-screen.tsx
-#: src/app/notification-label.ts
 msgid "Not available"
 msgstr "사용할 수 없음"
 
@@ -4830,10 +4829,6 @@ msgstr "리마인더 시간"
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "리마인더"
-
-#: src/app/more-screen.tsx
-msgid "Reminders are saved on tasks. Background notifications aren't available yet for Private collections."
-msgstr "미리 알림은 작업에 저장됩니다. 비공개 컬렉션에서는 아직 백그라운드 알림을 사용할 수 없습니다."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx

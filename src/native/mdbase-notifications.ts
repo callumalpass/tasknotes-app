@@ -23,7 +23,6 @@ const PERMISSION_CHECK_TIMEOUT_MS = 10_000;
 export type MdbaseNotificationState =
   | "checking"
   | "unavailable"
-  | "private_collection"
   | "not_connected"
   | "not_configured"
   | "reauthorization_required"
@@ -43,10 +42,7 @@ export interface MdbaseNotificationWake {
 }
 
 interface NotificationConnect {
-  connection(): {
-    timers: MdbaseApplicationConnection["timers"];
-    missingTimersState: "private_collection" | "reauthorization_required";
-  } | null;
+  connection(): Pick<MdbaseApplicationConnection, "id" | "timers"> | null;
 }
 
 export interface MdbaseNotificationManagerOptions {
@@ -68,7 +64,7 @@ export class MdbaseNotificationManager {
     const connection = this.options.connect.connection();
     if (!connection) return { state: "not_connected", optedIn };
     if (!connection.timers)
-      return { state: connection.missingTimersState, optedIn: false };
+      return { state: "reauthorization_required", optedIn: false };
     if (runtime === "native" && !this.options.isConfigured())
       return { state: "not_configured", optedIn };
     const permission = await this.checkPermissions(runtime);
@@ -85,7 +81,7 @@ export class MdbaseNotificationManager {
     const connection = this.options.connect.connection();
     if (!connection) return { state: "not_connected", optedIn: false };
     if (!connection.timers)
-      return { state: connection.missingTimersState, optedIn: false };
+      return { state: "reauthorization_required", optedIn: false };
     if (runtime === "native" && !this.options.isConfigured())
       return { state: "not_configured", optedIn: false };
     const provider =
@@ -388,15 +384,7 @@ export const mdbaseNotifications = new MdbaseNotificationManager({
   connect: {
     connection: () => {
       const phase = taskNotesMdbase().getSnapshot().phase;
-      if (phase.kind !== "ready") return null;
-      return {
-        timers: phase.connection.timers,
-        missingTimersState:
-          phase.collection.kind === "private" ||
-          phase.collection.mode === "private"
-            ? "private_collection"
-            : "reauthorization_required",
-      };
+      return phase.kind === "ready" ? phase.connection : null;
     },
   },
   messaging:

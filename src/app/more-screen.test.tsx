@@ -1,6 +1,3 @@
-import { createTestMdbase } from "@mdbase-dev/sdk/testing";
-import * as application from "../cloud/tasknotes-application";
-import { webPushMessaging } from "../native/web-push-messaging";
 import { Capacitor } from "@capacitor/core";
 import {
   act,
@@ -210,46 +207,6 @@ it("delegates notification access review to the original SDK collection gate", a
   expect(fixture.reauthorize).toHaveBeenCalledOnce();
   expect(fixture.enable).not.toHaveBeenCalled();
 });
-
-it.each([{ kind: "private" }, { mode: "private" }] as const)(
-  "explains unavailable reminders after approving a Private collection (%o)",
-  async (summary) => {
-    const mdbase = await createTestMdbase();
-    try {
-      const before = mdbase.getSnapshot();
-      const collection = { ...before.collections[0]!, ...summary };
-      mdbase.fixture.controls.setHandler("approve", () => ({
-        ...before,
-        collections: [collection],
-        selection: { ...before.selection, usable: collection },
-      }));
-      await mdbase.approve(collection.collectionId);
-      vi.spyOn(application, "taskNotesMdbase").mockReturnValue(mdbase);
-      vi.spyOn(webPushMessaging, "isSupported").mockReturnValue(true);
-      vi.spyOn(webPushMessaging, "checkPermissions").mockResolvedValue({
-        receive: "granted",
-      });
-      const { mdbaseNotifications } = await vi.importActual<
-        typeof import("../native/mdbase-notifications")
-      >("../native/mdbase-notifications");
-      fixture.status.mockImplementation(() => mdbaseNotifications.status());
-      render(settings("reminders"));
-      expect(
-        await screen.findByText(
-          /Background notifications aren't available yet for Private collections/,
-        ),
-      ).toBeVisible();
-      expect(
-        screen.queryByRole("button", { name: "Review notification access" }),
-      ).toBeNull();
-      expect(
-        screen.queryByRole("switch", { name: "Task reminders" }),
-      ).toBeNull();
-    } finally {
-      await mdbase.fixture.close();
-    }
-  },
-);
 
 it.each(["not_connected", "reauthorization_required"] as const)(
   "rechecks reminders from %s when the SDK becomes ready without a reload",
