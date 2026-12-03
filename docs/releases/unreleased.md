@@ -1,6 +1,6 @@
 # Unreleased
 
-- Settings now explains that background reminder notifications aren't available yet for Private collections.
+- Send reminder notifications for Private collections too, after the computer that keeps the collection approves TaskNotes. Before, Settings said reminders weren't available for Private collections.
 
 - Quick capture keeps the full project name the first time you type a name such as `+R&D` or `+release.v2`. A full stop after a project, tag or context stays attached to the title, so `Plan Q1 +R&D.` saves as `Plan Q1.`.
 

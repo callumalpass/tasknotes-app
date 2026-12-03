@@ -4121,7 +4121,6 @@ msgid "Not answered"
 msgstr "未回复"
 
 #: src/app/more-screen.tsx
-#: src/app/notification-label.ts
 msgid "Not available"
 msgstr "不可用"
 
@@ -4830,10 +4829,6 @@ msgstr "提醒时间"
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "提醒"
-
-#: src/app/more-screen.tsx
-msgid "Reminders are saved on tasks. Background notifications aren't available yet for Private collections."
-msgstr "提醒会保存在任务中。私有集合暂不支持后台通知。"
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx

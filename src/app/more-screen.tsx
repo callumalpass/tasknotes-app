@@ -671,16 +671,10 @@ function ReminderSettings({ reminders }: { reminders: ReminderSettingsState }) {
     status.state === "off" ||
     status.state === "enabled" ||
     (status.state === "denied" && status.optedIn);
-  const description =
-    status.state === "private_collection"
-      ? translate({
-          message:
-            "Reminders are saved on tasks. Background notifications aren't available yet for Private collections.",
-        })
-      : translate({
-          message:
-            "mdbase delivers reminders while TaskNotes is closed. Notifications never include task content.",
-        });
+  const description = translate({
+    message:
+      "mdbase delivers reminders while TaskNotes is closed. Notifications never include task content.",
+  });
   return (
     <>
       {switchable ? (

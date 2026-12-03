@@ -15,8 +15,6 @@ export function changeNotificationLabel(
       return t({ message: "Disabled in system settings" });
     case "not_connected":
       return t({ message: "Open a collection first" });
-    case "private_collection":
-      return t({ message: "Not available" });
     case "not_configured":
       return t({ message: "Firebase setup required" });
     case "reauthorization_required":
