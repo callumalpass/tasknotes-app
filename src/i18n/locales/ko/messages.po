@@ -147,6 +147,11 @@ msgstr "{0, plural, other {이미지 #개를 추가했습니다.}}"
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, other {미완료 #개}}"
 
+#. placeholder {0}: tasks.length
+#: src/app/reminder-delivery-notices.tsx
+msgid "{0, plural, one {# reminder is due} other {# reminders are due}}"
+msgstr "{0, plural, other {리마인더 #개의 시간이 되었습니다}}"
+
 #. placeholder {0}: failures.length
 #: src/app/bulk-task-actions.tsx
 msgid "{0, plural, one {# task could not be updated. Open it to review before trying again.} other {# tasks could not be updated. Open them to review before trying again.}}"
@@ -1421,6 +1426,7 @@ msgid "Check strict completion"
 msgstr "엄격 모드 완료 상태 확인"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Check that the collection is connected, then try again."
 msgstr "컬렉션이 연결되어 있는지 확인한 후 다시 시도하세요."
 
@@ -2017,6 +2023,10 @@ msgstr "다시 연결하지 못했습니다. 다시 시도하거나 연결 설�
 msgid "Couldn't add starter views."
 msgstr "기본 뷰를 추가하지 못했습니다."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Couldn't check whether reminders can notify this device."
+msgstr "이 기기에서 리마인더 알림을 받을 수 있는지 확인하지 못했습니다."
+
 #: src/components/task-record-file.tsx
 msgid "Couldn’t copy"
 msgstr "복사하지 못했습니다."
@@ -2424,6 +2434,10 @@ msgstr "일괄 업데이트 알림 닫기"
 #: src/components/task-completed-notice.tsx
 msgid "Dismiss completion notice"
 msgstr "완료 알림 닫기"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Dismiss reminder notice"
+msgstr "리마인더 알림 닫기"
 
 #: src/components/task-added-notice.tsx
 msgid "Dismiss task added confirmation"
@@ -3086,6 +3100,10 @@ msgstr "복구 키를 저장했습니다"
 #: src/components/private-account-settings.tsx
 msgid "I understand that existing devices must finish applying strict mode."
 msgstr "기존 기기에서 엄격 모드 적용을 완료해야 한다는 점을 확인했습니다."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "테스트 리마인더가 표시되지 않았다면 TaskNotes 알림이 허용되어 있고 무음으로 설정되지 않았는지, 배터리 설정에서 TaskNotes가 백그라운드에서 실행될 수 있는지 확인하세요."
 
 #: src/app/direct-collection-gate.tsx
 msgid "If your browser asked, allow local-network access for this site."
@@ -4120,7 +4138,7 @@ msgstr "({condition}) 아님"
 msgid "Not answered"
 msgstr "미응답"
 
-#: src/app/more-screen.tsx
+#: src/app/reminder-delivery.tsx
 msgid "Not available"
 msgstr "사용할 수 없음"
 
@@ -4187,6 +4205,7 @@ msgid "Notifications are not available here"
 msgstr "여기서는 알림을 사용할 수 없습니다."
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 msgstr "시스템 설정에서 TaskNotes 알림이 꺼져 있습니다. 리마인더를 받으려면 시스템 설정에서 알림을 켜세요."
 
@@ -4271,6 +4290,7 @@ msgstr "작업 제목만 표시됩니다."
 msgid "Only when I create one"
 msgstr "직접 만들 때만"
 
+#: src/app/reminder-delivery-notices.tsx
 #: src/components/task-added-notice.tsx
 msgid "Open"
 msgstr "열기"
@@ -4307,6 +4327,7 @@ msgstr "Planner에서 열기"
 
 #: src/app/keyboard-shortcuts.ts
 #: src/app/palette-commands.ts
+#: src/app/reminder-delivery-notices.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/components/task-capture.tsx
@@ -4817,7 +4838,12 @@ msgstr "리마인더 세부정보는 작업에 저장되지만, 이 버전의 Ta
 msgid "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 msgstr "리마인더 세부정보는 Markdown에 저장되지만, 이 기기에 저장된 작업은 알림을 전달할 수 없습니다."
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder notifications aren't available on this device."
+msgstr "이 기기에서는 리마인더 알림을 사용할 수 없습니다."
+
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Reminder setup"
 msgstr "리마인더 설정"
 
@@ -4825,10 +4851,22 @@ msgstr "리마인더 설정"
 msgid "Reminder time"
 msgstr "리마인더 시간"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder: “{title}”"
+msgstr "리마인더: “{title}”"
+
 #: src/app/settings-sections.ts
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "리마인더"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders are off on this device, so they won't notify you here."
+msgstr "이 기기에서 리마인더가 꺼져 있어 여기에서는 알림을 받을 수 없습니다."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders need your approval before they can notify this device."
+msgstr "이 기기로 리마인더 알림을 받으려면 승인이 필요합니다."
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
@@ -5064,6 +5102,7 @@ msgid "Retry connection"
 msgstr "연결 다시 시도"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Retry notification check"
 msgstr "알림 확인 다시 시도"
 
@@ -5112,6 +5151,7 @@ msgid "Review import"
 msgstr "가져오기 검토"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Review notification access"
 msgstr "알림 접근 검토"
 
@@ -5439,6 +5479,10 @@ msgstr "선택한 작업"
 #: src/app/bulk-task-actions.tsx
 msgid "Selection cleared"
 msgstr "선택 해제됨"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Send test reminder"
+msgstr "테스트 리마인더 보내기"
 
 #: src/app/direct-collection-gate.tsx
 msgid "Server unavailable. Check your network and reconnect with the same pairing."
@@ -5916,6 +5960,10 @@ msgstr "작업을 찾을 수 없습니다. 삭제되었거나 이동되었을 �
 msgid "Task properties"
 msgstr "작업 속성"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Task reminder"
+msgstr "작업 리마인더"
+
 #: src/app/more-screen.tsx
 msgid "Task reminders"
 msgstr "작업 리마인더"
@@ -6023,6 +6071,10 @@ msgstr "Templates/Occurrence.md"
 #: src/components/task-model-settings.tsx
 msgid "Templates/Task.md"
 msgstr "Templates/Task.md"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Test reminder sent. It should arrive in about 10 seconds."
+msgstr "테스트 리마인더를 보냈습니다. 약 10초 후에 도착합니다."
 
 #: src/components/task-vocabulary-editor.tsx
 msgid "Text"
@@ -6178,6 +6230,14 @@ msgstr "작업 동작"
 #: src/app/app-shell.tsx
 msgid "The task remains in the collection. Try again."
 msgstr "작업은 컬렉션에 남아 있습니다. 다시 시도하세요."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder arrived on this device."
+msgstr "테스트 리마인더가 이 기기에 도착했습니다."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "테스트 리마인더가 TaskNotes에 도착하지 않았습니다. TaskNotes 알림이 허용되어 있고 무음으로 설정되지 않았는지, 배터리 설정에서 TaskNotes가 백그라운드에서 실행될 수 있는지 확인하세요."
 
 #: src/app/views-screen.tsx
 msgid "The view change"
@@ -6492,6 +6552,10 @@ msgstr "뷰를 다시 불러오세요. 문제가 계속되면 설정을 편집�
 #: src/components/task-capture.tsx
 msgid "Try tomorrow 9am, #tag, @context, +project."
 msgstr "tomorrow 9am, #tag, @context, +project를 입력해 보세요."
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Turn on reminders"
+msgstr "리마인더 켜기"
 
 #: src/components/task-capture.tsx
 msgid "Type {example} in the task title."

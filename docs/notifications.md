@@ -54,6 +54,29 @@ visible to the user. The lazy iOS loader resolves the Firebase module namespace,
 not its Capacitor plugin proxy: promises assimilate the proxy's synthetic `then`
 method instead of returning it.
 
+Reminder delivery status is shared across the app by one provider in the app
+shell, which also listens for wake-ups. Wherever reminders would silently fail
+on this device, TaskNotes says so:
+
+- The reminder editor names the problem (reminders off, approval needed,
+  notifications blocked in system settings, unsupported
+  device, or a failed check) with the fix next to it where there is one.
+- A dismissible notice appears when open tasks have upcoming reminders and
+  reminders are off, need approval, or are blocked on this device. Dismissal is
+  remembered per problem on this device; turning reminders off in Settings
+  counts as dismissing the "off" notice.
+- With reminders on, Settings → Reminders offers **Send test reminder**. It
+  re-registers this installation's channel and schedules one timer in the
+  separate `delivery-test` namespace (so the task reminder reconcile never
+  cancels it) about ten seconds out, with the task reminder criterion. TaskNotes
+  reports whether the wake-up reached the app, or what to check if it did not.
+
+Android does not display a push notification that arrives while the app is in
+the foreground (`presentationOptions` applies to iOS only). On Android,
+TaskNotes shows such a reminder as an in-app notice naming the due task, or
+the number of due tasks, with a way to open it. Browsers and iOS show the
+system notification as usual.
+
 If an existing connection predates the notification criteria, TaskNotes shows
 **Approval required** after the first enable attempt. Select **Review
 notification access**, approve the updated application manifest in mdbase, and

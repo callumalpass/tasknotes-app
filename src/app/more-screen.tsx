@@ -15,16 +15,13 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import {
   lazy,
   type ReactNode,
   Suspense,
-  useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { LanguageSettings } from "../i18n/language-settings";
@@ -36,8 +33,6 @@ import { HeldEditsReview } from "../components/held-edits";
 import { CalendarPreferencesEditor } from "../components/calendar-preferences";
 import { OperationErrorNotice } from "../components/operation-error-notice";
 import { SettingsSwitch } from "../components/settings-controls";
-import type { MdbaseNotificationStatus } from "../native/mdbase-notifications";
-import { reconcileTaskNotifications } from "../native/notifications";
 import { requestPwaInstall, usePwaInstall } from "../pwa/install";
 import {
   applyThemePreference,
@@ -53,7 +48,15 @@ import {
   type ConnectionNotice,
 } from "./connection-notice";
 import { useCollectionGate } from "./collection-context";
-import { changeNotificationLabel } from "./notification-label";
+import {
+  ReminderDeliveryProvider,
+  useReminderDelivery,
+  type ReminderDeliveryState,
+} from "./reminder-delivery";
+import {
+  rememberReminderNoticeDismissed,
+  ReminderTestControl,
+} from "./reminder-delivery-notices";
 import { useCollectionSummary, useRepository } from "./repository-context";
 import {
   SETTINGS_SECTION_GROUPS,
@@ -84,7 +87,20 @@ const CalendarServiceSettings = import.meta.env.VITE_TASKNOTES_CALENDAR_ORIGIN
     }))
   : null;
 
-export function MoreScreen({
+type MoreScreenProps = Parameters<typeof MoreScreenContent>[0];
+
+export function MoreScreen(props: MoreScreenProps) {
+  // The app shell shares one reminder delivery state; a standalone screen
+  // keeps its own.
+  if (useReminderDelivery()) return <MoreScreenContent {...props} />;
+  return (
+    <ReminderDeliveryProvider>
+      <MoreScreenContent {...props} />
+    </ReminderDeliveryProvider>
+  );
+}
+
+function MoreScreenContent({
   onImport,
   calendarPreferences,
   section,
@@ -102,7 +118,7 @@ export function MoreScreen({
   const { info, stats, loading } = useCollectionSummary();
   const { connection, repository, privateAccount } = useRepository();
   const notice = useContext(ConnectionNoticeContext);
-  const reminders = useReminderSettings();
+  const reminders = useReminderDelivery()!;
   const install = useInstallPrompt();
   const unsaved = useUnsavedTaskModelDraft(repository);
   const available = (key: SettingsSection) =>
@@ -523,134 +539,7 @@ function CollectionSettings({ onImport }: { onImport?: () => void }) {
   );
 }
 
-type ReminderSettingsState = ReturnType<typeof useReminderSettings>;
-
-function useReminderSettings() {
-  const { collectionUi, reauthorizeCurrentCollection } = useCollectionGate();
-  const mdbase = collectionUi?.mdbase;
-  const { reminderAuthority, repository } = useRepository();
-  const delivers = reminderAuthority !== "none";
-  const [status, setStatus] = useState<MdbaseNotificationStatus>({
-    state: "checking",
-    optedIn: false,
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-  const busyRef = useRef(false);
-  const operation = useRef(0);
-
-  useEffect(() => {
-    if (import.meta.env.MODE === "self-hosted" || !delivers || busyRef.current)
-      return;
-    let active = true;
-    const current = ++operation.current;
-    void import("../native/mdbase-notifications")
-      .then(({ mdbaseNotifications }) => mdbaseNotifications.status())
-      .then((next) => {
-        if (active && current === operation.current) {
-          setStatus(next);
-          setError(null);
-        }
-      })
-      .catch((reason: unknown) => {
-        if (active && current === operation.current) {
-          setStatus((value) => ({ ...value, state: "error" }));
-          setError(reason instanceof Error ? reason.message : String(reason));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [delivers, revision]);
-
-  useEffect(() => {
-    if (!delivers) return;
-    const recheck = () => {
-      if (!busyRef.current) setRevision((value) => value + 1);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") recheck();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    const listener = Capacitor.isNativePlatform()
-      ? App.addListener("appStateChange", ({ isActive }) => {
-          if (isActive) recheck();
-        }).catch(() => null)
-      : null;
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      void listener?.then((handle) => handle?.remove()).catch(() => undefined);
-    };
-  }, [delivers]);
-
-  // A collection can become ready after the foreground check, and approval
-  // can grant timers to an already open connection. Recheck on SDK updates.
-  const awaitingConnection =
-    status.state === "not_connected" ||
-    status.state === "reauthorization_required";
-  useEffect(() => {
-    if (!delivers || !awaitingConnection || !mdbase) return;
-    return mdbase.subscribe(() => {
-      if (!busyRef.current) setRevision((value) => value + 1);
-    });
-  }, [awaitingConnection, delivers, mdbase]);
-
-  const retry = useCallback(() => {
-    if (busyRef.current) return;
-    setStatus((value) => ({ ...value, state: "checking" }));
-    setError(null);
-    setRevision((value) => value + 1);
-  }, []);
-
-  async function setEnabled(enabled: boolean) {
-    if (import.meta.env.MODE === "self-hosted" || !delivers) return;
-    // An older passive check must not overwrite explicit enable/disable results.
-    operation.current += 1;
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      const { mdbaseNotifications } =
-        await import("../native/mdbase-notifications");
-      const next = enabled
-        ? await mdbaseNotifications.enable()
-        : await mdbaseNotifications.disable();
-      setStatus(next);
-      // Timers set before access was approved were skipped; schedule them now.
-      if (next.state === "enabled")
-        void reconcileTaskNotifications(repository, reminderAuthority).catch(
-          () => undefined,
-        );
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }
-
-  function reviewAccess() {
-    if (!delivers) return;
-    // The collection gate delegates to the one SDK entry and checks its scope.
-    reauthorizeCurrentCollection();
-  }
-
-  return {
-    delivers,
-    status,
-    busy,
-    error,
-    label: delivers
-      ? changeNotificationLabel(status)
-      : translate({ message: "Not available" }),
-    setEnabled,
-    reviewAccess,
-    retry,
-  };
-}
-
-function ReminderSettings({ reminders }: { reminders: ReminderSettingsState }) {
+function ReminderSettings({ reminders }: { reminders: ReminderDeliveryState }) {
   const { delivers, status, busy, error } = reminders;
   if (!delivers)
     return (
@@ -690,7 +579,11 @@ function ReminderSettings({ reminders }: { reminders: ReminderSettingsState }) {
               : description
           }
           label={translate({ message: "Task reminders" })}
-          onChange={(enabled) => void reminders.setEnabled(enabled)}
+          onChange={(enabled) => {
+            // Turning reminders off here is a choice; don't warn about it.
+            if (!enabled) rememberReminderNoticeDismissed("off");
+            void reminders.setEnabled(enabled);
+          }}
         />
       ) : (
         <div className="settings-status-row">
@@ -724,6 +617,7 @@ function ReminderSettings({ reminders }: { reminders: ReminderSettingsState }) {
           </button>
         </div>
       ) : null}
+      <ReminderTestControl delivery={reminders} />
       {error ? (
         <OperationErrorNotice
           action={translate({ message: "Reminder setup" })}

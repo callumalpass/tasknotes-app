@@ -1247,6 +1247,36 @@
   border-bottom: 1px solid var(--line);
 }
 
+.reminder-delivery-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-top: var(--space-xl);
+  color: var(--ink-soft);
+  font-size: var(--type-supporting);
+}
+
+.reminder-delivery-warning p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.reminder-delivery-warning button {
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.reminder-delivery-warning button:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
 .reminder-quick-actions {
   display: flex;
   flex-wrap: wrap;

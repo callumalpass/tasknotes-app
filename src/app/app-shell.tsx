@@ -48,6 +48,11 @@ import {
 } from "../components/workspace-feedback";
 import { TaskAddedNotice } from "../components/task-added-notice";
 import { TaskCompletedNotice } from "../components/task-completed-notice";
+import { ReminderDeliveryProvider } from "./reminder-delivery";
+import {
+  ReminderDeliveryBanner,
+  ReminderForegroundNotice,
+} from "./reminder-delivery-notices";
 import { RunningTimerNotice } from "./running-timer";
 import { useTimerControl } from "./use-timer-control";
 import {
@@ -203,7 +208,6 @@ export function AppShell() {
   const {
     repository,
     connection,
-    reminderAuthority,
     status,
     error,
     refresh,
@@ -396,30 +400,6 @@ export function AppShell() {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, [openCapture]);
-
-  useEffect(() => {
-    // Only collections whose reminders mdbase delivers listen for wake-ups.
-    if (
-      import.meta.env.MODE === "self-hosted" ||
-      reminderAuthority !== "connect"
-    )
-      return;
-    let active = true;
-    let stop: (() => void) | undefined;
-    void import("../native/mdbase-notifications")
-      .then(({ mdbaseNotifications }) => {
-        if (!active) return;
-        stop = mdbaseNotifications.listen(({ opened }) => {
-          void refresh().catch(() => undefined);
-          if (opened) navigate({ page: "home" }, true);
-        });
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      stop?.();
-    };
-  }, [navigate, refresh, reminderAuthority]);
 
   if (status === "opening") {
     return (
@@ -796,6 +776,20 @@ export function AppShell() {
         paused={Boolean(pendingDeletion)}
         repository={repository}
       />
+      <ReminderForegroundNotice
+        aboveMobileControls={
+          route.page !== "task" &&
+          (showBottomNavigation || showGlobalCaptureFab)
+        }
+        onOpenTask={(id) => navigate({ page: "task", id })}
+        onOpenTasks={() => navigate({ page: "home" })}
+      />
+      <ReminderDeliveryBanner
+        aboveMobileControls={
+          route.page !== "task" &&
+          (showBottomNavigation || showGlobalCaptureFab)
+        }
+      />
       <TaskCompletedNotice
         completion={completedNotice?.completion}
         aboveMobileControls={
@@ -823,33 +817,39 @@ export function AppShell() {
     </div>
   );
   return (
-    <WorkspaceFeedback
-      aboveMobileControls={
-        route.page !== "task" && (showBottomNavigation || showGlobalCaptureFab)
-      }
+    <ReminderDeliveryProvider
+      listen
+      onReminderOpened={() => navigate({ page: "home" }, true)}
     >
-      <CollectionWriteStatus
-        repository={repository}
-        connection={connection}
-        onReview={(target) => {
-          // An editor already showing this record presents its own resolution.
-          if (requestRecordWriteReview(target)) return;
-          navigate(
-            target.kind === "task"
-              ? { page: "task", id: target.id }
-              : target.kind === "source"
-                ? { page: "views" }
-                : { page: "scratchpad" },
-          );
-        }}
+      <WorkspaceFeedback
+        aboveMobileControls={
+          route.page !== "task" &&
+          (showBottomNavigation || showGlobalCaptureFab)
+        }
       >
-        <TaskCompletionReportContext.Provider value={reportCompleted}>
-          <TaskSelectionProvider navigationKey={JSON.stringify(route)}>
-            <TaskRowRelationsProvider>{shell}</TaskRowRelationsProvider>
-          </TaskSelectionProvider>
-        </TaskCompletionReportContext.Provider>
-      </CollectionWriteStatus>
-    </WorkspaceFeedback>
+        <CollectionWriteStatus
+          repository={repository}
+          connection={connection}
+          onReview={(target) => {
+            // An editor already showing this record presents its own resolution.
+            if (requestRecordWriteReview(target)) return;
+            navigate(
+              target.kind === "task"
+                ? { page: "task", id: target.id }
+                : target.kind === "source"
+                  ? { page: "views" }
+                  : { page: "scratchpad" },
+            );
+          }}
+        >
+          <TaskCompletionReportContext.Provider value={reportCompleted}>
+            <TaskSelectionProvider navigationKey={JSON.stringify(route)}>
+              <TaskRowRelationsProvider>{shell}</TaskRowRelationsProvider>
+            </TaskSelectionProvider>
+          </TaskCompletionReportContext.Provider>
+        </CollectionWriteStatus>
+      </WorkspaceFeedback>
+    </ReminderDeliveryProvider>
   );
 }
 

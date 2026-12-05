@@ -20,6 +20,11 @@ import { webPushMessaging, type WebPushMessaging } from "./web-push-messaging";
 const ENABLED_KEY = "tasknotes:mdbase-notifications:v1";
 const CHANNEL_ID = "mdbase-updates";
 const PERMISSION_CHECK_TIMEOUT_MS = 10_000;
+/** Kept apart from task reminders, so their full-set reconcile never cancels a test. */
+const DELIVERY_TEST_NAMESPACE = "delivery-test";
+/** The manifest criterion task reminders use; a test travels the same path. */
+const REMINDER_CRITERION = "task.reminder";
+const DELIVERY_TEST_DELAY_MS = 10_000;
 export type MdbaseNotificationState =
   | "checking"
   | "unavailable"
@@ -41,6 +46,10 @@ export interface MdbaseNotificationWake {
   opened: boolean;
 }
 
+export type MdbaseDeliveryTestResult =
+  | { scheduled: true; fireAt: string }
+  | { scheduled: false; status: MdbaseNotificationStatus };
+
 interface NotificationConnect {
   connection(): Pick<MdbaseApplicationConnection, "id" | "timers"> | null;
 }
@@ -55,7 +64,17 @@ export interface MdbaseNotificationManagerOptions {
 }
 
 export class MdbaseNotificationManager {
+  private readonly observers = new Set<
+    (event: MdbaseNotificationWake) => void
+  >();
+
   constructor(private readonly options: MdbaseNotificationManagerOptions) {}
+
+  /** Observe wake-ups received by the active `listen()` without listening again. */
+  observe(listener: (event: MdbaseNotificationWake) => void): () => void {
+    this.observers.add(listener);
+    return () => this.observers.delete(listener);
+  }
 
   async status(): Promise<MdbaseNotificationStatus> {
     const optedIn = this.enabled();
@@ -97,23 +116,42 @@ export class MdbaseNotificationManager {
     try {
       await this.registerCurrentInstallation(runtime);
     } catch (error) {
-      const code =
-        isMdbaseError(error) && error.reason
-          ? problemCodeOf(error.reason)
-          : null;
-      if (
-        code === "notifications_consent_required" ||
-        code === "timer_channel_reapproval_required"
-      ) {
-        return { state: "reauthorization_required", optedIn: false };
-      }
-      if (code === "notifications_unsupported") {
-        return { state: "not_configured", optedIn: false };
-      }
+      const state = registrationProblem(error);
+      if (state) return { state, optedIn: false };
       throw error;
     }
     this.options.storage.setItem(ENABLED_KEY, "1");
     return { state: "enabled", optedIn: true };
+  }
+
+  /**
+   * Schedule one reminder for this device a few seconds from now. It
+   * re-registers this installation first, so it exercises the same approval,
+   * channel and push path that task reminders use.
+   */
+  async sendTest(): Promise<MdbaseDeliveryTestResult> {
+    const current = await this.status();
+    if (current.state !== "enabled")
+      return { scheduled: false, status: current };
+    const runtime = this.runtime();
+    if (!runtime) return { scheduled: false, status: current };
+    try {
+      await this.registerCurrentInstallation(runtime);
+    } catch (error) {
+      const state = registrationProblem(error);
+      if (state) return { scheduled: false, status: { state, optedIn: false } };
+      throw error;
+    }
+    const fireAt = new Date(Date.now() + DELIVERY_TEST_DELAY_MS).toISOString();
+    await this.timers().put(
+      {
+        namespace: DELIVERY_TEST_NAMESPACE,
+        criterionId: REMINDER_CRITERION,
+        timer: { id: `test-${randomHex()}`, fireAt },
+      },
+      { signal: this.deadline() },
+    );
+    return { scheduled: true, fireAt };
   }
 
   async disable(): Promise<MdbaseNotificationStatus> {
@@ -153,6 +191,16 @@ export class MdbaseNotificationManager {
       return () => undefined;
     let disposed = false;
     const handles: PluginListenerHandle[] = [];
+    const deliver = (event: MdbaseNotificationWake) => {
+      onWake(event);
+      for (const observer of [...this.observers]) {
+        try {
+          observer(event);
+        } catch {
+          // An observer must not stop the refresh or other observers.
+        }
+      }
+    };
     const keep = async (promise: Promise<PluginListenerHandle>) => {
       try {
         const handle = await promise;
@@ -177,7 +225,7 @@ export class MdbaseNotificationManager {
           "notificationReceived",
           ({ notification }) => {
             const data = mdbaseNotificationData(notification);
-            if (data) onWake({ notification: data, opened: false });
+            if (data) deliver({ notification: data, opened: false });
           },
         ),
       );
@@ -186,7 +234,7 @@ export class MdbaseNotificationManager {
           "notificationActionPerformed",
           ({ notification }) => {
             const data = mdbaseNotificationData(notification);
-            if (data) onWake({ notification: data, opened: true });
+            if (data) deliver({ notification: data, opened: true });
           },
         ),
       );
@@ -194,7 +242,7 @@ export class MdbaseNotificationManager {
       void keep(
         this.options.webPush.addListener(({ data }) => {
           const wake = mdbaseWebPushWake(data);
-          if (wake) onWake(wake);
+          if (wake) deliver(wake);
         }),
       );
     }
@@ -274,6 +322,26 @@ export class MdbaseNotificationManager {
       throw new Error("Firebase did not return a notification token.");
     await this.timers().registerFcm({ token, signal: this.deadline() });
   }
+}
+
+function registrationProblem(
+  error: unknown,
+): "reauthorization_required" | "not_configured" | null {
+  const code =
+    isMdbaseError(error) && error.reason ? problemCodeOf(error.reason) : null;
+  if (
+    code === "notifications_consent_required" ||
+    code === "timer_channel_reapproval_required"
+  )
+    return "reauthorization_required";
+  if (code === "notifications_unsupported") return "not_configured";
+  return null;
+}
+
+function randomHex(): string {
+  return [...crypto.getRandomValues(new Uint8Array(12))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export function mdbaseNotificationData(

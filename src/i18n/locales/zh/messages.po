@@ -147,6 +147,11 @@ msgstr "{0, plural, other {已添加 # 张图片。}}"
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, other {# 个未完成}}"
 
+#. placeholder {0}: tasks.length
+#: src/app/reminder-delivery-notices.tsx
+msgid "{0, plural, one {# reminder is due} other {# reminders are due}}"
+msgstr "{0, plural, other {# 个提醒已到时间}}"
+
 #. placeholder {0}: failures.length
 #: src/app/bulk-task-actions.tsx
 msgid "{0, plural, one {# task could not be updated. Open it to review before trying again.} other {# tasks could not be updated. Open them to review before trying again.}}"
@@ -1421,6 +1426,7 @@ msgid "Check strict completion"
 msgstr "检查严格模式完成状态"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Check that the collection is connected, then try again."
 msgstr "请确认集合已连接，然后重试。"
 
@@ -2017,6 +2023,10 @@ msgstr "无法重新连接。请重试或检查连接设置。"
 msgid "Couldn't add starter views."
 msgstr "无法添加初始视图。"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Couldn't check whether reminders can notify this device."
+msgstr "无法检查提醒能否在此设备上发送通知。"
+
 #: src/components/task-record-file.tsx
 msgid "Couldn’t copy"
 msgstr "无法复制"
@@ -2424,6 +2434,10 @@ msgstr "关闭批量更新通知"
 #: src/components/task-completed-notice.tsx
 msgid "Dismiss completion notice"
 msgstr "关闭完成提示"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Dismiss reminder notice"
+msgstr "关闭提醒通知"
 
 #: src/components/task-added-notice.tsx
 msgid "Dismiss task added confirmation"
@@ -3086,6 +3100,10 @@ msgstr "我已保存恢复密钥"
 #: src/components/private-account-settings.tsx
 msgid "I understand that existing devices must finish applying strict mode."
 msgstr "我明白，现有设备必须完成严格模式的应用。"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "If the test reminder didn't appear, check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "如果测试提醒没有出现，请检查 TaskNotes 的通知是否已允许且未被静音，以及电池设置是否允许 TaskNotes 在后台运行。"
 
 #: src/app/direct-collection-gate.tsx
 msgid "If your browser asked, allow local-network access for this site."
@@ -4120,7 +4138,7 @@ msgstr "非 ({condition})"
 msgid "Not answered"
 msgstr "未回复"
 
-#: src/app/more-screen.tsx
+#: src/app/reminder-delivery.tsx
 msgid "Not available"
 msgstr "不可用"
 
@@ -4187,6 +4205,7 @@ msgid "Notifications are not available here"
 msgstr "此处无法使用通知"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Notifications are turned off for TaskNotes in system settings. Turn them on there to receive reminders."
 msgstr "系统设置中已关闭 TaskNotes 的通知。请在系统设置中开启通知以接收提醒。"
 
@@ -4271,6 +4290,7 @@ msgstr "仅显示任务标题。"
 msgid "Only when I create one"
 msgstr "仅在我创建某次重复项时"
 
+#: src/app/reminder-delivery-notices.tsx
 #: src/components/task-added-notice.tsx
 msgid "Open"
 msgstr "打开"
@@ -4307,6 +4327,7 @@ msgstr "在 Planner 中打开"
 
 #: src/app/keyboard-shortcuts.ts
 #: src/app/palette-commands.ts
+#: src/app/reminder-delivery-notices.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/components/task-capture.tsx
@@ -4817,7 +4838,12 @@ msgstr "提醒详情会保存在任务中，但此版本的 TaskNotes 不会发�
 msgid "Reminder details stay in Markdown, but tasks stored on this device cannot deliver notifications."
 msgstr "提醒详情会保留在 Markdown 中，但存储在此设备上的任务无法发送通知。"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder notifications aren't available on this device."
+msgstr "此设备不支持提醒通知。"
+
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Reminder setup"
 msgstr "提醒设置"
 
@@ -4825,10 +4851,22 @@ msgstr "提醒设置"
 msgid "Reminder time"
 msgstr "提醒时间"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminder: “{title}”"
+msgstr "提醒：“{title}”"
+
 #: src/app/settings-sections.ts
 #: src/app/task-property-list.tsx
 msgid "Reminders"
 msgstr "提醒"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders are off on this device, so they won't notify you here."
+msgstr "此设备上的提醒已关闭，因此不会在这里通知你。"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Reminders need your approval before they can notify this device."
+msgstr "提醒需要你的授权才能在此设备上发送通知。"
 
 #: src/app/views/view-catalog.tsx
 #: src/components/assignee-editor.tsx
@@ -5064,6 +5102,7 @@ msgid "Retry connection"
 msgstr "重试连接"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Retry notification check"
 msgstr "重试检查通知"
 
@@ -5112,6 +5151,7 @@ msgid "Review import"
 msgstr "核对导入内容"
 
 #: src/app/more-screen.tsx
+#: src/app/reminder-delivery-notices.tsx
 msgid "Review notification access"
 msgstr "检查通知权限"
 
@@ -5439,6 +5479,10 @@ msgstr "所选任务"
 #: src/app/bulk-task-actions.tsx
 msgid "Selection cleared"
 msgstr "已清除选择"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Send test reminder"
+msgstr "发送测试提醒"
 
 #: src/app/direct-collection-gate.tsx
 msgid "Server unavailable. Check your network and reconnect with the same pairing."
@@ -5916,6 +5960,10 @@ msgstr "未找到任务。它可能已被删除或移动。"
 msgid "Task properties"
 msgstr "任务属性"
 
+#: src/app/reminder-delivery-notices.tsx
+msgid "Task reminder"
+msgstr "任务提醒"
+
 #: src/app/more-screen.tsx
 msgid "Task reminders"
 msgstr "任务提醒"
@@ -6023,6 +6071,10 @@ msgstr "Templates/Occurrence.md"
 #: src/components/task-model-settings.tsx
 msgid "Templates/Task.md"
 msgstr "Templates/Task.md"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Test reminder sent. It should arrive in about 10 seconds."
+msgstr "测试提醒已发送，大约 10 秒后到达。"
 
 #: src/components/task-vocabulary-editor.tsx
 msgid "Text"
@@ -6178,6 +6230,14 @@ msgstr "任务操作"
 #: src/app/app-shell.tsx
 msgid "The task remains in the collection. Try again."
 msgstr "任务仍在集合中。请重试。"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder arrived on this device."
+msgstr "测试提醒已送达此设备。"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "The test reminder didn't reach TaskNotes. Check that notifications for TaskNotes are allowed and not silenced, and that battery settings let TaskNotes run in the background."
+msgstr "测试提醒没有送达 TaskNotes。请检查 TaskNotes 的通知是否已允许且未被静音，以及电池设置是否允许 TaskNotes 在后台运行。"
 
 #: src/app/views-screen.tsx
 msgid "The view change"
@@ -6492,6 +6552,10 @@ msgstr "请尝试重新加载此视图。如果问题仍然存在，请编辑其
 #: src/components/task-capture.tsx
 msgid "Try tomorrow 9am, #tag, @context, +project."
 msgstr "试试 tomorrow 9am、#tag、@context、+project。"
+
+#: src/app/reminder-delivery-notices.tsx
+msgid "Turn on reminders"
+msgstr "开启提醒"
 
 #: src/components/task-capture.tsx
 msgid "Type {example} in the task title."

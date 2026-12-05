@@ -823,10 +823,12 @@
 .capture-keep-adding input {
   accent-color: var(--accent);
 }
-.undo-toast.task-added-notice {
+.undo-toast.task-added-notice,
+.undo-toast.reminder-notice {
   display: flex;
 }
-.task-added-notice > span {
+.task-added-notice > span,
+.reminder-notice > span {
   flex: 1 1 10rem;
   min-width: 0;
 }
@@ -838,7 +840,8 @@
 .task-added-actions > button {
   flex: 0 0 auto;
 }
-.undo-toast.task-added-notice .task-added-actions > button:last-child {
+.undo-toast.task-added-notice .task-added-actions > button:last-child,
+.undo-toast.reminder-notice .task-added-actions > button:last-child {
   display: grid;
   place-items: center;
   min-width: 32px;
@@ -848,13 +851,15 @@
 }
 
 @media (max-width: 839px) {
-  .undo-toast.task-added-notice {
+  .undo-toast.task-added-notice,
+  .undo-toast.reminder-notice {
     flex-wrap: wrap;
     gap: 4px;
     padding: 10px 12px;
   }
   .task-added-notice > span,
-  .task-added-notice > .record-write-notice {
+  .task-added-notice > .record-write-notice,
+  .reminder-notice > span {
     flex-basis: 100%;
   }
   .task-added-title {
