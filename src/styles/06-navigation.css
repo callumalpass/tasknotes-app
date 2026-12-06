@@ -912,7 +912,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-xs);
-    margin-bottom: var(--space-xl);
   }
 
   .navigation-rail .wordmark {
@@ -922,15 +921,77 @@
   }
 
   .navigation-rail .wordmark.mdbase-app-switcher {
-    padding: 4px 8px;
+    padding: 2px 7px;
     margin-left: -8px;
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
   }
 
+  /* The app picker and the collection picker under it read as one block:
+   * their marks share a column, their names start on one edge, and their
+   * chevrons and hover boxes match. The collection is the quieter line. */
+  .app-shell:not(.sidebar-collapsed)
+    .rail-heading:has(+ .rail-collection-switcher) {
+    margin-bottom: 2px;
+  }
+
+  .navigation-rail .rail-collection-switcher {
+    display: flex;
+    max-width: calc(100% + 8px);
+    margin: 0 0 var(--space-lg) -8px;
+  }
+
+  .rail-collection-switcher .mdbase-collections-trigger {
+    gap: 10px;
+    min-height: 32px;
+    padding: 2px 7px;
+    color: var(--ink-soft);
+    border-radius: var(--radius-control);
+  }
+
+  /* The icon's column is as wide as the wordmark's mark beside its 9px gap;
+   * the 16px opening spinner keeps the same column. */
+  .rail-collection-switcher .mdbase-collections-trigger-icon {
+    width: 24px;
+  }
+
+  .rail-collection-switcher .mdbase-collections-spinner {
+    margin-inline: 4px;
+  }
+
+  .rail-collection-switcher.mdbase-collections
+    .mdbase-collections-trigger-name {
+    font-size: var(--type-body);
+    font-weight: 400;
+  }
+
   .navigation-rail .wordmark.mdbase-app-switcher:hover,
-  .navigation-rail .wordmark.mdbase-app-switcher[aria-expanded="true"] {
+  .navigation-rail .wordmark.mdbase-app-switcher[aria-expanded="true"],
+  .rail-collection-switcher .mdbase-collections-trigger:hover,
+  .rail-collection-switcher .mdbase-collections-trigger[aria-expanded="true"] {
     border-color: var(--line);
     background: var(--paper-raised);
+  }
+
+  /* One chevron for both: the kit draws them on different grids, so each is
+   * sized to the same 6px glyph and pulled in to sit 8px after its name. */
+  .navigation-rail .mdbase-app-switcher-chevron,
+  .rail-collection-switcher .mdbase-collections-chevron {
+    margin-inline-start: -5px;
+    stroke: var(--ink-muted);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .navigation-rail .mdbase-app-switcher-chevron {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+  }
+
+  .rail-collection-switcher .mdbase-collections-chevron {
+    width: 12px;
+    height: 12px;
   }
 
   .navigation-rail .sidebar-toggle {

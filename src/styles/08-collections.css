@@ -331,16 +331,6 @@
   flex-basis: 100%;
 }
 
-.rail-collection-switcher {
-  display: flex;
-  margin: -22px 0 22px;
-}
-
-.rail-collection-switcher .mdbase-collections-trigger {
-  width: 100%;
-  color: var(--ink-soft);
-}
-
 /* Shared tooltips. The kit measures a tooltip at its static position beside
  * the trigger before placing it, so beside a control at the window's edge it
  * shrinks to the leftover space and breaks its label mid-word ("Clos e").
