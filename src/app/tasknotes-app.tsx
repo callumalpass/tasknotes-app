@@ -28,6 +28,7 @@ import type { OpenedCollection } from "./opened-collection";
 import { OpenProblemDetails } from "./open-problem-details";
 import { SelfHostedEntry } from "./self-hosted-entry";
 import { followSignOutRoute } from "./sign-out-route";
+import { followTaskEditErasure } from "./task-edit-erasure";
 import { StarterViewArming } from "./starter-view-arming";
 
 const app = {
@@ -120,6 +121,7 @@ export function TaskNotesApp({
   }, [mdbase]);
   useEffect(() => arming.follow(mdbase), [arming, mdbase]);
   useEffect(() => followSignOutRoute(mdbase), [mdbase]);
+  useEffect(() => followTaskEditErasure(mdbase), [mdbase]);
   useEffect(
     () =>
       Capacitor.isNativePlatform()

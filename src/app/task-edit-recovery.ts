@@ -106,6 +106,79 @@ function key(scope: string, taskId: string): string {
   return `${PREFIX}:${scope}:${taskId}`;
 }
 
+/** Hosted collections: `connect:next:<account>:<collection>`. */
+const HOSTED = `${PREFIX}:connect:next:`;
+const DEMO = `${PREFIX}:connect:tasknotes-demo:`;
+const DIRECT = `${PREFIX}:direct:`;
+
+type KeyedStorage = Pick<Storage, "length" | "key" | "removeItem">;
+
+function localKeys(): KeyedStorage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+/** False when storage could not be read or changed. */
+function removeTaskEdits(
+  matches: (key: string) => boolean,
+  storage: KeyedStorage | undefined,
+): boolean {
+  if (!storage) return false;
+  try {
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index++) {
+      const key = storage.key(index);
+      if (
+        key &&
+        (key === PREFIX || key.startsWith(`${PREFIX}:`)) &&
+        matches(key)
+      )
+        keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signing out ends every hosted account's access in this browser, so its
+ * unsaved edits go too, whichever account wrote them. Edits for a collection
+ * on a person's own server belong to that pairing and stay.
+ */
+export function clearHostedTaskEdits(storage = localKeys()): boolean {
+  return removeTaskEdits((key) => key.startsWith(HOSTED), storage);
+}
+
+/** A removed collection's unsaved edits, for any account; others stay. */
+export function clearCollectionTaskEdits(
+  collectionId: string,
+  storage = localKeys(),
+): boolean {
+  if (!collectionId) return true;
+  return removeTaskEdits(
+    (key) =>
+      key.startsWith(HOSTED) &&
+      key.slice(HOSTED.length).includes(`:${collectionId}:`),
+    storage,
+  );
+}
+
+/** Edits kept by builds whose keys named no account; never offered again. */
+export function clearUnscopedTaskEdits(storage = localKeys()): boolean {
+  return removeTaskEdits(
+    (key) =>
+      !key.startsWith(HOSTED) &&
+      !key.startsWith(DEMO) &&
+      !key.startsWith(DIRECT),
+    storage,
+  );
+}
+
 function defaultStorage(): TaskEditStorage | undefined {
   try {
     return window.localStorage;
