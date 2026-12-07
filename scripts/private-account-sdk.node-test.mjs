@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { productionSdkReceipt } from "./production-sdk.mjs";
+import { pinSigner, unifiedSigner } from "./publisher/sdk-signer.mjs";
 const root = new URL("../", import.meta.url);
 
 test("legacy private-account LAB SDK original custody remains intact", async () => {
@@ -83,9 +84,20 @@ test("legacy private-account LAB SDK original custody remains intact", async () 
     manifest.qualification.label,
     "dev intake, not release-qualified",
   );
+  // A legacy production SDK leaves the app on this dev intake's protocol
+  // original; a unified one moves it to the release's npm protocol, and the
+  // retained original below stays byte-identical.
+  const productionReceipt = JSON.parse(
+    await readFile(
+      new URL(`vendor/${productionSdkReceipt(pkg).receipt}`, root),
+      "utf8",
+    ),
+  );
   assert.equal(
     pkg.dependencies["@mdbase-dev/connect-protocol"],
-    `file:vendor/${manifest.protocol.artifact}`,
+    pinSigner(productionReceipt) === unifiedSigner
+      ? productionReceipt.version
+      : `file:vendor/${manifest.protocol.artifact}`,
   );
   assert.equal(
     pkg.pnpm?.overrides?.["@mdbase-dev/connect-protocol"],
