@@ -50,6 +50,7 @@ try {
     "vendor",
     "config",
     "apps",
+    "patches",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
