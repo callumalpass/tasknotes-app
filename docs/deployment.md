@@ -100,6 +100,37 @@ boundary checks; it neither publishes nor authorizes #1223 qualification.
 
 ## Authenticated SDK intake
 
+The committed production receipt names the workflow that signed the SDK. The
+root manifest pins the original as `file:vendor/sdk-<commit>-production-<version>.tgz`,
+and its receipt is `vendor/sdk-production-<version>.json`
+(`productionSdkReceipt` in `scripts/production-sdk.mjs`). The production trust
+pin names no SDK version, so an SDK repin rewrites nothing beyond the manifest,
+the workspace catalog, the lock and the vendored original and receipt.
+`scripts/publisher/sdk-signer.mjs` selects the rules for the signer:
+
+- legacy originals: `publish-sdk-npm.yml` from `refs/heads/main` or
+  `refs/tags/vVERSION`. The workflow is deleted on Connect main but stays the
+  valid signer of the originals it produced;
+- the unified publisher: `publish-npm.yml` from exactly `refs/tags/vVERSION`,
+  only for a stable whose `mdbaseRelease` names its `VERSION-rc.N` candidate,
+  with the npm provenance commit equal to `mdbaseRelease.commit`. Any other
+  workflow or ref (`main`, `-rc` tags, `sdk-v` tags) is refused.
+
+A unified SDK bundles no protocol: it depends on `@mdbase-dev/connect-protocol`
+at its own version from npm. TaskNotes imports the protocol directly, so the
+root pins the protocol, `@mdbase-dev/ui` and `@mdbase-dev/i18n` at the SDK's
+version. Each must match the frozen lock and be signed by the same
+`publish-npm.yml` tag run and source commit, with the same release record, and
+their registry bytes are compared with the installed packages. The staging
+original on `sdk-vVERSION` must be signed by the same workflow, ref and commit
+as the production SDK, and every unified environment must take the protocol
+release from npm. The store release (`qualifyCommit` in
+`scripts/mobile-release-policy.mjs`) accepts the same signers, binds the
+packaged release record and requires the same member pins.
+`sdkIntake` in `scripts/publisher/originals.mjs` checks the receipt, the frozen
+lock, the installed SDK and, for a unified release, every member's pin, lock
+entry and installed version in `pnpm test:release`.
+
 When `GITHUB_TOKEN` is present, SDK release metadata and staging archive/bundle
 bytes use GitHub REST. Asset bytes use
 `/repos/mdbase-dev/mdbase-connect/releases/assets/<id>` with

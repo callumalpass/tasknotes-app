@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
+import { productionSdkReceipt } from "./production-sdk.mjs";
 
 const root = new URL("../", import.meta.url);
 
@@ -67,13 +68,12 @@ export async function readImportWorkspace() {
   const read = (path) => readFile(new URL(path, root), "utf8");
   const json = async (path) => JSON.parse(await read(path));
   const app = await json("package.json");
-  const trust = await json("vendor/production-trust.pin.json");
   return {
     app,
     importer: await json("apps/import/package.json"),
     workspace: parse(await read("pnpm-workspace.yaml")),
     lock: parse(await read("pnpm-lock.yaml")),
-    pin: await json(`vendor/${trust.sdkPin}`),
+    pin: await json(`vendor/${productionSdkReceipt(app).receipt}`),
   };
 }
 

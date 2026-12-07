@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { productionSdkReceipt } from "./production-sdk.mjs";
 const root = new URL("../", import.meta.url);
 
 test("legacy private-account LAB SDK original custody remains intact", async () => {
@@ -129,11 +130,11 @@ test("production dependency replaces STAGING while its original custody remains 
   assert.equal(facts.source, "eaa4e697fc1198f32fc3714f377342a24c56d985");
   assert.equal(facts.sourceTree, "71ddecbca5dd54b5153d6bcd500cc89ce189474e");
   assert.equal(facts.archive, "sdk-dev-eaa4e697-staging.tgz");
-  const trustPin = JSON.parse(
-    await readFile(new URL("vendor/production-trust.pin.json", root), "utf8"),
-  );
   const production = JSON.parse(
-    await readFile(new URL(`vendor/${trustPin.sdkPin}`, root), "utf8"),
+    await readFile(
+      new URL(`vendor/${productionSdkReceipt(pkg).receipt}`, root),
+      "utf8",
+    ),
   );
   assert.equal(
     pkg.dependencies["@mdbase-dev/sdk"],

@@ -9,11 +9,16 @@ import {
   assertProductionTrustPin,
   assertSdkDependency,
   checkProductionSdk,
+  productionSdkReceipt,
 } from "./production-sdk.mjs";
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const pin = JSON.parse(read("vendor/production-trust.pin.json"));
-const sdk = JSON.parse(read(`vendor/${pin.sdkPin}`));
+const sdk = JSON.parse(
+  read(
+    `vendor/${productionSdkReceipt(JSON.parse(read("package.json"))).receipt}`,
+  ),
+);
 const stageArchive = fileURLToPath(
   new URL("vendor/sdk-dev-eaa4e697-staging.tgz", root),
 );
@@ -67,10 +72,41 @@ test("missing pins, wrong environments and malformed origins fail closed", () =>
     ["logOrigin", null],
     ["logOrigin", "http://log.example.test"],
     ["logOrigin", "https://log.example.test/path"],
-    ["sdkPin", null],
-    ["sdkPin", "../escape.json"],
   ])
     assert.throws(() => assertProductionTrustPin({ ...pin, [field]: value }));
+});
+test("the SDK receipt follows the manifest's committed original, not the trust pin", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const { artifact, receipt } = productionSdkReceipt(pkg);
+  assert.equal(pkg.dependencies["@mdbase-dev/sdk"], `file:vendor/${artifact}`);
+  assert.equal(sdk.artifact, artifact);
+  assert.equal(receipt, `sdk-production-${sdk.version}.json`);
+  assert.ok(
+    !Object.hasOwn(pin, "sdkPin"),
+    "the trust pin names no SDK version",
+  );
+  assert.deepEqual(
+    productionSdkReceipt({
+      dependencies: {
+        "@mdbase-dev/sdk": "file:vendor/sdk-5ddb1cec-production-0.9.15.tgz",
+      },
+    }),
+    {
+      artifact: "sdk-5ddb1cec-production-0.9.15.tgz",
+      receipt: "sdk-production-0.9.15.json",
+    },
+  );
+  for (const spec of [
+    "0.9.15",
+    "file:vendor/sdk-production-0.9.15.tgz",
+    "file:vendor/../sdk-5ddb1cec-production-0.9.15.tgz",
+    "file:vendor/sdk-dev-eaa4e697-staging.tgz",
+    undefined,
+  ])
+    assert.throws(
+      () => productionSdkReceipt({ dependencies: { "@mdbase-dev/sdk": spec } }),
+      /committed production SDK original/,
+    );
 });
 test("real staging bytes cannot satisfy production, nor source-only SDK output", () => {
   assert.throws(() => assertPackagedSdk(pin, stage), /release environment/);

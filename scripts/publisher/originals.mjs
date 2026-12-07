@@ -7,11 +7,19 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  authenticateMember,
   authenticateProduction,
   stagingArchive,
   publicBytes,
   archiveBytes,
 } from "./authentication.mjs";
+import {
+  pinSigner,
+  protocolPackage,
+  unifiedMembers,
+  unifiedRelease,
+  unifiedSigner,
+} from "./sdk-signer.mjs";
 import { assertSdkFloor } from "./release-gates.mjs";
 import { originalOfflineRuntime } from "../lib/native-offline-shell.mjs";
 const hash = (bytes, algorithm = "sha256") =>
@@ -115,17 +123,128 @@ export async function productionPin(root) {
   assert.equal(pin.sha256, hash(bytes), "committed SDK archive mismatch");
   assert.equal(pin.bytes, bytes.length);
   assert.equal(pin.sri, "sha512-" + hash(bytes, "sha512"));
-  assert.equal(pin.publication.repository, "mdbase-dev/mdbase-connect");
+  // The receipt names its signer: legacy originals or the unified publisher's exact version tag.
+  const signer = pinSigner(pin);
+  assert(signer, "production publication identity");
+  return { pin, bytes, spec, signer };
+}
+const registryTarball = (name, version) =>
+  `https://registry.npmjs.org/${name}/-/${name.split("/")[1]}-${version}.tgz`;
+const lockBlock = (lock, key) =>
+  lock.split(`\n  ${key}:\n`)[1]?.split(/\n {2}[^ ]/)[0];
+/** The frozen registry integrity of an exact npm package entry in the pnpm lock. */
+export function lockedIntegrity(lock, name, version) {
+  const integrity =
+    /resolution: \{integrity: (sha512-[A-Za-z0-9+/]+={0,2})\}/.exec(
+      lockBlock(lock, `'${name}@${version}'`) ?? "",
+    )?.[1];
+  assert(integrity, `frozen ${name}@${version} integrity required`);
+  return integrity;
+}
+// A unified SDK takes its protocol from npm at its own version and bundles
+// none; it carries the release record of the candidate it was promoted from.
+export function assertUnifiedSdk(manifest, pin) {
   assert.equal(
-    pin.publication.workflow,
-    ".github/workflows/publish-sdk-npm.yml",
+    manifest.dependencies?.[protocolPackage],
+    pin.version,
+    "unified SDK must depend on the protocol at its own version",
   );
   assert(
-    ["refs/heads/main", "refs/tags/v" + pin.version].includes(
-      pin.publication.ref,
-    ),
+    !manifest.bundleDependencies?.length &&
+      !manifest.bundledDependencies?.length &&
+      !pin.bundledDependencies?.length,
+    "unified SDK must bundle nothing",
   );
-  return { pin, bytes, spec };
+  assert(
+    unifiedRelease(manifest, pin.version, pin.sourceCommit),
+    "unified SDK release record",
+  );
+}
+// The pnpm importers (the root and every workspace) the frozen lock records.
+async function importers(root, lock) {
+  const section = lock.split("\nimporters:\n")[1]?.split("\npackages:\n")[0];
+  assert(section, "frozen lock importers required");
+  const spaces = [];
+  for (const [, path] of section.matchAll(/^ {2}(\S+):$/gm))
+    spaces.push({
+      path,
+      pkg: await json(join(root, path, "package.json")),
+    });
+  return spaces;
+}
+// Every importer that installs a unified member from npm pins it at the SDK's
+// release version, frozen at that version in the lock. TaskNotes imports the
+// protocol directly, so the root pins all three.
+async function unifiedMemberPins(root, lock, pin) {
+  const integrities = {};
+  const spaces = await importers(root, lock);
+  for (const name of unifiedMembers) {
+    let pinned = false;
+    for (const { path, pkg } of spaces)
+      for (const section of [
+        "dependencies",
+        "devDependencies",
+        "optionalDependencies",
+      ]) {
+        const spec = pkg[section]?.[name];
+        if (spec === undefined || /^(workspace|link|catalog):/.test(spec))
+          continue;
+        assert.equal(
+          spec,
+          pin.version,
+          `${path}: ${name} must be pinned at the SDK release version`,
+        );
+        assert(
+          lockBlock(lock, path)?.includes(
+            `'${name}':\n        specifier: ${spec}\n        version: ${spec}`,
+          ),
+          `${path}: frozen ${name} importer`,
+        );
+        pinned = true;
+      }
+    assert(pinned, `${name} must be pinned at the SDK release version`);
+    integrities[name] = lockedIntegrity(lock, name, pin.version);
+  }
+  return integrities;
+}
+/**
+ * Offline SDK intake: the committed receipt and original, the frozen lock and
+ * the installed production SDK's name and version. For a unified release,
+ * every consumed member (protocol, UI, i18n) is pinned and locked at the SDK's
+ * version, and the installed protocol is that release.
+ */
+export async function sdkIntake(root) {
+  const { pin, bytes, spec, signer } = await productionPin(root);
+  const lock = (await readFile(join(root, "pnpm-lock.yaml"))).toString();
+  assert(
+    lockBlock(lock, `'@mdbase-dev/sdk@${spec}'`)?.includes(
+      `integrity: ${pin.sri}`,
+    ),
+    "frozen SDK integrity",
+  );
+  const archiveManifest = JSON.parse(member(bytes, "package.json"));
+  assert.equal(archiveManifest.name, "@mdbase-dev/sdk", "SDK archive identity");
+  assert.equal(archiveManifest.version, pin.version, "SDK archive identity");
+  const unified = signer === unifiedSigner;
+  if (unified) assertUnifiedSdk(archiveManifest, pin);
+  const members = unified ? await unifiedMemberPins(root, lock, pin) : {};
+  const installed = await json(
+    join(root, "node_modules/@mdbase-dev/sdk/package.json"),
+  );
+  assert.equal(installed.name, "@mdbase-dev/sdk", "installed SDK name");
+  assert.equal(installed.version, pin.version, "installed SDK version");
+  if (unified)
+    for (const name of unifiedMembers) {
+      const installedMember = await json(
+        join(root, "node_modules", name, "package.json"),
+      );
+      assert.equal(
+        installedMember.version,
+        pin.version,
+        `installed ${name} version`,
+      );
+    }
+  return { pin, signer, members };
 }
 export async function compareInstalled(
   root,
@@ -199,12 +318,30 @@ export async function loadOriginals({
   fetchImpl = fetch,
   authenticate = authenticateProduction,
   stage = stagingArchive,
+  authenticateNpmMember = authenticateMember,
 }) {
   assert(["production", "staging"].includes(target));
   protectedHashes(hashes);
-  const { pin, bytes: production, spec } = await productionPin(repoRoot);
+  const {
+    pin,
+    bytes: production,
+    spec,
+    signer,
+  } = await productionPin(repoRoot);
+  const unified = signer === unifiedSigner;
   const lockBytes = await readFile(join(repoRoot, "pnpm-lock.yaml")),
     lock = lockBytes.toString();
+  // A unified release's members come from npm at the SDK's version, signed by the same tag run and source.
+  const members = {};
+  if (unified) {
+    assertUnifiedSdk(JSON.parse(member(production, "package.json")), pin);
+    for (const [name, integrity] of Object.entries(
+      await unifiedMemberPins(repoRoot, lock, pin),
+    ))
+      members[name] = await authenticateNpmMember(name, pin, integrity, {
+        fetchImpl,
+      });
+  }
   const auth = await authenticate(pin, production, { fetchImpl });
   const archives = {};
   const productionPath = "vendor/" + pin.artifact;
@@ -271,6 +408,18 @@ export async function loadOriginals({
       uiEntry ?? "",
     )?.[1];
   assert(integrity, "frozen UI integrity required");
+  if (unified) {
+    assert.equal(
+      version,
+      pin.version,
+      "UI must be pinned at the SDK release version",
+    );
+    assert.equal(
+      integrity,
+      members["@mdbase-dev/ui"].integrity,
+      "UI frozen integrity",
+    );
+  }
   const uiPath = `https://registry.npmjs.org/@mdbase-dev/ui/-/ui-${version}.tgz`,
     ui = await publicBytes(uiPath, fetchImpl);
   assert.equal(
@@ -279,6 +428,21 @@ export async function loadOriginals({
     "UI frozen archive integrity",
   );
   archives.ui = { name: "@mdbase-dev/ui", path: uiPath, sha256: hash(ui) };
+  if (unified)
+    // The registry bytes the lock and provenance already bound; the root installs both.
+    for (const [key, name] of [
+      ["protocol", protocolPackage],
+      ["i18n", "@mdbase-dev/i18n"],
+    ]) {
+      const path = registryTarball(name, pin.version),
+        bytes = await publicBytes(path, fetchImpl);
+      assert.equal(
+        "sha512-" + hash(bytes, "sha512"),
+        members[name].integrity,
+        `${name} archive`,
+      );
+      archives[key] = { name, path, sha256: hash(bytes) };
+    }
   const publication = (
     await json(join(repoRoot, "config/sdk-publication.json"))
   ).sdkPublication;
@@ -287,6 +451,8 @@ export async function loadOriginals({
   const manifest = JSON.parse(member(bytes, "package.json"));
   assert.equal(manifest.name, trust.package);
   assert.equal(manifest.version, pin.version);
+  // Every unified environment takes the protocol release from npm and bundles nothing.
+  if (unified) assertUnifiedSdk(manifest, pin);
   assert.equal(provenance.schema, "mdbase-sdk/npm-publication/1");
   assert.equal(provenance.commit, pin.sourceCommit);
   assert.equal(provenance.environment, target);
@@ -339,6 +505,7 @@ export async function loadOriginals({
     offlineShell,
     archives,
     authentication,
+    ...(unified ? { members: Object.values(members) } : {}),
     lockSha256: hash(lockBytes),
     protectedHashes: hashes,
     production: { path: productionPath, sri: pin.sri, version: pin.version },

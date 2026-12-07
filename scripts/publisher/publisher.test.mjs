@@ -112,20 +112,25 @@ it("admits an exact clean ancestor even when main and the dispatch SHA move ahea
   }
 });
 it("checks exact npm integrity and authenticated publisher source before accepting the production archive", async () => {
-  const { pin, bytes } = await productionPin(repoRoot);
+  // Either signer, chosen by the committed receipt.
+  const { pin, bytes, signer } = await productionPin(repoRoot);
   const options = {
     fetchImpl: async () =>
       Response.json({
         name: "@mdbase-dev/sdk",
         version: pin.version,
         dist: { integrity: pin.sri },
+        mdbaseRelease: {
+          commit: pin.sourceCommit,
+          candidate: pin.version + "-rc.1",
+        },
       }),
     prove: async (name, baseline) => {
       assert.equal(name, "@mdbase-dev/sdk");
-      assert.equal(baseline.workflow, "publish-sdk-npm.yml");
+      assert.equal(baseline.workflow, signer);
       return {
         commit: pin.sourceCommit,
-        identity: `https://github.com/mdbase-dev/mdbase-connect/.github/workflows/publish-sdk-npm.yml@${pin.publication.ref}`,
+        identity: `https://github.com/mdbase-dev/mdbase-connect/.github/workflows/${signer}@${pin.publication.ref}`,
       };
     },
   };
@@ -152,7 +157,7 @@ it("checks exact npm integrity and authenticated publisher source before accepti
   );
 });
 it("pins staging to the production version and verifies both release digests and the repository/workflow/source attestation", async () => {
-  const { pin } = await productionPin(repoRoot),
+  const { pin, signer } = await productionPin(repoRoot),
     bytes = Buffer.from("staging"),
     proof = Buffer.from("{}");
   const prefix = `https://github.com/mdbase-dev/mdbase-connect/releases/download/sdk-v${pin.version}/`;
@@ -185,9 +190,7 @@ it("pins staging to the production version and verifies both release digests and
       assert.ok(args.includes("--bundle"));
       assert.ok(args.includes(pin.sourceCommit));
       assert.ok(
-        args.includes(
-          "mdbase-dev/mdbase-connect/.github/workflows/publish-sdk-npm.yml",
-        ),
+        args.includes("mdbase-dev/mdbase-connect/.github/workflows/" + signer),
       );
     },
   };

@@ -61,7 +61,7 @@ it(
   "cryptographically refuses a real public npm bundle when its certificate identity differs from policy",
   { timeout: 120000 },
   async () => {
-    const { pin } = await productionPin(root);
+    const { pin, signer } = await productionPin(root);
     const response = await fetch(pin.publication.attestations, {
       signal: AbortSignal.timeout(30000),
       redirect: "error",
@@ -71,7 +71,7 @@ it(
       (a) => a.predicateType === "https://slsa.dev/provenance/v1",
     );
     assert.equal(proofs.length, 1);
-    const identity = `https://github.com/mdbase-dev/mdbase-connect/.github/workflows/publish-sdk-npm.yml@${pin.publication.ref}`;
+    const identity = `https://github.com/mdbase-dev/mdbase-connect/.github/workflows/${signer}@${pin.publication.ref}`;
     await verifyProvenanceBundle(proofs[0].bundle, { identity });
     await assert.rejects(
       verifyProvenanceBundle(proofs[0].bundle, {

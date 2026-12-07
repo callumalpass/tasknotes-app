@@ -11,10 +11,17 @@ const hash = (bytes: Uint8Array) =>
 const sdk = "node_modules/@mdbase-dev/sdk/";
 const rootRead = (path: string) =>
   readFileSync(new URL(`../../../${path}`, import.meta.url));
-const trust = JSON.parse(
-  rootRead("vendor/production-trust.pin.json").toString("utf8"),
+// The root manifest pins the committed original; its receipt shares the version suffix.
+const original =
+  /^file:vendor\/sdk-[a-f0-9]{8}-production-([\w.-]+)\.tgz$/.exec(
+    JSON.parse(rootRead("package.json").toString("utf8")).dependencies[
+      "@mdbase-dev/sdk"
+    ],
+  );
+if (!original) throw Error("TaskNotes must pin a committed SDK original");
+const pin = JSON.parse(
+  rootRead(`vendor/sdk-production-${original[1]}.json`).toString("utf8"),
 );
-const pin = JSON.parse(rootRead(`vendor/${trust.sdkPin}`).toString("utf8"));
 
 it("binds the shared production SDK original and workspace lock to the published release", () => {
   const archive = rootRead(`vendor/${pin.artifact}`);
