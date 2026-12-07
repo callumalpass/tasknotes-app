@@ -146,12 +146,19 @@ function removeTaskEdits(
 }
 
 /**
- * Signing out ends every hosted account's access in this browser, so its
- * unsaved edits go too, whichever account wrote them. Edits for a collection
- * on a person's own server belong to that pairing and stay.
+ * One signed-out account's unsaved edits, in any of its collections. The
+ * browser-only collection uses a local placeholder account, so it never
+ * matches a signed-in account and keeps its edits.
  */
-export function clearHostedTaskEdits(storage = localKeys()): boolean {
-  return removeTaskEdits((key) => key.startsWith(HOSTED), storage);
+export function clearAccountTaskEdits(
+  account: string,
+  storage = localKeys(),
+): boolean {
+  if (!account) return true;
+  return removeTaskEdits(
+    (key) => key.startsWith(`${HOSTED}${account}:`),
+    storage,
+  );
 }
 
 /** A removed collection's unsaved edits, for any account; others stay. */

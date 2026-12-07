@@ -13,12 +13,16 @@ import {
 import { toDraft } from "./task-editor-draft";
 
 type Phase = MdbaseSnapshot["phase"];
-type Observed = Pick<MdbaseSnapshot, "phase" | "removedScopeIds">;
+type Observed = Pick<MdbaseSnapshot, "phase" | "signIn" | "removedScopeIds">;
 
 const ready: Phase = {
   kind: "choosing",
   lastApproval: null,
 };
+const browserOnly = {
+  kind: "unsynced",
+  collectionId: "local-collection",
+} as unknown as Phase;
 const signedOut: Phase = { kind: "signed_out", notice: null };
 const signedOutOffline = {
   kind: "signed_out",
@@ -68,6 +72,22 @@ function session(initial: Observed) {
   };
 }
 
+function as(account: string, phase: Phase = ready): Observed {
+  return {
+    phase,
+    signIn: { state: "paired", accountId: account } as Observed["signIn"],
+  };
+}
+
+const out = (phase: Phase = signedOut): Observed => ({ phase, signIn: null });
+
+/** Each start is a fresh follower over the same browser storage. */
+function start(initial: Observed) {
+  const mdbase = session(initial);
+  const stop = followTaskEditErasure(mdbase);
+  return { mdbase, stop };
+}
+
 beforeEach(() => localStorage.clear());
 afterEach(() => localStorage.clear());
 
@@ -79,29 +99,58 @@ describe("unsaved task edits", () => {
     expect(offered(hosted("account-b", "collection-x"))).toBeUndefined();
   });
 
+  it("in the browser-only collection survive reloads while never signed in", () => {
+    const local = hosted("local-placeholder", "local-collection");
+    remember(local);
+    // A reload passes through starting and the signed-out gate before the
+    // browser-only collection opens again.
+    for (const phase of [signedOut, signedOutOffline, browserOnly]) {
+      const { mdbase, stop } = start(out({ kind: "starting" }));
+      mdbase.set(out(phase));
+      stop();
+    }
+    expect(offered(local)).toBe("Private text");
+  });
+
   it.each([
     ["online", signedOut],
     ["offline", signedOutOffline],
-  ])("are erased when the session signs out (%s)", (_, phase) => {
+  ])("of the signed-out account are erased on sign-out (%s)", (_, phase) => {
     const x = hosted("account-a", "collection-x");
     const y = hosted("account-a", "collection-y");
+    const local = hosted("local-placeholder", "local-collection");
     remember(x);
     remember(y);
-    const mdbase = session({ phase: ready });
-    const stop = followTaskEditErasure(mdbase);
+    remember(local);
+    const { mdbase, stop } = start(as("account-a"));
     expect(offered(x)).toBe("Private text");
-    mdbase.set({ phase });
+    mdbase.set(out(phase));
     stop();
     expect(localStorage.getItem(`${prefix}:${x}:${task.id}`)).toBeNull();
     expect(localStorage.getItem(`${prefix}:${y}:${task.id}`)).toBeNull();
-    expect(offered(x)).toBeUndefined();
+    expect(offered(local)).toBe("Private text");
   });
 
-  it("left by a sign-out this tab did not see are erased on start", () => {
+  it("of an account whose sign-out this tab did not see are erased on the next start", () => {
     const x = hosted("account-a", "collection-x");
+    const local = hosted("local-placeholder", "local-collection");
+    start(as("account-a")).stop();
     remember(x);
-    followTaskEditErasure(session({ phase: signedOutOffline }))();
+    remember(local);
+    start(out(signedOutOffline)).stop();
     expect(offered(x)).toBeUndefined();
+    expect(offered(local)).toBe("Private text");
+  });
+
+  it("of a previous account are erased when another account signs in", () => {
+    const a = hosted("account-a", "collection-x");
+    const b = hosted("account-b", "collection-x");
+    start(as("account-a")).stop();
+    remember(a);
+    remember(b);
+    start(as("account-b")).stop();
+    expect(offered(a)).toBeUndefined();
+    expect(offered(b)).toBe("Private text");
   });
 
   it("of a removed collection are erased while other collections' stay", () => {
@@ -109,9 +158,8 @@ describe("unsaved task edits", () => {
     const y = hosted("account-a", "collection-y");
     remember(x);
     remember(y);
-    const mdbase = session({ phase: ready });
-    const stop = followTaskEditErasure(mdbase);
-    mdbase.set({ phase: ready, removedScopeIds: ["collection-x"] });
+    const { mdbase, stop } = start(as("account-a"));
+    mdbase.set({ ...as("account-a"), removedScopeIds: ["collection-x"] });
     stop();
     expect(offered(x)).toBeUndefined();
     expect(offered(y)).toBe("Private text");
@@ -128,7 +176,7 @@ describe("unsaved task edits", () => {
     localStorage.setItem(`${prefix}:connect:managed:${task.id}`, "legacy");
     localStorage.setItem(`${prefix}:connect:collection-x:${task.id}`, "legacy");
     localStorage.setItem("tasknotes:locale", "en");
-    followTaskEditErasure(session({ phase: ready }))();
+    start(as("account-a")).stop();
     expect(localStorage.getItem(prefix)).toBeNull();
     expect(
       localStorage.getItem(`${prefix}:connect:managed:${task.id}`),
@@ -145,7 +193,9 @@ describe("unsaved task edits", () => {
   it("on a person's own server stay when the hosted session signs out", () => {
     const direct = "direct:direct:https://tasks.example/test";
     remember(direct);
-    followTaskEditErasure(session({ phase: signedOut }))();
+    const { mdbase, stop } = start(as("account-a"));
+    mdbase.set(out());
+    stop();
     expect(offered(direct)).toBe("Private text");
   });
 });
