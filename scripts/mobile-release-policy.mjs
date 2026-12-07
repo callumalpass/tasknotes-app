@@ -1,10 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { provenSource } from "./publisher/sdk-provenance.mjs";
+import {
+  pinSigner,
+  protocolPackage,
+  signerIdentity,
+  unifiedMembers,
+  unifiedRelease,
+  unifiedSigner,
+} from "./publisher/sdk-signer.mjs";
 import { compatible } from "./publisher/compatibility.mjs";
 import {
   assertProductionTrustPin,
   assertSdkDependency,
+  productionSdkReceipt,
 } from "./production-sdk.mjs";
 import {
   appendFile,
@@ -375,11 +384,14 @@ export async function qualifyCommit(source, platform) {
   const trust = assertProductionTrustPin(
     jsonFile(source, "vendor/production-trust.pin.json"),
   );
-  requirePolicy(
-    /^[\w.-]+\.json$/.test(trust.sdkPin ?? ""),
-    "production-sdk-pin-required",
-  );
-  const pin = jsonFile(source, `vendor/${trust.sdkPin}`);
+  // The receipt follows the manifest's committed original, as in the web intake.
+  let receipt;
+  try {
+    receipt = productionSdkReceipt(pkg).receipt;
+  } catch {
+    requirePolicy(false, "production-sdk-pin-required");
+  }
+  const pin = jsonFile(source, `vendor/${receipt}`);
   requirePolicy(
     /^[\w.-]+\.tgz$/.test(pin.artifact ?? ""),
     "production-sdk-archive-required",
@@ -391,15 +403,42 @@ export async function qualifyCommit(source, platform) {
       "sha512-" + createHash("sha512").update(archive).digest("base64"),
     "sdk-publication-integrity-mismatch",
   );
+  // Legacy originals or the unified publisher from exactly refs/tags/v<version>.
+  const signer = pinSigner(pin);
+  requirePolicy(signer, "sdk-signer-not-accepted");
   const authenticated = await provenSource("@mdbase-dev/sdk", {
     version: pin.version,
-    workflow: "publish-sdk-npm.yml",
+    workflow: signer,
     entry: { dist: { integrity: pin.publication.integrity } },
   });
   requirePolicy(
-    authenticated.commit === pin.sourceCommit,
+    authenticated.commit === pin.sourceCommit &&
+      authenticated.identity === signerIdentity(signer, pin.publication.ref),
     "authenticated-sdk-producer-mismatch",
   );
+  if (signer === unifiedSigner) {
+    // A unified stable names its own candidate and source, takes the protocol
+    // from npm at its version, and moves the app's protocol, UI and i18n with it.
+    const manifest = JSON.parse(
+      execFileSync("tar", ["-xzOf", "-", "package/package.json"], {
+        input: archive,
+        encoding: "utf8",
+        maxBuffer: 1048576,
+        stdio: ["pipe", "pipe", "pipe"],
+      }),
+    );
+    requirePolicy(
+      unifiedRelease(manifest, pin.version, pin.sourceCommit) &&
+        manifest.dependencies?.[protocolPackage] === pin.version &&
+        !manifest.bundleDependencies?.length &&
+        !manifest.bundledDependencies?.length,
+      "unified-sdk-release-mismatch",
+    );
+    requirePolicy(
+      unifiedMembers.every((name) => pkg.dependencies?.[name] === pin.version),
+      "unified-sdk-members-mismatch",
+    );
+  }
   const embedded = JSON.parse(
     execFileSync("tar", ["-xzOf", "-", "package/dist/native/provenance.json"], {
       input: archive,
@@ -417,7 +456,7 @@ export async function qualifyCommit(source, platform) {
   requirePolicy(
     pin.environment === "production" &&
       pin.publication?.repository === "mdbase-dev/mdbase-connect" &&
-      pin.publication?.workflow === ".github/workflows/publish-sdk-npm.yml" &&
+      pin.publication?.workflow === `.github/workflows/${signer}` &&
       /^[a-f0-9]{40}$/.test(pin.sourceCommit ?? "") &&
       ancestor("mdbase-dev/mdbase-connect", REQUIRED_CONNECT, pin.sourceCommit),
     "required-connect-sdk-ancestry-missing",

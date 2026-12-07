@@ -6,10 +6,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { provenSource } from "./sdk-provenance.mjs";
 import { sdkReleaseIsPrerelease } from "./sdk-version.mjs";
-const repository = "mdbase-dev/mdbase-connect";
-const workflow = "publish-sdk-npm.yml";
+import {
+  pinSigner,
+  repository,
+  signerIdentity,
+  unifiedRelease,
+  unifiedSigner,
+} from "./sdk-signer.mjs";
 const need = (ok, message) => {
   if (!ok) throw Error("SDK authentication refusal: " + message);
+};
+// The committed receipt selects the signer: legacy originals or the unified publisher's exact tag.
+const signerOf = (pin) => {
+  const workflow = pinSigner(pin);
+  need(workflow, "production publication identity");
+  return workflow;
 };
 // A beta pin's GitHub release is a prerelease; a plain version's is not.
 function exactRelease(release, tag) {
@@ -109,6 +120,7 @@ export async function authenticateProduction(
   bytes,
   { fetchImpl = fetch, prove = provenSource } = {},
 ) {
+  const workflow = signerOf(pin);
   const url = `https://registry.npmjs.org/@mdbase-dev/sdk/${pin.version}`;
   const entry = JSON.parse(await publicBytes(url, fetchImpl));
   const sri = "sha512-" + createHash("sha512").update(bytes).digest("base64");
@@ -119,6 +131,11 @@ export async function authenticateProduction(
       pin.sri === sri,
     "exact npm version/archive integrity mismatch",
   );
+  if (workflow === unifiedSigner)
+    need(
+      unifiedRelease(entry, pin.version, pin.sourceCommit),
+      "unified release record mismatch",
+    );
   const source = await prove("@mdbase-dev/sdk", {
     version: pin.version,
     entry,
@@ -126,14 +143,60 @@ export async function authenticateProduction(
   });
   need(
     source.commit === pin.sourceCommit &&
-      source.identity ===
-        `https://github.com/${repository}/.github/workflows/${workflow}@${pin.publication.ref}`,
+      source.identity === signerIdentity(workflow, pin.publication.ref),
     "npm provenance source mismatch",
   );
   return {
     kind: "npm-provenance",
     version: pin.version,
     source: source.commit,
+    signer: workflow,
+  };
+}
+// A unified SDK's protocol, UI and i18n are npm packages from the same signed
+// tag run and source, at the SDK's version and the lock's integrity.
+export async function authenticateMember(
+  name,
+  pin,
+  integrity,
+  { fetchImpl = fetch, prove = provenSource } = {},
+) {
+  need(
+    signerOf(pin) === unifiedSigner,
+    "only a unified SDK release has npm members",
+  );
+  const entry = JSON.parse(
+    await publicBytes(
+      `https://registry.npmjs.org/${name}/${pin.version}`,
+      fetchImpl,
+    ),
+  );
+  need(
+    entry.name === name &&
+      entry.version === pin.version &&
+      entry.dist?.integrity === integrity,
+    `${name} npm version/integrity mismatch`,
+  );
+  need(
+    unifiedRelease(entry, pin.version, pin.sourceCommit),
+    `${name} release record mismatch`,
+  );
+  const source = await prove(name, {
+    version: pin.version,
+    entry,
+    workflow: unifiedSigner,
+  });
+  need(
+    source.commit === pin.sourceCommit &&
+      source.identity === signerIdentity(unifiedSigner, pin.publication.ref),
+    `${name} npm provenance source mismatch`,
+  );
+  return {
+    kind: "npm-provenance",
+    name,
+    version: pin.version,
+    source: source.commit,
+    integrity,
   };
 }
 export async function stagingArchive(
@@ -144,6 +207,8 @@ export async function stagingArchive(
     token = process.env.GITHUB_TOKEN,
   } = {},
 ) {
+  // The staging original must be signed by the same workflow, ref and source as the production SDK.
+  const workflow = signerOf(pin);
   const tag = `sdk-v${pin.version}`;
   const api = token ? { authorization: `Bearer ${token}` } : {};
   const release = JSON.parse(

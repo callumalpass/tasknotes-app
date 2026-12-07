@@ -42,9 +42,23 @@ export function assertProductionTrustPin(pin) {
     throw refuse(
       `${PRODUCTION_TRUST_PIN} logOrigin must be an exact HTTPS origin`,
     );
-  if (typeof pin.sdkPin !== "string" || !/^[\w.-]+\.json$/.test(pin.sdkPin))
-    throw refuse(`${PRODUCTION_TRUST_PIN} sdkPin is not set`);
+  // The SDK receipt follows the manifest (productionSdkReceipt), so an SDK
+  // repin never rewrites this pin. Older sources still carry an `sdkPin`
+  // name; it is ignored.
   return pin;
+}
+
+/** The committed receipt of the production SDK original the manifest pins:
+ * `file:vendor/sdk-<commit>-production-<version>.tgz` is recorded in
+ * `vendor/sdk-production-<version>.json`. */
+export function productionSdkReceipt(packageJson) {
+  const match =
+    /^file:vendor\/(sdk-[a-f0-9]{8}-production-([\w.-]+)\.tgz)$/.exec(
+      packageJson?.dependencies?.["@mdbase-dev/sdk"] ?? "",
+    );
+  if (!match)
+    throw refuse("package.json must pin a committed production SDK original");
+  return { artifact: match[1], receipt: `sdk-production-${match[2]}.json` };
 }
 
 /** Static inspection of the installed SDK's generated release files. The SDK's
@@ -113,7 +127,7 @@ export function assertSdkDependency(pin, sdkPin, packageJson, archive) {
     typeof sdkPin.artifact !== "string" ||
     !HEX64.test(sdkPin.sha256 ?? "")
   )
-    throw refuse(`vendor/${pin.sdkPin} is not a valid SDK pin`);
+    throw refuse("the production SDK receipt is not a valid SDK pin");
   if (
     packageJson.dependencies?.["@mdbase-dev/sdk"] !==
     `file:vendor/${sdkPin.artifact}`
@@ -148,11 +162,14 @@ export async function checkProductionSdk(
   const asset = read("vendor/production-trust.json");
   if (!asset || sha256(asset) !== pin.trustAssetSha256)
     throw refuse("canonical production trust asset does not match the pin");
-  const sdkPin = parse(read(`vendor/${pin.sdkPin}`));
+  const packageJson = parse(read("package.json")) ?? {};
+  const sdkPin = parse(
+    read(`vendor/${productionSdkReceipt(packageJson).receipt}`),
+  );
   const archive = sdkPin?.artifact
     ? read(`vendor/${sdkPin.artifact}`)
     : undefined;
-  assertSdkDependency(pin, sdkPin, parse(read("package.json")) ?? {}, archive);
+  assertSdkDependency(pin, sdkPin, packageJson, archive);
   const sdkDist = dirname(
     fileURLToPath(import.meta.resolve("@mdbase-dev/sdk")),
   );

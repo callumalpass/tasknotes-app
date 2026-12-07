@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-const repository = "mdbase-dev/mdbase-connect";
+import { repository, signerRefs } from "./sdk-signer.mjs";
 async function registryJson(path) {
   const response = await fetch("https://registry.npmjs.org/" + path, {
     redirect: "error",
@@ -32,10 +32,9 @@ export function provenanceSource(bundle, baseline, name) {
   const workflow = definition.externalParameters.workflow;
   assert.equal(workflow.repository, `https://github.com/${repository}`);
   assert.equal(workflow.path, `.github/workflows/${baseline.workflow}`);
+  // The legacy signer from main or the version tag; the unified one from the exact stable tag only.
   assert(
-    ["refs/heads/main", `refs/tags/v${baseline.version}`].includes(
-      workflow.ref,
-    ),
+    signerRefs(baseline.workflow, baseline.version).includes(workflow.ref),
   );
   assert.equal(definition.resolvedDependencies.length, 1);
   const source = definition.resolvedDependencies[0];

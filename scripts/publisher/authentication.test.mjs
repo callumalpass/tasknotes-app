@@ -11,7 +11,11 @@ const repository = "mdbase-dev/mdbase-connect";
 const pin = {
   version: "0.1.0-beta.1",
   sourceCommit: "a".repeat(40),
-  publication: { ref: "refs/heads/main" },
+  publication: {
+    repository,
+    workflow: ".github/workflows/publish-sdk-npm.yml",
+    ref: "refs/heads/main",
+  },
 };
 const fixture = () => {
   const bytes = Buffer.from("staging"),
@@ -103,7 +107,7 @@ it("authenticates the SDK release API read without trusting mismatched metadata"
     return new Response(JSON.stringify({ tag_name: "other" }), { status: 200 });
   };
   await assert.rejects(
-    stagingArchive({ version: "0.1.0-beta.1" }, { fetchImpl, token: "t0" }),
+    stagingArchive(pin, { fetchImpl, token: "t0" }),
     /exact SDK prerelease required/,
   );
   assert.deepEqual(seen, [
@@ -114,7 +118,7 @@ it("authenticates the SDK release API read without trusting mismatched metadata"
   ]);
   seen.length = 0;
   await assert.rejects(
-    stagingArchive({ version: "0.1.0-beta.1" }, { fetchImpl, token: "" }),
+    stagingArchive(pin, { fetchImpl, token: "" }),
     /exact SDK prerelease required/,
   );
   assert.equal(seen[0][1], undefined);
