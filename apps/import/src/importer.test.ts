@@ -248,12 +248,15 @@ it("refuses to start with pending native writes", async () => {
   expect(create).not.toHaveBeenCalled();
 });
 it("refuses an unrestored ledger rather than ignoring earlier writes", async () => {
+  // `deferred` is required from SDK 0.9.22; the assertion keeps this literal
+  // valid on earlier SDKs.
   vi.spyOn(client.ledger, "getSnapshot").mockReturnValue({
+    deferred: false,
     pending: [],
     rejected: [],
     saveState: "saved",
     restored: false,
-  });
+  } as ReturnType<typeof client.ledger.getSnapshot>);
   await expect(runImport(client, await plans(), () => {})).rejects.toThrow(
     "needs recovery",
   );

@@ -124,12 +124,15 @@ it("shows the SDK sync outcome while keeping selected-computer availability avai
     state: "attention",
     connection: "offline",
     attention: ["rejected"],
+    // `deferred` is required from SDK 0.9.22; the assertion keeps this literal
+    // valid on earlier SDKs. Offline writes cannot reach the log, so true.
     writes: {
+      deferred: true,
       pending: [],
       rejected: [{ ...entry, problem }],
       restored: true,
       saveState: "rejected",
-    },
+    } as NonNullable<Sync["writes"]>,
   });
   let sync = rejected({
     code: "outcome_unknown",
