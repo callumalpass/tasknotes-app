@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { Capacitor } from "@capacitor/core";
 
 import {
   act,
@@ -159,6 +160,26 @@ describe("ScratchpadScreen", () => {
 
   const pause = (ms: number) =>
     act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  it("opens Scratchpad without focusing its editor on Android and focuses an explicitly started note", async () => {
+    const platform = vi
+      .spyOn(Capacitor, "getPlatform")
+      .mockReturnValue("android");
+    try {
+      renderScratchpad();
+      const original = (await currentOutline()).contentDOM;
+      expect(original).not.toHaveFocus();
+
+      fireEvent.click(screen.getByRole("button", { name: "New note" }));
+      await waitFor(async () => {
+        const editor = (await currentOutline()).contentDOM;
+        expect(editor).not.toBe(original);
+        expect(editor).toHaveFocus();
+      }, WAIT);
+    } finally {
+      platform.mockRestore();
+    }
+  });
 
   it("starts an empty note on a draft and offers each written draft as a task", async () => {
     await reopenWith((replica) => {

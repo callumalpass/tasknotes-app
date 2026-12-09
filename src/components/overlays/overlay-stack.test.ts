@@ -1,5 +1,6 @@
+import { Capacitor } from "@capacitor/core";
 import { afterEach, expect, it, vi } from "vitest";
-import { registerOverlay } from "./overlay-stack";
+import { dismissTopOverlay, registerOverlay } from "./overlay-stack";
 const disposals: Array<() => void> = [];
 afterEach(() => {
   disposals.reverse().forEach((dispose) => dispose());
@@ -181,4 +182,35 @@ it("keeps a disclosure summary in a modal's Tab order", () => {
   expect(document.activeElement).toBe(first);
   key("Tab", true);
   expect(document.activeElement).toBe(summary);
+});
+
+it("keeps an Android overlay open when the system claims an outside touch for Back", () => {
+  const platform = vi
+    .spyOn(Capacitor, "getPlatform")
+    .mockReturnValue("android");
+  const outside = element("button");
+  const trigger = element("button");
+  const root = element("div");
+  const dismiss = vi.fn();
+  const release = registerOverlay({
+    root,
+    modal: false,
+    returnFocus: trigger,
+    dismiss,
+  });
+  try {
+    outside.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    outside.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true }));
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(dismissTopOverlay()).toBe(true);
+    expect(dismiss).toHaveBeenCalledWith("escape");
+
+    outside.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(dismiss).toHaveBeenCalledOnce();
+    outside.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    expect(dismiss).toHaveBeenLastCalledWith("outside");
+  } finally {
+    release();
+    platform.mockRestore();
+  }
 });
