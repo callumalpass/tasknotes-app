@@ -372,10 +372,14 @@ export class NextMutations {
         confirmed: operation.confirmed,
       };
       // A rejected template/read/model validation is not an uncertain write.
+      const validate = recovering
+        ? undefined
+        : await operation.guardPreparation?.(signal);
       const submit = recovering
         ? null
         : await operation.prepare(pending.id, signal);
       signal.throwIfAborted();
+      validate?.();
       if (submit && typeof submit !== "function") return submit.value;
       this.pending = pending;
       let receipt: Receipt;

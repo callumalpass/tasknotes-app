@@ -3462,6 +3462,8 @@ export class NextTaskRepository implements TaskRepository {
             signal,
             recordId,
           );
+          if (model.archiveDestination(task, archived))
+            throw collectionChanged();
           if (task.archived === archived) return { value: task };
           const next = model.update(
             task,

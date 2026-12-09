@@ -746,6 +746,54 @@ it("does not archive with settings retired during the task read", async () => {
   ).toMatch(/^New\//);
 });
 
+it("rechecks the archive destination after the file moves", async () => {
+  const f = await fixture();
+  const settings = seedRecord(f.replica, {
+    path: "_mdbase/settings/dev.tasknotes.md",
+    types: ["tasknotes-settings"],
+    frontmatter: {
+      app: "dev.tasknotes",
+      scope: "collection",
+      settings_version: 1,
+      archive_folder: "Old",
+      move_on_archive: true,
+    },
+  });
+  await f.repository.initialize();
+  const originalSubmit = f.client.submit.bind(f.client);
+  const submit = vi
+    .spyOn(f.client, "submit")
+    .mockImplementationOnce(async (ops, options) => {
+      const renamed = await originalSubmit(ops, options);
+      await renamed.confirmed;
+      await (
+        await f.client.update(settings.id, { patch: { archive_folder: "New" } })
+      ).confirmed;
+      await vi.waitFor(async () =>
+        expect((await f.repository.taskConfiguration()).archive.folder).toBe(
+          "New",
+        ),
+      );
+      return renamed;
+    });
+  const taskId = String(f.record.frontmatter.id);
+  await expect(f.repository.setArchived(taskId, true)).rejects.toMatchObject({
+    reason: "collection_changed",
+  });
+  expect(submit.mock.calls.map(([ops]) => ops.map((op) => op.kind))).toEqual([
+    ["rename"],
+    ["update"],
+  ]);
+  expect(await f.repository.get(taskId)).toMatchObject({
+    archived: false,
+    path: expect.stringMatching(/^Old\//),
+  });
+  expect(await f.repository.setArchived(taskId, true)).toMatchObject({
+    archived: true,
+    path: expect.stringMatching(/^New\//),
+  });
+});
+
 it("reads the latest task and captures edits while a UI notification is pending", async () => {
   const f = await fixture(false, true);
   await f.repository.initialize();
