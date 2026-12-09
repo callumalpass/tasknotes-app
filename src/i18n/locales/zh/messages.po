@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "重复间隔"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "重复任务"
 
@@ -5644,6 +5645,10 @@ msgstr "已登录。接下来请连接你的日历。"
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "跳过"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "跳过实例"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "未保存的任务更改"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "取消跳过"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "取消跳过实例"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "Repeat interval"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Repeating task"
 
@@ -5644,6 +5645,10 @@ msgstr "Signed in. Connect your calendars next."
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Skip"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Skip instance"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "Unsaved task edits"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Unskip"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Unskip instance"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

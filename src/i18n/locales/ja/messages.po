@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "繰り返しの間隔"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "繰り返しタスク"
 
@@ -5644,6 +5645,10 @@ msgstr "ログインしました。次にカレンダーを接続してくださ
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "スキップ"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "この回をスキップ"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "タスクの未保存の変更"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "スキップを取り消す"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "この回のスキップを解除"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

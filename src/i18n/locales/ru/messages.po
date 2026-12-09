@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "Интервал повторения"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Повторяющаяся задача"
 
@@ -5644,6 +5645,10 @@ msgstr "Вход выполнен. Теперь подключите кален�
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Пропустить"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Пропустить экземпляр"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "Несохранённые изменения задачи"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Восстановить пропущенное"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Отменить пропуск экземпляра"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

@@ -62,6 +62,7 @@ it.each(scenarios)(
         { id: "series", now: "2024-02-25T00:00:00Z" },
       );
       const histories = new Map<string, "toggle" | "skip">();
+      let expectedDueDay: string = days[0];
       for (const [step, instantDay] of utcDays.entries()) {
         const currentDate = days[step]!;
         const nextDate = days[step + 1]!;
@@ -77,6 +78,9 @@ it.each(scenarios)(
           expect(model[action](model.read(task), context), message).toEqual(
             updated,
           );
+          const previousScheduledDay = histories.has(currentDate)
+            ? nextDate
+            : currentDate;
           if (histories.get(currentDate) === action)
             histories.delete(currentDate);
           else histories.set(currentDate, action);
@@ -84,7 +88,18 @@ it.each(scenarios)(
             ? nextDate
             : currentDate;
           expect(updated.scheduled, message).toBe(`${scheduledDay}T09:00`);
-          expect(updated.due, message).toBe(`${scheduledDay}T10:00`);
+          // The plugin measures a skip's due offset from the selected occurrence.
+          // Unskipping can move the schedule back while leaving the due day in place.
+          const offsetBase =
+            action === "skip" ? currentDate : previousScheduledDay;
+          expectedDueDay = new Date(
+            Date.parse(expectedDueDay) +
+              Date.parse(scheduledDay) -
+              Date.parse(offsetBase),
+          )
+            .toISOString()
+            .slice(0, 10);
+          expect(updated.due, message).toBe(`${expectedDueDay}T10:00`);
           const reloaded = model.read(updated);
           expect(reloaded.completeInstances, message).toEqual(
             [...histories]
