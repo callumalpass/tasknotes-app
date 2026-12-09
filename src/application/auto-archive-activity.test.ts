@@ -150,6 +150,65 @@ describe("AutoArchiveActivity", () => {
     expect(store.schedules).toEqual([]);
   });
 
+  it("stops retrying a refused archive across reconciliation and restart", async () => {
+    const task = makeTask({ status: "done", completed: true });
+    const repository = taskRepository([task]);
+    const archive = vi.spyOn(repository, "setArchived").mockRejectedValue(
+      Object.assign(new Error("Invalid archive request"), {
+        code: "invalid_request",
+      }),
+    );
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const options = {
+      repository,
+      store,
+      clock,
+      configuration: autoArchiveConfiguration,
+      onError: vi.fn(),
+    };
+    const first = new AutoArchiveActivity(options);
+    await first.start();
+    clock.advance(5 * 60_000);
+    await first.reconcile();
+    expect(archive).toHaveBeenCalledOnce();
+    first.dispose();
+
+    clock.advance(6 * 60_000);
+    const restarted = new AutoArchiveActivity(options);
+    await restarted.start();
+    await restarted.reconcile();
+    expect(archive).toHaveBeenCalledOnce();
+    expect(task.archived).toBe(false);
+    restarted.dispose();
+  });
+
+  it("holds a scheduled archive if a previous capture was refused before its timer fires", async () => {
+    const task = makeTask({ status: "done", completed: true });
+    const repository = taskRepository([task]);
+    const archive = vi.spyOn(repository, "setArchived");
+    repository.autoArchiveRefused = vi
+      .fn()
+      .mockReturnValueOnce(false)
+      .mockReturnValue(true);
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const activity = new AutoArchiveActivity({
+      repository,
+      store,
+      clock,
+      configuration: autoArchiveConfiguration,
+    });
+    await activity.start();
+    clock.advance(5 * 60_000);
+    await activity.reconcile();
+    expect(archive).not.toHaveBeenCalled();
+    expect(store.schedules).toEqual([
+      expect.objectContaining({ refused: true }),
+    ]);
+    activity.dispose();
+  });
+
   it("restarts the debounce when a watched task revision changes", async () => {
     const task = makeTask({ status: "done", completed: true });
     const clock = new ManualClock();

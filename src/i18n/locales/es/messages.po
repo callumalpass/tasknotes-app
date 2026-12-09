@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "Se requiere aprobación"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "Cambiar contraseña"
 msgid "Change recovery password"
 msgstr "Cambiar contraseña de recuperación"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "Cambio rechazado"
@@ -1409,6 +1411,7 @@ msgstr "No se pudieron guardar los cambios. Mantén esta página abierta e inté
 msgid "Changes every occurrence"
 msgstr "Cambios en cada repetición"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "cambios pendientes de revisión"
@@ -1695,6 +1698,7 @@ msgstr "Orden de la colección"
 msgid "Collection order is used."
 msgstr "Se usa el orden de la colección."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "Dirección"
 msgid "Disabled in system settings"
 msgstr "Desactivado en la configuración del sistema"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "Descartar"
@@ -2419,6 +2424,7 @@ msgstr "¿Desconectar esta pestaña? Copia primero los cambios sin guardar. Nece
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "Se repite"
 msgid "Restart TaskNotes"
 msgstr "Reiniciar TaskNotes"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "Restaurar"
@@ -5081,6 +5088,7 @@ msgstr "Reanudando…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "Reintentar"

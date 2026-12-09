@@ -830,6 +830,9 @@ export function AppShell() {
         <CollectionWriteStatus
           repository={repository}
           connection={connection}
+          onReviewCollection={() =>
+            navigate({ page: "more", section: "collection" })
+          }
           onReview={(target) => {
             // An editor already showing this record presents its own resolution.
             if (requestRecordWriteReview(target)) return;
