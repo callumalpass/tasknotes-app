@@ -12,6 +12,7 @@ const context = {
   isKnownTask: (id: string) => id === "indexed",
   viewTypes: new Set(["custom-base"]),
   viewSources: new Set(["source"]),
+  definitionPaths: new Set(["custom/task.md"]),
   settingsId: "settings",
   scanning: false,
   discovering: false,
@@ -69,6 +70,10 @@ describe("collection change evidence", () => {
         "_types/t",
         "_contracts/c",
         "_schemas/s",
+        "_mdbase/types/t",
+        "_mdbase/contracts/c",
+        "_mdbase/schemas/s",
+        "custom/task.md",
       ].map((path) => ({ path })),
     ])
       expect(classify([c]).model).toBe(true);

@@ -32,6 +32,7 @@ export interface NextTaskCatalog {
   providers: NextTaskProvider[];
   signature: string;
   viewTypes: Set<string>;
+  definitionPaths: Set<string>;
   /** Whether the collection defines the TaskNotes settings type. */
   settingsType: boolean;
 }
@@ -130,6 +131,10 @@ export async function nextTaskCatalog(
         .filter((contract) => contract.id === "obsidian.base")
         .flatMap((contract) => contract.implementedBy),
     ),
+    definitionPaths: new Set([
+      ...catalog.types.map(({ path }) => path),
+      ...catalog.contracts.map(({ path }) => path),
+    ]),
     settingsType: catalog.types.some(
       (type) => type.name === TASKNOTES_SETTINGS_TYPE,
     ),

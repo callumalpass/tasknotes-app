@@ -300,6 +300,7 @@ export class NextTaskRepository implements TaskRepository {
   private catalogReady = false;
   private catalogSignature = "";
   private viewTypes = new Set<string>();
+  private definitionPaths = new Set<string>();
   private resumeCursor?: string;
   private hasLoadedIndex = false;
   /** Two task files claim one portable id. Every publishing path refuses it
@@ -458,15 +459,20 @@ export class NextTaskRepository implements TaskRepository {
   private readonly changeWindow = new CollectionChangeWindow(() => {
     if (this.disposed || this.scope.signal.aborted) return;
     this.notify("data");
+    if (!this.listeners.size) return;
+    const owner = this.scope.signal;
     // Some mounted consumers (including Today counts) only observe metadata.
     // Maintain their loaded index even if no screen requests a task list.
     if (
       (this.hasLoadedIndex || this.identityConflict) &&
-      this.listeners.size &&
       (this.pendingTaskChanges.size || !this.indexReady)
     ) {
-      const owner = this.scope.signal;
       void this.ensureIndex().catch((reason) =>
+        this.noteOperationFailure(reason, owner),
+      );
+    } else if (!this.initialization) {
+      // Settings can be open without any screen reading the task index.
+      void this.ensureModel().catch((reason) =>
         this.noteOperationFailure(reason, owner),
       );
     }
@@ -800,6 +806,7 @@ export class NextTaskRepository implements TaskRepository {
   private collectionChanged(batch: wire.ChangesResult) {
     const change = classifyChangeBatch(batch, {
       settingsId: this.settings.getSnapshot().recordId,
+      definitionPaths: this.definitionPaths,
       isTaskType: (name) => this.models.has(name),
       isKnownTask: (id) =>
         this.cache.taskIdForRecord(id) !== undefined ||
@@ -972,10 +979,15 @@ export class NextTaskRepository implements TaskRepository {
             // The record is read first: its fields win over the type binding's.
             const settings = await this.settings.reload(signal);
             signal.throwIfAborted();
-            const { providers, settingsType, signature, viewTypes } =
-              await nextTaskCatalog(this.client, signal, {
-                settings: settings.frontmatter,
-              });
+            const {
+              providers,
+              settingsType,
+              signature,
+              viewTypes,
+              definitionPaths,
+            } = await nextTaskCatalog(this.client, signal, {
+              settings: settings.frontmatter,
+            });
             signal.throwIfAborted();
             if (this.initialization?.pending !== loading)
               throw collectionChanged();
@@ -985,8 +997,8 @@ export class NextTaskRepository implements TaskRepository {
               [...viewTypes].some((type) => !this.viewTypes.has(type));
             this.catalogSignature = signature;
             this.viewTypes = viewTypes;
+            this.definitionPaths = definitionPaths;
             this.settingsType = settingsType;
-            const previousTimezone = this.timezone;
             this.timezone = providers[0]?.model.config.timezone;
             this.providers = providers;
             this.models = new Map(providers.map((p) => [p.typeName, p.model]));
@@ -1000,8 +1012,7 @@ export class NextTaskRepository implements TaskRepository {
               this.invalidateDataGeneration();
             }
             this.reached(false);
-            if (this.timezone !== previousTimezone)
-              this.notify("configuration");
+            if (modelChanged) this.notify("configuration");
             return this.modelGeneration;
           })
           .catch((reason) => {

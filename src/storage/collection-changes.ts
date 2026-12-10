@@ -9,11 +9,14 @@ const settingsPaths = new Set([
   appSettingsPath(tasknotesSettingsDefinition.app),
   legacyAppSettingsPath(tasknotesSettingsDefinition.app),
 ]);
+const definitionDirectory =
+  /^(?:_(types|contracts|schemas)|_mdbase\/(types|contracts|schemas|_schemas))\//;
 
 export function classifyChangeBatch(
   batch: wire.ChangesResult,
   context: {
     settingsId?: string;
+    definitionPaths: ReadonlySet<string>;
     isTaskType(name: string): boolean;
     isKnownTask(id: string): boolean;
     viewTypes: ReadonlySet<string>;
@@ -43,7 +46,8 @@ export function classifyChangeBatch(
       id === context.settingsId ||
       settingsPaths.has(path) ||
       path === "mdbase.yaml" ||
-      /^_(types|contracts|schemas)\//.test(path);
+      context.definitionPaths.has(path) ||
+      definitionDirectory.test(path);
     const record = entity !== "file";
     views ||=
       path.endsWith(".base") ||

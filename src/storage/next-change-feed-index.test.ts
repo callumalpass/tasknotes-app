@@ -3,6 +3,7 @@ import {
   parseFrontmatter,
   serializeMarkdownDocument,
 } from "@tasknotes/model/frontmatter";
+import { patchTaskNotesMdbaseTypeSettings } from "@tasknotes/model/mdbase";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   nextTaskFixture,
@@ -803,6 +804,67 @@ it("rescans when a revisionless task definition changes only its match glob", as
   expect(await f.repository.refresh()).toMatchObject({ removed: 1 });
   expect(f.query).toHaveBeenCalledOnce();
 });
+
+it.each(["_types/task.md", "_mdbase/types/task.md", "custom/types/task.md"])(
+  "publishes new workflow choices after an external type edit at %s",
+  async (path) => {
+    const f = await fixture(false, true);
+    const source = await f.client.resources.get("_types/task.md");
+    f.catalog.types[0]!.path = path;
+    f.replica.seedResource(path, source.text!);
+    await f.repository.initialize({ deferTaskIndex: true });
+    expect((await f.repository.taskConfiguration()).defaults.status).toBe(
+      "open",
+    );
+    const changed = vi.fn();
+    f.repository.subscribe(changed);
+    f.query.mockClear();
+
+    const { frontmatter, body } = parseFrontmatter(source.text!);
+    const statuses = [
+      { value: "backlog", label: "Backlog" },
+      { value: "todo", label: "To Do" },
+      { value: "done", label: "Done" },
+      { value: "cancelled", label: "Cancelled" },
+    ].map((status) => ({
+      ...status,
+      color: "#808080",
+      isCompleted: status.value === "done",
+    }));
+    const priorities = [
+      { value: "later", label: "Later", color: "#808080" },
+      { value: "urgent", label: "Urgent", color: "#aa5500" },
+    ];
+    const updated = patchTaskNotesMdbaseTypeSettings(frontmatter, {
+      statuses,
+      priorities,
+      defaultStatus: "todo",
+      defaultPriority: "later",
+    });
+    f.replica.seedResource(path, serializeMarkdownDocument(updated, body));
+    f.push([
+      { id: "task-definition", path, entity: "file", kind: "put", version: 2 },
+    ]);
+
+    // Settings can be the only open screen. It learns about the new model
+    // without a manual refresh or a task list prompting an index read.
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenCalledWith({ kind: "configuration" }),
+    );
+    const configuration = await f.repository.taskConfiguration();
+    expect(configuration.statuses).toMatchObject(statuses);
+    expect(configuration.priorities).toEqual(
+      expect.arrayContaining(
+        priorities.map((priority) => expect.objectContaining(priority)),
+      ),
+    );
+    expect(configuration.defaults).toMatchObject({
+      status: "todo",
+      priority: "later",
+    });
+    expect(f.query).not.toHaveBeenCalled();
+  },
+);
 
 it("invalidates empty discovery for an unknown untyped view source", async () => {
   const f = await fixture(false, true);
