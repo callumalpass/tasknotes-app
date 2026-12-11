@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { cleanup, fireEvent, render, screen } from "../test/render";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChoiceOptions } from "./choice-options";
@@ -135,4 +136,38 @@ it("filters arbitrary options immediately and chooses the active enabled match",
   expect(screen.getByRole("status")).toHaveTextContent("No matches");
   fireEvent.keyDown(filter, { key: "Enter" });
   expect(choose).toHaveBeenCalledTimes(2);
+});
+
+it("opens a 12-option status sheet on Android without focusing the filter", () => {
+  const platform = vi
+    .spyOn(Capacitor, "getPlatform")
+    .mockReturnValue("android");
+  const choose = vi.fn();
+  try {
+    render(
+      <ChoiceOptions
+        label="Status"
+        value="0"
+        options={Array.from({ length: 12 }, (_, index) => ({
+          value: String(index),
+          label: `Status ${index}`,
+        }))}
+        onChoose={choose}
+      />,
+    );
+
+    const selected = screen.getByRole("option", { selected: true });
+    const filter = screen.getByRole("combobox", { name: "Filter Status" });
+    expect(selected).toHaveFocus();
+    expect(filter).not.toHaveFocus();
+    fireEvent.keyDown(selected, { key: "ArrowDown" });
+    expect(screen.getByRole("option", { name: /^Status 1$/ })).toHaveFocus();
+
+    filter.focus();
+    fireEvent.change(filter, { target: { value: "Status 11" } });
+    fireEvent.keyDown(filter, { key: "Enter" });
+    expect(choose).toHaveBeenCalledWith("11");
+  } finally {
+    platform.mockRestore();
+  }
 });

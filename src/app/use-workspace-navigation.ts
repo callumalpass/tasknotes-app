@@ -6,9 +6,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import { setOpenTask } from "./open-task";
-import { nativeBackAction } from "../native/navigation";
+import { dismissTopOverlay } from "../components/overlays/overlay-stack";
 import { isSettingsSection, type SettingsSection } from "./settings-sections";
 import {
   navigationMotion,
@@ -22,6 +23,12 @@ export type Route =
   | { page: "task"; id: string; occurrence?: string };
 export type TaskNavigationTarget = { id: string; occurrence?: string };
 export type WorkspaceRoute = Exclude<Route, { page: "task" }>;
+
+type WorkspaceHistoryEntry = {
+  directScope?: string;
+  taskPanel?: boolean;
+  androidBack?: { from: string; reopenMore: boolean };
+};
 
 export function bindDirectRoute(scope: string): void {
   if (history.state?.directScope !== scope)
@@ -54,8 +61,9 @@ export function useHistoryLeaveGuard(blocked: boolean, onBlocked: () => void) {
 // Navigation owns the mounted workspace, history, and detail return target.
 // Capture and notices intentionally remain with the shell.
 export function useWorkspaceNavigation(
-  navigationViews: readonly { key: string }[],
+  reopenMoreMenu?: RefObject<(() => void) | null>,
 ) {
+  const android = Capacitor.getPlatform() === "android";
   const [route, setRoute] = useState<Route>(() => parseRoute());
   const [workspaceRoute, setWorkspaceRoute] = useState<WorkspaceRoute>(() => {
     const initial = parseRoute();
@@ -71,6 +79,9 @@ export function useWorkspaceNavigation(
   } | null>(null);
   const currentRouteUrl = routeUrl(route);
   const routeRef = useRef(route);
+  const historyEntry = useRef<WorkspaceHistoryEntry | null>(history.state);
+  const androidTraversal =
+    useRef<WorkspaceHistoryEntry["androidBack"]>(undefined);
   const directScope = useRef<string | undefined>(
     import.meta.env.MODE === "self-hosted"
       ? history.state?.directScope
@@ -110,41 +121,54 @@ export function useWorkspaceNavigation(
   useEffect(() => {
     const pop = (event: PopStateEvent) => {
       if (directScope.current) bindDirectRoute(directScope.current);
+      const traversal = androidTraversal.current;
+      androidTraversal.current = undefined;
       if ([...leaveGuards].some((blocked) => blocked())) {
-        const current = routeRef.current;
         window.history.pushState(
-          directScope.current
-            ? {
-                directScope: directScope.current,
-                taskPanel: current.page === "task",
-              }
-            : current.page === "task"
-              ? { taskPanel: true }
-              : null,
+          historyEntry.current,
           "",
-          routeUrl(current),
+          routeUrl(routeRef.current),
         );
         return;
       }
+      historyEntry.current = history.state;
       const next = parseRoute();
+      const previous = routeRef.current;
+      routeRef.current = next;
       const apply = () => {
         setRoute(next);
         if (next.page !== "task") setWorkspaceRoute(next);
+        if (traversal?.reopenMore) reopenMoreMenu?.current?.();
       };
       // A browser swipe-back has already animated the change.
       if (event.hasUAVisualTransition) apply();
       else
-        transitionNavigation(navigationMotion(routeRef.current, next), apply, {
+        transitionNavigation(navigationMotion(previous, next), apply, {
           traversal: true,
         });
     };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
-  }, []);
+  }, [reopenMoreMenu]);
 
   const navigate = useCallback(
-    (next: Route, replace = false, order?: readonly TaskNavigationTarget[]) => {
-      if (next.page === "task" && (route.page !== "task" || order)) {
+    (
+      next: Route,
+      replace = false,
+      order?: readonly TaskNavigationTarget[],
+      fromMoreMenu = false,
+    ) => {
+      const current = routeRef.current;
+      const url = routeUrl(next);
+      if (
+        android &&
+        !replace &&
+        !fromMoreMenu &&
+        next.page !== "task" &&
+        url === routeUrl(current)
+      )
+        return;
+      if (next.page === "task" && (current.page !== "task" || order)) {
         // Presentations may supply their full order, including virtual rows.
         // Search and other small lists use their rendered reading order.
         const rows =
@@ -170,61 +194,66 @@ export function useWorkspaceNavigation(
         );
       }
       if (next.page !== "task") setTaskOrder([]);
-      const url = routeUrl(next);
       // Choosing another task swaps the open panel's entry, so Back closes the
       // panel instead of revisiting earlier selections. `taskPanel` marks an
       // entry pushed over the workspace and survives the swap.
-      if (next.page === "task" && route.page === "task") replace = true;
-      const state =
-        next.page !== "task"
-          ? null
-          : {
-              taskPanel: replace
-                ? Boolean(window.history.state?.taskPanel)
-                : true,
-            };
-      const entry = directScope.current
-        ? { ...state, directScope: directScope.current }
-        : state;
+      if (next.page === "task" && current.page === "task") replace = true;
+      const state: WorkspaceHistoryEntry = {};
+      if (next.page === "task")
+        state.taskPanel = replace ? Boolean(history.state?.taskPanel) : true;
+      if (directScope.current) state.directScope = directScope.current;
+      if (android) {
+        const back = replace
+          ? historyEntry.current?.androidBack
+          : { from: routeUrl(current), reopenMore: fromMoreMenu };
+        if (back) state.androidBack = back;
+      }
+      const entry = Object.keys(state).length ? state : null;
       if (replace) window.history.replaceState(entry, "", url);
       else window.history.pushState(entry, "", url);
-      if (next.page === "task" && route.page !== "task")
+      historyEntry.current = entry;
+      routeRef.current = next;
+      if (next.page === "task" && current.page !== "task")
         taskReturn.current = {
           element:
             document.activeElement instanceof HTMLElement
               ? document.activeElement
               : null,
           scrollY: window.scrollY,
-          workspaceUrl: routeUrl(route),
+          workspaceUrl: routeUrl(current),
         };
-      transitionNavigation(navigationMotion(route, next), () => {
+      transitionNavigation(navigationMotion(current, next), () => {
         if (next.page !== "task") setWorkspaceRoute(next);
-        else if (route.page !== "task") setWorkspaceRoute(route);
+        else if (current.page !== "task") setWorkspaceRoute(current);
         setRoute(next);
         if (next.page !== "task") window.scrollTo({ top: 0, left: 0 });
       });
     },
-    [route],
+    [android],
   );
-  const navigateRef = useRef(navigate);
-  const navigationViewKeysRef = useRef(navigationViews.map((view) => view.key));
-  useEffect(() => {
-    routeRef.current = route;
-    navigateRef.current = navigate;
-    navigationViewKeysRef.current = navigationViews.map((view) => view.key);
-  }, [navigate, navigationViews, route]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!android) return;
     let disposed = false;
     let remove: (() => Promise<void>) | undefined;
-    void CapacitorApp.addListener("backButton", () => {
-      const action = nativeBackAction(
-        routeRef.current,
-        navigationViewKeysRef.current,
-      );
-      if (action === "back") window.history.back();
-      else if (action === "home") navigateRef.current({ page: "home" }, true);
+    void CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+      // Android consumes Back while the soft keyboard is visible. Once the
+      // gesture reaches Capacitor, dismiss a single app layer or go back.
+      if (disposed || dismissTopOverlay() || androidTraversal.current) return;
+      if ([...leaveGuards].some((blocked) => blocked())) return;
+
+      const back = historyEntry.current?.androidBack;
+      if (canGoBack && back) {
+        androidTraversal.current = back;
+        window.history.back();
+        return;
+      }
+
+      // A directly opened route has no TaskNotes entry behind it.
+      const current = routeRef.current;
+      if (current.page === "more" && current.section)
+        navigate({ page: "more" }, true);
+      else if (current.page !== "home") navigate({ page: "home" }, true);
       else void CapacitorApp.exitApp();
     }).then((handle) => {
       if (disposed) void handle.remove();
@@ -234,9 +263,23 @@ export function useWorkspaceNavigation(
       disposed = true;
       void remove?.();
     };
-  }, []);
+  }, [android, navigate]);
 
-  return { route, workspaceRoute, navigate, detailRef, taskOrder };
+  function backToSettingsOverview() {
+    const overview = { page: "more" } as const;
+    if (historyEntry.current?.androidBack?.from === routeUrl(overview))
+      window.history.back();
+    else navigate(overview, true);
+  }
+
+  return {
+    route,
+    workspaceRoute,
+    navigate,
+    detailRef,
+    taskOrder,
+    backToSettingsOverview,
+  };
 }
 
 function parseRoute(): Route {

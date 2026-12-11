@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { t as translate } from "@lingui/core/macro";
 import { t, plural } from "@lingui/core/macro";
 import { useLingui, Trans } from "@lingui/react/macro";
@@ -59,6 +60,7 @@ export function ScratchpadScreen({
   const { t } = useLingui();
   const { repository } = useRepository();
   const [currentDocument, setCurrentDocument] = useState<ScratchpadDocument>();
+  const [focusDocumentId, setFocusDocumentId] = useState<string>();
   const [historyItems, setHistoryItems] = useState<ScratchFeedItem[]>([]);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [expandedImageIds, setExpandedImageIds] = useState<Set<string>>(
@@ -295,6 +297,7 @@ export function ScratchpadScreen({
       });
       revealBottom.current = true;
       setCurrentDocument(result.current);
+      setFocusDocumentId(result.current.id);
       setHistoryItems((existing) => [
         { kind: "scratchpad", ...result.previous },
         ...existing.filter((item) => item.id !== current.id),
@@ -707,6 +710,7 @@ export function ScratchpadScreen({
       revealBottom.current = true;
       stickToBottom.current = true;
       setCurrentDocument(result.current);
+      setFocusDocumentId(result.current.id);
       setHistoryItems((items) => [
         { kind: "scratchpad", ...result.previous },
         ...items.filter(
@@ -741,6 +745,11 @@ export function ScratchpadScreen({
   const note = (document: ScratchpadDocument, isCurrent = false) => (
     <ScratchpadNote
       key={document.id}
+      autoFocus={
+        isCurrent &&
+        (Capacitor.getPlatform() !== "android" ||
+          focusDocumentId === document.id)
+      }
       initialDocument={document}
       isCurrent={isCurrent}
       onOpenTask={onOpenTask}

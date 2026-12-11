@@ -25,9 +25,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 import { WaitingForComputerContext } from "./connection-notice";
 import { createPortal } from "react-dom";
@@ -240,8 +242,15 @@ export function AppShell() {
     moveNavigationView,
   } = useNavigationViews();
   const navigationCounts = useNavigationTaskCounts(navigationViews);
-  const { route, workspaceRoute, navigate, detailRef, taskOrder } =
-    useWorkspaceNavigation(navigationViews);
+  const reopenMoreMenu = useRef<(() => void) | null>(null);
+  const {
+    route,
+    workspaceRoute,
+    navigate,
+    detailRef,
+    taskOrder,
+    backToSettingsOverview,
+  } = useWorkspaceNavigation(reopenMoreMenu);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paletteRequest, setPaletteRequest] = useState(0);
   const openCapture = useCallback(() => {
@@ -623,12 +632,10 @@ export function AppShell() {
             calendarPreferences={calendarPreferences}
             section={workspace.page === "more" ? workspace.section : undefined}
             onCalendarPreferencesChange={updateCalendarPreferences}
-            onSection={(section, replace) =>
-              navigate(
-                section ? { page: "more", section } : { page: "more" },
-                replace,
-              )
-            }
+            onSection={(section, replace) => {
+              if (section) navigate({ page: "more", section }, replace);
+              else backToSettingsOverview();
+            }}
           />
         ) : workspace.page === "home" && viewsLoading ? (
           <HomeViewLoading />
@@ -725,7 +732,11 @@ export function AppShell() {
             mode="mobile"
             navigationKeys={navigationKeys}
             views={views ?? []}
+            moreMenuRef={reopenMoreMenu}
             onNavigate={navigate}
+            onNavigateFromMenu={(next) =>
+              navigate(next, false, undefined, true)
+            }
           />
         </nav>
       ) : null}
@@ -1500,7 +1511,9 @@ export function Navigation({
   mode,
   navigationKeys,
   views,
+  moreMenuRef,
   onNavigate,
+  onNavigateFromMenu = onNavigate,
   onMove,
   onCommands,
   todayCounts,
@@ -1516,7 +1529,9 @@ export function Navigation({
   mode: "desktop" | "mobile";
   navigationKeys: string[];
   views: TaskView[];
+  moreMenuRef?: RefObject<(() => void) | null>;
   onNavigate(route: Route): void;
+  onNavigateFromMenu?(route: Route): void;
   onMove?(key: string, direction: -1 | 1): void;
   onCommands?(): void;
   todayCounts?: TodayTaskCounts | null;
@@ -1659,9 +1674,13 @@ export function Navigation({
     setMenuPosition(null);
   }
 
+  useImperativeHandle(moreMenuRef, () => () => {
+    if (!menuPosition) openMenu();
+  });
+
   function choose(route: Route) {
     closeMenu();
-    onNavigate(route);
+    onNavigateFromMenu(route);
   }
 
   function openApps() {
