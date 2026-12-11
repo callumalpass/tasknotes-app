@@ -134,7 +134,7 @@ export async function attachTaskNotes(
     }));
   if (!connectorFactory)
     vi.spyOn(client, "describe").mockImplementation(async (input) => {
-      const resource = await client.resources.get("_types/task.md", {
+      const resource = await client.resources.get(catalog.types[0]!.path, {
         signal: input?.signal,
       });
       const definition = parseFrontmatter(resource.text!)
