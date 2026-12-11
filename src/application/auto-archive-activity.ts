@@ -207,7 +207,16 @@ export class AutoArchiveActivity {
 
     let changed = false;
     for (const schedule of due) {
-      const current = await this.repository.get(schedule.taskId);
+      let current: TaskSummary | null;
+      try {
+        current = await this.repository.get(schedule.taskId);
+      } catch (reason) {
+        // A collection event can reconcile before the next timer fires.
+        schedule.archiveAt = this.clock.now() + MINUTE_MS;
+        changed = true;
+        this.onError(asError(reason));
+        continue;
+      }
       if (!current) {
         changed = this.schedules.delete(schedule.taskId) || changed;
         continue;

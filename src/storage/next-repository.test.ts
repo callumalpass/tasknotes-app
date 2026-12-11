@@ -11,6 +11,7 @@ import {
   type TaskCreateIntent,
 } from "../application/ports/task-repository";
 import type { UpdateTaskInput } from "../domain/task";
+import { AutoArchiveActivity } from "../application/auto-archive-activity";
 import { TASKNOTES_REQUEST_BUDGETS } from "../cloud/request-budgets";
 
 const fixtures: Awaited<ReturnType<typeof nextTaskFixture>>[] = [];
@@ -915,6 +916,58 @@ describe("native TaskRepository operations (SDK stand-in, not LAB/Core/Noise)", 
         }),
       ],
     ]);
+  });
+
+  it("processes an overdue auto-archive through separate move and flag mutations", async () => {
+    const f = await fixture({}, true);
+    const task = await f.repository.create({
+      title: "Completed fixture",
+      status: "done",
+    });
+    const config = await f.repository.taskConfiguration();
+    const configuration = () => ({
+      ...config,
+      statuses: config.statuses.map((status) =>
+        status.value === "done"
+          ? { ...status, autoArchive: true, autoArchiveDelay: 5 }
+          : status,
+      ),
+    });
+    const store = {
+      load: async () => [
+        {
+          taskId: task.id,
+          status: task.status,
+          revision: task.revision,
+          updatedAt: task.updatedAt,
+          archiveAt: 0,
+        },
+      ],
+      save: vi.fn(async () => {}),
+    };
+    const onError = vi.fn();
+    const submit = vi.spyOn(f.client, "submit");
+    const activity = new AutoArchiveActivity({
+      repository: f.repository,
+      configuration,
+      store,
+      onError,
+    });
+    try {
+      await activity.start();
+      await activity.reconcile();
+      expect(onError).not.toHaveBeenCalled();
+      expect(
+        submit.mock.calls.map(([ops]) => ops.map((op) => op.kind)),
+      ).toEqual([["rename"], ["update"]]);
+      expect(await f.repository.get(task.id)).toMatchObject({
+        archived: true,
+        path: expect.stringMatching(/^TaskNotes\/Archive\//),
+      });
+      expect(store.save).toHaveBeenLastCalledWith([]);
+    } finally {
+      activity.dispose();
+    }
   });
 
   it("retries a refused archive flag after a confirmed move without renaming twice", async () => {
