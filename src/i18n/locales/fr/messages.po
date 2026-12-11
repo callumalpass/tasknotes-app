@@ -1156,6 +1156,7 @@ msgid "Approval required"
 msgstr "Approbation requise"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1377,6 +1378,7 @@ msgstr "Changer le mot de passe"
 msgid "Change recovery password"
 msgstr "Changer le mot de passe de récupération"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "Modification refusée"
@@ -1410,6 +1412,7 @@ msgstr "Impossible d’enregistrer les modifications. Gardez cette page ouverte 
 msgid "Changes every occurrence"
 msgstr "Modifie chaque occurrence"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "modifications à vérifier"
@@ -1696,6 +1699,7 @@ msgstr "Ordre de la collection"
 msgid "Collection order is used."
 msgstr "L’ordre de la collection est utilisé."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2370,6 +2374,7 @@ msgstr "Sens"
 msgid "Disabled in system settings"
 msgstr "Désactivées dans les paramètres système"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "Abandonner"
@@ -2420,6 +2425,7 @@ msgstr "Déconnecter cet onglet ? Copiez d’abord les modifications non enregis
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5028,6 +5034,7 @@ msgstr "Se répète"
 msgid "Restart TaskNotes"
 msgstr "Redémarrer TaskNotes"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "Restaurer"
@@ -5082,6 +5089,7 @@ msgstr "Reprise en cours…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "Réessayer"

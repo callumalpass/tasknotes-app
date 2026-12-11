@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "Genehmigung erforderlich"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "Passwort ändern"
 msgid "Change recovery password"
 msgstr "Wiederherstellungspasswort ändern"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "Änderung abgelehnt"
@@ -1409,6 +1411,7 @@ msgstr "Änderungen konnten nicht gespeichert werden. Lassen Sie diese Seite ge�
 msgid "Changes every occurrence"
 msgstr "Ändert jedes Vorkommen"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "Änderungen müssen überprüft werden"
@@ -1695,6 +1698,7 @@ msgstr "Sammlungsreihenfolge"
 msgid "Collection order is used."
 msgstr "Die Sammlungsreihenfolge wird verwendet."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "Richtung"
 msgid "Disabled in system settings"
 msgstr "In den Systemeinstellungen deaktiviert"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "Verwerfen"
@@ -2419,6 +2424,7 @@ msgstr "Verbindung für diesen Tab trennen? Kopiere zuerst ungespeicherte Änder
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "Wiederholt sich"
 msgid "Restart TaskNotes"
 msgstr "TaskNotes neu starten"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "Wiederherstellen"
@@ -5081,6 +5088,7 @@ msgstr "Wird fortgesetzt…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "Erneut versuchen"

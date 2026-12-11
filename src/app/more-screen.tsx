@@ -367,9 +367,28 @@ function CollectionSettings({ onImport }: { onImport?: () => void }) {
     error: summaryError,
     retry: retrySummary,
   } = useCollectionSummary();
-  const { connection, lastRefresh, refresh, refreshing } = useRepository();
+  const { connection, lastRefresh, refresh, refreshing, repository } =
+    useRepository();
   const notice = useContext(ConnectionNoticeContext);
   const { collectionUi, changeCollection } = useCollectionGate();
+  const [resolvingWrite, setResolvingWrite] = useState<string>();
+  const [writeChoiceError, setWriteChoiceError] = useState<string>();
+  async function resolveWrite(id: string, action: "retry" | "discard") {
+    setResolvingWrite(id);
+    setWriteChoiceError(undefined);
+    try {
+      if (action === "retry") await repository.retryRefusedWrite?.(id);
+      else await repository.dismissRefusedWrite?.(id);
+    } catch (reason) {
+      setWriteChoiceError(
+        reason instanceof Error
+          ? reason.message
+          : translate({ message: "Change rejected" }),
+      );
+    } finally {
+      setResolvingWrite(undefined);
+    }
+  }
   const [showStorage, setShowStorage] = useStoredFlag(
     "tasknotes:settings-storage-open:v1",
     false,
@@ -478,6 +497,72 @@ function CollectionSettings({ onImport }: { onImport?: () => void }) {
           </button>
         </div>
       )}
+      {connection.refusedWrites?.length ? (
+        <div className="settings-group held-edits">
+          <h3>
+            {connection.refusedWrites.length === 1 ? (
+              <Trans>Change rejected</Trans>
+            ) : (
+              <span>
+                {connection.refusedWrites.length}{" "}
+                <Trans>changes need review</Trans>
+              </span>
+            )}
+          </h3>
+          {connection.refusedWrites.map((write) => (
+            <article className="held-edit" key={write.id}>
+              {write.action === "archive" ? (
+                <h4>
+                  <Trans>Archive</Trans>
+                </h4>
+              ) : null}
+              {write.action === "restore" ? (
+                <h4>
+                  <Trans>Restore</Trans>
+                </h4>
+              ) : null}
+              {write.records.map((record, index) => (
+                <p key={record.path ?? index}>
+                  <strong>{record.title}</strong>
+                  {record.path ? (
+                    <span className="held-edit-path"> {record.path}</span>
+                  ) : null}
+                </p>
+              ))}
+              {write.message ? <p>{write.message}</p> : null}
+              <div className="held-edit-actions">
+                {write.action && repository.retryRefusedWrite ? (
+                  <button
+                    className="text-action"
+                    type="button"
+                    disabled={resolvingWrite !== undefined}
+                    onClick={() => void resolveWrite(write.id, "retry")}
+                  >
+                    <Trans>Retry</Trans>
+                  </button>
+                ) : null}
+                <button
+                  className="text-action"
+                  type="button"
+                  disabled={resolvingWrite !== undefined}
+                  onClick={() => void resolveWrite(write.id, "discard")}
+                >
+                  {write.action ? (
+                    <Trans>Discard</Trans>
+                  ) : (
+                    <Trans>Dismiss</Trans>
+                  )}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : null}
+      {writeChoiceError ? (
+        <p className="inline-error" role="alert">
+          {writeChoiceError}
+        </p>
+      ) : null}
       {connection.heldEdits?.length ? (
         <div className="settings-group">
           <h3>

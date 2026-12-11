@@ -17,6 +17,7 @@ import {
   type BacklinksResult,
   type Receipt,
   type RecordView,
+  type Write,
   type UpdateInput as NativeUpdateInput,
   type wire,
   describeHold,
@@ -50,6 +51,7 @@ import type {
   RepositoryConnectionStatus,
   HeldEdit,
   HeldEditResolution,
+  RefusedCollectionWrite,
   RefreshResult,
 } from "../application/ports/task-repository";
 import type {
@@ -246,6 +248,12 @@ function taskChanges(
   };
 }
 
+interface ArchiveIntent {
+  taskId: string;
+  archived: boolean;
+  recordId: string;
+}
+
 interface CachedTask {
   task: TaskSummary;
   recordId: string;
@@ -311,9 +319,10 @@ export class NextTaskRepository implements TaskRepository {
   private readonly listeners = new Set<(change?: RepositoryChange) => void>();
   private readonly stopLink: () => void;
   private status: RepositoryConnectionStatus = { state: "connecting" };
-  /** The backend's sync position and protected edits, pushed by the client; merged into `connectionStatus()`. */
-  private sync: RepositoryConnectionStatus["sync"];
+  private sync: SyncStatus | undefined;
   private heldEdits: HeldEdit[] = [];
+  private archiveTail: Promise<unknown> = Promise.resolve();
+  private readonly archiveWrites = new Map<string, ArchiveIntent>();
   private readonly stopStatus: () => void;
   private readonly stopLedger: () => void;
   private readonly stopHolds: () => void;
@@ -380,6 +389,16 @@ export class NextTaskRepository implements TaskRepository {
       )
         newest = entry;
     return newest;
+  }
+  autoArchiveRefused(taskId: string): boolean {
+    return this.client.ledger.getSnapshot().rejected.some((entry) => {
+      const intent = this.archiveWrites.get(entry.mutationId);
+      return (
+        intent?.taskId === taskId &&
+        intent.archived &&
+        entry.problem?.code === "invalid_request"
+      );
+    });
   }
   writeRejection(target: RecordWriteTarget): RecordWriteRejection | undefined {
     const id = this.writeRecordId(target);
@@ -522,6 +541,15 @@ export class NextTaskRepository implements TaskRepository {
       () => this.scope.signal,
     );
     this.stopLedger = client.ledger.subscribe(() => {
+      if (this.archiveWrites.size) {
+        const { pending, rejected } = client.ledger.getSnapshot();
+        const unresolved = new Set(
+          [...pending, ...rejected].map((entry) => entry.mutationId),
+        );
+        for (const id of this.archiveWrites.keys()) {
+          if (!unresolved.has(id)) this.archiveWrites.delete(id);
+        }
+      }
       if (!this.disposed && !this.scope.signal.aborted) this.emit("status");
     });
     let syncConnection = client.status?.connection;
@@ -532,11 +560,7 @@ export class NextTaskRepository implements TaskRepository {
         syncConnection !== "online" &&
         status.connection === "online";
       syncConnection = status.connection;
-      this.sync = {
-        text: syncStatusText(status),
-        pending: status.pending,
-        held: status.holds,
-      };
+      this.sync = status;
       // A local replica's change watch stays active while its upstream is
       // offline. Native sync recovery must reopen failed READ models too.
       if (
@@ -3366,63 +3390,129 @@ export class NextTaskRepository implements TaskRepository {
     );
   }
   async setArchived(id: string, archived: boolean): Promise<Task> {
-    let recordId = this.cache.get(id)?.recordId;
-    return this.mutations.runRecord(
+    return this.writeArchive(id, archived, this.cache.get(id)?.recordId);
+  }
+
+  private writeArchive(
+    id: string,
+    archived: boolean,
+    recordId?: string,
+  ): Promise<Task> {
+    const owner = this.scope.signal;
+    const result = this.archiveTail.then(() =>
+      this.archiveTaskRecord(id, archived, recordId, owner),
+    );
+    this.archiveTail = result.catch(() => {});
+    return result;
+  }
+
+  private async archiveTaskRecord(
+    id: string,
+    archived: boolean,
+    recordId: string | undefined,
+    owner: AbortSignal,
+  ): Promise<Task> {
+    // The authority forbids naming the record twice in one batch. Confirm the
+    // guarded rename (including link updates) before changing the task's flag.
+    recordId = await this.mutations.run(
       {
-        recordIds: () => (recordId ? [recordId] : []),
-        ack: (receipt, signal) =>
-          this.acknowledgeTasks(
-            receipt,
+        key: JSON.stringify(["task:archive-move", id, archived]),
+        guardPreparation: this.guardTaskModel,
+        prepare: async (mutationId, signal) => {
+          const { record, task, model } = await this.current(
+            id,
             signal,
-            recordId ? [[recordId, id]] : [],
-          ),
+            recordId,
+          );
+          recordId = record.id;
+          const destination = model.archiveDestination(task, archived);
+          if (!destination) return { value: record.id };
+          return () =>
+            this.trackArchive(
+              this.client.submit(
+                [
+                  {
+                    kind: "rename",
+                    id: record.id,
+                    from: record.path,
+                    to: destination,
+                    ifRevision: record.revision,
+                    updateRefs: true,
+                  },
+                ],
+                { mutationId, signal },
+              ),
+              { taskId: id, archived, recordId: record.id },
+            );
+        },
+        confirmed: async () => recordId!,
+      },
+      owner,
+    );
+    return await this.mutations.runRecord(
+      {
+        recordIds: () => [recordId!],
+        ack: (receipt, signal) =>
+          this.acknowledgeTasks(receipt, signal, [[recordId!, id]]),
         key: JSON.stringify(["task:archive", id, archived]),
         guardPreparation: this.guardTaskModel,
         prepare: async (mutationId, signal) => {
-          const current = await this.current(id, signal, recordId);
-          recordId = current.record.id;
-          const next = current.model.update(
-            current.task,
+          const { record, task, model } = await this.current(
+            id,
+            signal,
+            recordId,
+          );
+          if (model.archiveDestination(task, archived))
+            throw collectionChanged();
+          if (task.archived === archived) return { value: task };
+          const next = model.update(
+            task,
             { archived },
             { now: new Date().toISOString() },
           );
-          const destination = current.model.archiveDestination(next, archived);
-          const ops: wire.Op[] = [
-            this.client.updateOp(
-              current.record,
-              taskChanges(current.record, current.task, next),
-            ),
-          ];
-          if (destination && destination !== current.record.path)
-            ops.push({
-              kind: "rename",
-              id: current.record.id,
-              from: current.record.path,
-              to: destination,
-              updateRefs: true,
-            });
-          // One atomic mutation; a retry cannot repeat the archive patch before
-          // recovering an uncertain rename. The update carries the observed CAS.
-          return async () =>
-            this.client.submit(ops, {
-              mutationId,
-              signal,
-              wait: "pending",
-              include: { body: true, document: true, effective: true },
-            });
-        },
-        confirmed: async (_r, signal) => {
-          if (!recordId)
-            throw new Error(
-              "The archived native record identity was not retained.",
+          return () =>
+            this.trackArchive(
+              this.client.update(
+                record,
+                {
+                  ...taskChanges(record, task, next),
+                  requireLive: true,
+                },
+                {
+                  mutationId,
+                  signal,
+                  wait: "pending",
+                  include: { body: true, document: true, effective: true },
+                },
+              ),
+              { taskId: id, archived, recordId: record.id },
             );
-          const saved = await this.readSavedTask(recordId, signal);
+        },
+        confirmed: async (_receipt, signal) => {
+          const saved = await this.readSavedTask(recordId!, signal);
           this.emit("data");
           return saved;
         },
       },
-      this.scope.signal,
+      owner,
     );
+  }
+
+  private async trackArchive(
+    write: Promise<Write>,
+    intent: ArchiveIntent,
+  ): Promise<Write> {
+    const result = await write;
+    const { receipt } = result;
+    if (
+      receipt.state === "pending" ||
+      (receipt.state === "rejected" &&
+        receipt.problem?.code === "invalid_request")
+    ) {
+      this.archiveWrites.set(receipt.mutation, intent);
+      this.emit("status");
+    }
+    return result;
   }
   async delete(
     id: string,
@@ -4518,14 +4608,104 @@ export class NextTaskRepository implements TaskRepository {
   }
   async connectionStatus(): Promise<RepositoryConnectionStatus> {
     if (typeof this.authority !== "string") return this.status;
+    const writes = this.client.ledger.getSnapshot();
+    const pending = Math.max(this.sync?.pending ?? 0, writes.pending.length);
+    const refused = writes.rejected.filter(
+      (entry) => entry.problem?.code !== "outcome_unknown",
+    );
+    const refusedWrites: RefusedCollectionWrite[] = [];
+    if (refused.length) {
+      const tasksByRecord = new Map(
+        [...this.cache.values()].map(({ recordId, task }) => [recordId, task]),
+      );
+      for (const entry of refused) {
+        const archive =
+          entry.problem?.code === "invalid_request"
+            ? this.archiveWrites.get(entry.mutationId)
+            : undefined;
+        refusedWrites.push({
+          id: entry.mutationId,
+          ...(archive
+            ? { action: archive.archived ? "archive" : "restore" }
+            : {}),
+          records: entry.records.map((id) => {
+            const task = tasksByRecord.get(id);
+            return task
+              ? { title: task.title, path: task.path }
+              : { title: id };
+          }),
+          message: entry.problem?.message,
+        });
+      }
+    }
     return {
       ...this.status,
-      ...(this.sync ? { sync: this.sync } : {}),
-      ...(this.client.ledger.getSnapshot().saveState === "saved_on_device"
+      ...(this.sync
+        ? {
+            sync: {
+              text: syncStatusText({ ...this.sync, pending }),
+              pending,
+              held: this.sync.holds,
+            },
+          }
+        : {}),
+      ...(writes.saveState === "saved_on_device"
         ? { savedOnDevice: true }
         : {}),
       ...(this.heldEdits.length ? { heldEdits: this.heldEdits } : {}),
+      ...(refusedWrites.length ? { refusedWrites } : {}),
     };
+  }
+  async retryRefusedWrite(id: string): Promise<void> {
+    const archive = this.archiveWrites.get(id);
+    if (
+      !archive ||
+      !this.client.ledger
+        .getSnapshot()
+        .rejected.some(
+          (entry) =>
+            entry.mutationId === id &&
+            entry.problem?.code === "invalid_request",
+        )
+    )
+      return;
+    this.archiveWrites.delete(id);
+    try {
+      await this.writeArchive(
+        archive.taskId,
+        archive.archived,
+        archive.recordId,
+      );
+      await this.dismissRefusedWrite(id);
+    } catch (reason) {
+      // A fresh terminal receipt replaces the previous rejected attempt.
+      if (reason instanceof RejectedNextMutation && reason.mutationId !== id)
+        await this.dismissRefusedWrite(id);
+      throw reason;
+    } finally {
+      if (
+        this.client.ledger
+          .getSnapshot()
+          .rejected.some((entry) => entry.mutationId === id)
+      ) {
+        this.archiveWrites.set(id, archive);
+        this.emit("status");
+      }
+    }
+  }
+
+  async dismissRefusedWrite(id: string): Promise<void> {
+    const ledger = this.client.ledger;
+    if (
+      ledger
+        .getSnapshot()
+        .rejected.some(
+          (entry) =>
+            entry.mutationId === id &&
+            entry.problem?.code !== "outcome_unknown",
+        )
+    )
+      await ledger.acknowledge(id);
   }
   /** The user's choice for a protected edit: an ordinary change; the list refreshes from the backend's push. */
   async resolveHeldEdit(id: string, how: HeldEditResolution): Promise<void> {

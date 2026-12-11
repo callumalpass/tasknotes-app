@@ -43,11 +43,13 @@ export function CollectionWriteStatus({
   repository,
   connection,
   onReview,
+  onReviewCollection,
   children,
 }: {
   repository: TaskRepository;
   connection: RepositoryConnectionStatus;
   onReview(target: RecordWriteTarget): void;
+  onReviewCollection?(): void;
   children: ReactNode;
 }) {
   const [observed, setObserved] = useState({
@@ -109,7 +111,11 @@ export function CollectionWriteStatus({
         notice={notice}
         problem={problems[0]}
         problemCount={problems.length}
+        refusedCount={connection.refusedWrites?.length}
         onReview={onReview}
+        onReviewCollection={
+          connection.refusedWrites?.length ? onReviewCollection : undefined
+        }
       />
     </WriteStatusContext.Provider>
   );
@@ -140,7 +146,9 @@ export function WriteStatusOverlay({
   notice = null,
   problem,
   problemCount = problem ? 1 : 0,
+  refusedCount = 0,
   onReview,
+  onReviewCollection,
 }: {
   repository: TaskRepository;
   pending: number;
@@ -149,7 +157,9 @@ export function WriteStatusOverlay({
   notice?: ConnectionNotice | null;
   problem?: Entry;
   problemCount?: number;
+  refusedCount?: number;
   onReview?(target: RecordWriteTarget): void;
+  onReviewCollection?(): void;
 }) {
   useLingui();
   const saveWarning = useCollectionSaveWarning();
@@ -167,23 +177,29 @@ export function WriteStatusOverlay({
       : problem.state === "conflicted"
         ? translate({ message: "Conflicting changes" })
         : translate({ message: "Save outcome unknown" })
-    : import.meta.env.MODE === "self-hosted"
-      ? offline || slow
-        ? translate({ message: "Check the collection before trying again." })
-        : syncing
-          ? translate({ message: "Saving…" })
-          : ""
-      : queuedOffline || (!notice && offline)
-        ? translate({ message: "Saved on this device; waiting for sync" })
-        : notice
-          ? connectionNoticeLabel(notice)
-          : slow
-            ? translate({ message: "Sync is taking longer than usual" })
-            : syncing
-              ? translate({ message: "Syncing…" })
-              : "";
+    : refusedCount > 0 && notice !== "outcome_unknown"
+      ? translate({ message: "Change rejected" })
+      : import.meta.env.MODE === "self-hosted"
+        ? offline || slow
+          ? translate({ message: "Check the collection before trying again." })
+          : syncing
+            ? translate({ message: "Saving…" })
+            : ""
+        : queuedOffline || (!notice && offline)
+          ? translate({ message: "Saved on this device; waiting for sync" })
+          : notice
+            ? connectionNoticeLabel(notice)
+            : slow
+              ? translate({ message: "Sync is taking longer than usual" })
+              : syncing
+                ? translate({ message: "Syncing…" })
+                : "";
   const needsAttention = Boolean(
-    problem || (notice && notice !== "reconnecting") || offline || slow,
+    problem ||
+    refusedCount ||
+    (notice && notice !== "reconnecting") ||
+    offline ||
+    slow,
   );
   return (
     <FeedbackNotice>
@@ -207,7 +223,13 @@ export function WriteStatusOverlay({
             {problemCount} <Trans>changes need review</Trans>
           </span>
         ) : null}
-        {problem && onReview ? (
+        {onReviewCollection && message ? (
+          <button type="button" onClick={onReviewCollection}>
+            <Trans context="settings access source label">
+              Collection settings
+            </Trans>
+          </button>
+        ) : problem && onReview ? (
           <button type="button" onClick={() => onReview(problem.target)}>
             <Trans>Review record</Trans>
           </button>

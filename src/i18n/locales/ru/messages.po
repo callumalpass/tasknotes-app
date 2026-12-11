@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "Требуется подтверждение"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "Изменить пароль"
 msgid "Change recovery password"
 msgstr "Изменить пароль восстановления"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "Изменение отклонено"
@@ -1409,6 +1411,7 @@ msgstr "Не удалось сохранить изменения. Не закр
 msgid "Changes every occurrence"
 msgstr "Изменить все повторения"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "изменений требуют проверки"
@@ -1695,6 +1698,7 @@ msgstr "Порядок коллекции"
 msgid "Collection order is used."
 msgstr "Используется порядок коллекции."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "Направление"
 msgid "Disabled in system settings"
 msgstr "Отключено в настройках системы"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "Отбросить"
@@ -2419,6 +2424,7 @@ msgstr "Отключить эту вкладку? Сначала скопиру�
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "Повторяется"
 msgid "Restart TaskNotes"
 msgstr "Перезапустить TaskNotes"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "Восстановить"
@@ -5081,6 +5088,7 @@ msgstr "Возобновление…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "Повторить попытку"

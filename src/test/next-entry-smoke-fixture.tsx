@@ -55,6 +55,7 @@ export interface NextSmokeControl {
     ifRevision?: string;
   }>;
   confirm(): void;
+  rejectPending(): Promise<number>;
   releaseReads(): void;
   records(): Array<{
     id: string;
@@ -167,6 +168,17 @@ async function heldFixture(
     confirm: () => {
       replica.stallConfirmations(false);
       replica.confirmAll();
+    },
+    rejectPending: async () => {
+      const pending = await client.pendingWrites();
+      for (const { receipt } of pending)
+        replica.reject(receipt.mutation, {
+          code: "invalid_request",
+          recovery: "fix_request",
+          reason: "duplicate_batch_path",
+          message: "A batch names one record more than once.",
+        });
+      return pending.length;
     },
     releaseReads: () => {
       control.holdRead = null;
