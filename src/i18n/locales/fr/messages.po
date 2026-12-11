@@ -5009,6 +5009,7 @@ msgid "Repeat interval"
 msgstr "Intervalle de répétition"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Tâche récurrente"
 
@@ -5645,6 +5646,10 @@ msgstr "Connecté. Connectez maintenant vos agendas."
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Ignorer"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Ignorer l''instance"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6652,6 +6657,10 @@ msgstr "Modifications de tâche non enregistrées"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Ne plus ignorer"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Ne plus ignorer l''instance"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

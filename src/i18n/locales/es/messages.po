@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "Intervalo de repetición"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Tarea recurrente"
 
@@ -5644,6 +5645,10 @@ msgstr "Sesión iniciada. Ahora conecta tus calendarios."
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Omitir"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Omitir repetición"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "Cambios de la tarea sin guardar"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Restaurar omisión"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Deshacer omisión de repetición"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

@@ -456,6 +456,60 @@ describe("TaskActions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("skips from the ordinary detail menu and restores the date after the series advances", async () => {
+    const day = todayString();
+    const tomorrow = shiftTaskDate(day, 1);
+    task = await repository.update(task.id, {
+      recurrence: `DTSTART:${day.replaceAll("-", "")};FREQ=DAILY`,
+      scheduled: day,
+    });
+    const journal = new MemoryMutationJournal();
+    const beforeAction = vi.fn().mockResolvedValue(undefined);
+    const onToggle = vi.fn();
+    const detail = (current: Task) => (
+      <RepositoryProvider mutationJournal={journal} repository={repository}>
+        <TaskActions
+          context="detail"
+          task={current}
+          beforeAction={beforeAction}
+          onToggle={onToggle}
+        />
+      </RepositoryProvider>
+    );
+    const { rerender } = render(detail(task));
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "More task actions" }),
+      );
+    open();
+    expect(
+      screen.queryByRole("menuitem", { name: "Unskip instance" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Skip instance" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    const skipped = (await repository.get(task.id))!;
+    expect(skipped).toMatchObject({
+      scheduled: tomorrow,
+      completeInstances: [],
+      skippedInstances: [day],
+    });
+
+    rerender(detail(skipped));
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Unskip instance" }));
+    const savedDate = new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+    }).format(new Date(`${day}T12:00:00`));
+    fireEvent.click(screen.getByRole("menuitem", { name: savedDate }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(await repository.get(task.id)).toMatchObject({
+      scheduled: day,
+      skippedInstances: [],
+    });
+    expect(beforeAction).toHaveBeenCalledTimes(2);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it("keeps occurrence actions separate from series-wide changes", async () => {
     task = await repository.update(task.id, {
       recurrence: "FREQ=DAILY;INTERVAL=1;DTSTART=20260803",

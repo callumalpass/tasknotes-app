@@ -1,7 +1,11 @@
 import { buildCalendarEntries } from "@tasknotes/model/calendar";
 import { type PlainValue, type wire } from "@mdbase-dev/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextTaskFixture, taskQueryWhere } from "../test/next-task-fixture";
+import {
+  nextTaskFixture,
+  seedRecord,
+  taskQueryWhere,
+} from "../test/next-task-fixture";
 import { heldEditFromHold, NextTaskRepository } from "./next-repository";
 import { TaskNotesTaskModel } from "../domain/tasknotes-model";
 import { defaultTaskCollectionConfiguration } from "../domain/task-configuration";
@@ -152,6 +156,67 @@ describe("native TaskRepository operations (SDK stand-in, not LAB/Core/Noise)", 
     release();
     await refused;
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("persists the plugin 5.1.0 skip and unskip frontmatter for a future occurrence", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    try {
+      const f = await fixture();
+      const { fieldMapping: fields } = await f.repository.taskConfiguration();
+      const recurrence = "DTSTART:20261209;FREQ=DAILY";
+      const path = "tasks/Subscription.md";
+      seedRecord(f.replica, {
+        path,
+        body: "Keep the notes.",
+        types: ["task"],
+        frontmatter: {
+          id: "subscription",
+          tags: ["task"],
+          title: "Subscription",
+          [fields.recurrence]: recurrence,
+          [fields.recurrenceAnchor]: "scheduled",
+          [fields.scheduled]: "2026-12-09T09:00",
+          [fields.due]: "2026-12-12T17:00",
+          [fields.completeInstances]: ["2026-12-11"],
+          unrelated: "Keep metadata",
+        },
+      });
+      await f.repository.initialize();
+
+      const skip = await f.repository.skip("subscription", "2026-12-11", true);
+      const kept = {
+        [fields.recurrence]: recurrence,
+        [fields.recurrenceAnchor]: "scheduled",
+        [fields.completeInstances]: [],
+        [fields.due]: "2026-12-13T17:00",
+        unrelated: "Keep metadata",
+      };
+      expect(
+        (await f.repository.get("subscription"))?.frontmatter,
+      ).toMatchObject({
+        ...kept,
+        [fields.skippedInstances]: ["2026-12-11"],
+        [fields.scheduled]: "2026-12-12T09:00",
+      });
+
+      const repeatedSkip = await f.repository.skip(
+        "subscription",
+        "2026-12-11",
+        true,
+      );
+      expect(repeatedSkip.revision).toBe(skip.revision);
+      await f.repository.skip("subscription", "2026-12-11", false);
+      const restored = await f.repository.get("subscription");
+      expect(restored?.frontmatter).toMatchObject({
+        ...kept,
+        [fields.skippedInstances]: [],
+        [fields.scheduled]: "2026-12-11T09:00",
+      });
+      expect(restored?.body).toBe("Keep the notes.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("persists exact calendar history deletions without generic recurrence advancement", async () => {

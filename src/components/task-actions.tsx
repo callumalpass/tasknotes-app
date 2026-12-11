@@ -1,4 +1,9 @@
-import { todayString } from "../domain/task";
+import { dateFromStorage, todayString } from "../domain/task";
+import { dateFormatter } from "../i18n/date-formatter";
+import {
+  DEFAULT_RECURRENCE_ORIGINAL_DATE_PROPERTY,
+  normalizeRecurrenceOriginalDate,
+} from "@tasknotes/model/mapping";
 import { formatTaskDate } from "../i18n/presentation";
 import { countLabel } from "../i18n/default-labels";
 import { t } from "@lingui/core/macro";
@@ -28,6 +33,7 @@ import {
   Plus,
   Repeat2,
   SkipForward,
+  Undo2,
   Square,
   ChevronsUp,
   Sun,
@@ -92,6 +98,7 @@ type MenuPanel =
   | "priority"
   | "dates"
   | "completeOn"
+  | "unskip"
   | "organize"
   | "move"
   | "projects"
@@ -605,7 +612,13 @@ export function TaskActions({
                               : t({ message: "Skip occurrence" })
                           }
                           onClick={() =>
-                            void run(() => skipTask(task.id, occurrence!))
+                            void run(() =>
+                              skipTask(
+                                task.id,
+                                occurrence!,
+                                !occurrenceSkipped,
+                              ),
+                            )
                           }
                         />
                         {/* A skipped date needs a skipped status for its note. */}
@@ -723,6 +736,22 @@ export function TaskActions({
                       onChoose={(date) => void run(() => completeOn(date))}
                     />
                   ) : null}
+                  {panel === "unskip"
+                    ? [...new Set(task.skippedInstances)]
+                        .sort()
+                        .reverse()
+                        .map((date) => (
+                          <MenuAction
+                            disabled={busy}
+                            icon={Undo2}
+                            key={date}
+                            label={skippedDateLabel(date)}
+                            onClick={() =>
+                              void run(() => skipTask(task.id, date, false))
+                            }
+                          />
+                        ))
+                    : null}
                   {panel === "organize" ? (
                     <>
                       <MenuAction
@@ -904,6 +933,18 @@ export function TaskActions({
   );
 
   function TaskActionList({ series = false }: { series?: boolean }) {
+    const today = todayString(new Date(), task.timezone);
+    const currentSkipDate =
+      task.recurrenceAnchor === "completion"
+        ? today
+        : normalizeRecurrenceOriginalDate(
+            task.frontmatter[
+              configuration.fieldMapping.recurrenceOriginalDate ??
+                DEFAULT_RECURRENCE_ORIGINAL_DATE_PROPERTY
+            ],
+          ) ||
+          taskDatePart(task.scheduled, task.timezone) ||
+          today;
     const { t } = useLingui();
     const scheduleTo = (action: "today" | "tomorrow" | "next-week"): void => {
       const input = rescheduleInput(
@@ -997,6 +1038,30 @@ export function TaskActions({
             next
             onClick={() => navigate("completeOn")}
           />
+        ) : null}
+        {task.recurrence && !task.recurrenceParent ? (
+          <>
+            {!task.skippedInstances.includes(currentSkipDate) ? (
+              <MenuAction
+                detail={formatTaskDate(currentSkipDate, today)}
+                disabled={busy}
+                icon={SkipForward}
+                label={t({ message: "Skip instance" })}
+                onClick={() =>
+                  void run(() => skipTask(task.id, currentSkipDate, true))
+                }
+              />
+            ) : null}
+            {task.skippedInstances.length ? (
+              <MenuAction
+                disabled={busy}
+                icon={Undo2}
+                label={t({ message: "Unskip instance" })}
+                next
+                onClick={() => navigate("unskip")}
+              />
+            ) : null}
+          </>
         ) : null}
         <MenuAction
           detail={dateSummary(task)}
@@ -1393,11 +1458,17 @@ function MenuSeparator() {
   return <hr aria-hidden="true" />;
 }
 
+function skippedDateLabel(date: string): string {
+  const day = dateFromStorage(date);
+  return day ? dateFormatter({ dateStyle: "medium" }).format(day) : date;
+}
+
 function panelTitle(panel: Exclude<MenuPanel, "actions">): string {
   if (panel === "series") return t({ message: "Repeating task" });
   if (panel === "status") return t({ message: "Status" });
   if (panel === "priority") return t({ message: "Priority" });
   if (panel === "dates") return t({ message: "Dates" });
+  if (panel === "unskip") return t({ message: "Unskip instance" });
   if (panel === "completeOn") return t({ message: "Complete on another date" });
   if (panel === "organize") return t({ message: "Organize" });
   if (panel === "move") return t({ message: "Move to project" });

@@ -142,7 +142,8 @@ export interface TaskRepository {
     occurrenceDate?: string,
     completed?: boolean,
   ): Promise<Task>;
-  skip(id: string, occurrenceDate: string): Promise<Task>;
+  /** With skipped supplied, converge to that occurrence state. */
+  skip(id: string, occurrenceDate: string, skipped?: boolean): Promise<Task>;
   materializeOccurrence(
     parentId: string,
     occurrenceDate: string,

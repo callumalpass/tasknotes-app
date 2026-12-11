@@ -3112,8 +3112,8 @@ export class NextTaskRepository implements TaskRepository {
     return this.transitionTask(id, "toggle", occurrenceDate, completed);
   }
 
-  skip(id: string, occurrenceDate: string): Promise<Task> {
-    return this.transitionTask(id, "skip", occurrenceDate);
+  skip(id: string, occurrenceDate: string, skipped?: boolean): Promise<Task> {
+    return this.transitionTask(id, "skip", occurrenceDate, undefined, skipped);
   }
 
   private transitionTask(
@@ -3121,6 +3121,7 @@ export class NextTaskRepository implements TaskRepository {
     action: "toggle" | "skip",
     occurrenceDate?: string,
     completed?: boolean,
+    skipped?: boolean,
   ): Promise<Task> {
     const targets = new Map<string, string>();
     const original = this.cache.get(id)?.recordId;
@@ -3137,6 +3138,7 @@ export class NextTaskRepository implements TaskRepository {
           action,
           occurrenceDate,
           completed,
+          ...(skipped === undefined ? [] : [skipped]),
         ]),
         prepare: async (mutationId, signal) => {
           const current = await this.current(id, signal, original);
@@ -3161,9 +3163,8 @@ export class NextTaskRepository implements TaskRepository {
                 "A materialized occurrence and its parent must use the same TaskNotes implementation type.",
               );
             if (
-              action === "toggle" &&
-              completed !== undefined &&
-              current.task.completed === completed
+              (action === "toggle" && current.task.completed === completed) ||
+              (action === "skip" && current.task.skipped === skipped)
             )
               return { value: current.task };
             const transition = parent.model.transitionMaterializedOccurrence(
@@ -3233,7 +3234,9 @@ export class NextTaskRepository implements TaskRepository {
                 : current.model.skip(current.task, {
                     now,
                     currentDate: occurrenceDate,
+                    skipped,
                   });
+            if (next === current.task) return { value: current.task };
             ops.push(
               this.client.updateOp(
                 current.record,

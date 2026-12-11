@@ -5008,6 +5008,7 @@ msgid "Repeat interval"
 msgstr "Intervallo di ripetizione"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Attività ricorrente"
 
@@ -5644,6 +5645,10 @@ msgstr "Accesso effettuato. Ora collega i tuoi calendari."
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Salta"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Salta occorrenza"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6651,6 +6656,10 @@ msgstr "Modifiche non salvate all’attività"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Annulla il salto"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Ripristina occorrenza saltata"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"
