@@ -3712,7 +3712,14 @@ export class NextTaskRepository implements TaskRepository {
           this.retireModel();
           this.retireIndex();
           this.retireViews();
-          await this.initializeModel(signal);
+          // The feed can deliver this write while its confirmed model is being
+          // read. Reread the latest generation under the same receipt deadline.
+          await this.readCurrentGeneration(
+            signal,
+            "modelGeneration",
+            () => this.initializeModel(signal),
+            "on-conflict",
+          );
         },
       },
       this.scope.signal,
