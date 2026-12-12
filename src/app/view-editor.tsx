@@ -39,7 +39,6 @@ import { useRepository } from "./repository-context";
 
 import type { TaskView, TaskViewSourceDocument } from "../domain/view";
 import type { TaskSummary } from "../domain/task";
-import type { TaskCollectionConfiguration } from "../domain/task-configuration";
 import { resolvedViewProperties } from "../domain/view-values";
 import { propertyLabel } from "../i18n/view-presentation";
 
@@ -63,7 +62,7 @@ export function ViewEditor({
   onChanged(): Promise<void>;
 }) {
   const { t } = useLingui();
-  const { repository } = useRepository();
+  const { configuration, repository } = useRepository();
   useEffect(
     () =>
       registerReloadParticipant({
@@ -80,8 +79,6 @@ export function ViewEditor({
   const [source, setSource] = useState<TaskViewSourceDocument | null>(null);
   const [draft, setDraft] = useState<EditableViewDraft | null>(null);
   const [initialFingerprint, setInitialFingerprint] = useState("");
-  const [configuration, setConfiguration] =
-    useState<TaskCollectionConfiguration | null>(null);
   const [tasks, setTasks] = useState<TaskSummary[] | null>(null);
   const [currentPreview, setCurrentPreview] = useState<ViewDraftPreview | null>(
     null,
@@ -123,11 +120,10 @@ export function ViewEditor({
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      repository.taskConfiguration(),
+    void Promise.resolve(
       view ? repository.readViewSource(view.source.path) : null,
-    ]).then(
-      ([configuration, loadedSource]) => {
+    ).then(
+      (loadedSource) => {
         if (!active) return;
         const loadedDraft = loadedSource
           ? readViewDraft(loadedSource, view!.id, view!.declaration)
@@ -138,7 +134,6 @@ export function ViewEditor({
         setSource(duplicate ? null : loadedSource);
         setDraft(next);
         setInitialFingerprint(draftFingerprint(next));
-        setConfiguration(configuration);
         setStatus("ready");
       },
       (reason) => {
@@ -244,7 +239,7 @@ export function ViewEditor({
           document: createViewDocument(
             format,
             draft,
-            configuration ? taskIdentificationFilter(configuration) : undefined,
+            taskIdentificationFilter(configuration),
           ),
         });
       }
@@ -332,7 +327,7 @@ export function ViewEditor({
               {error}
             </p>
           ) : null}
-          {!draft || !configuration ? (
+          {!draft ? (
             <ViewEditorLoading />
           ) : (
             <Suspense fallback={<ViewEditorLoading />}>

@@ -1,8 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from "../test/render";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "../test/render";
 import { parse } from "yaml";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TaskNotesTaskModel } from "../domain/tasknotes-model";
+import { defaultTaskCollectionConfiguration } from "../domain/task-configuration";
 import { taskRepositoryStub } from "../test/task-repository-stub";
 import { suggestedFilterAndSortFields } from "../domain/view-document";
 import { RepositoryProvider } from "./repository-context";
@@ -14,11 +22,76 @@ import type {
   TaskViewSourceDocument,
   UpdateTaskViewSourceInput,
 } from "../domain/view";
-import type { TaskRepository } from "../application/ports/task-repository";
+import type {
+  RepositoryChange,
+  TaskRepository,
+} from "../application/ports/task-repository";
 import { MemoryMutationJournal } from "../test/memory-mutation-journal";
 
 describe("ViewEditor", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("updates an open status filter from the collection without resetting the view draft", async () => {
+    const configuration = defaultTaskCollectionConfiguration();
+    const statuses = configuration.statuses;
+    let current = configuration;
+    let publish!: (change: RepositoryChange) => void;
+    const refresh = vi.fn(async () => ({
+      scanned: 0,
+      changed: 0,
+      removed: 0,
+      elapsedMs: 0,
+    }));
+    const readViewSource = vi.fn(async () =>
+      baseSource(
+        `views: [{ type: tasknotesTaskList, name: Work, filters: 'status == "open"' }]`,
+      ),
+    );
+    renderEditor({
+      repository: repository({
+        taskConfiguration: async () => current,
+        collectionInfo: async () => ({
+          kind: "direct",
+          name: "View editor test",
+          location: "view-editor-test",
+          runtime: "browser",
+        }),
+        readViewSource,
+        refresh,
+        subscribe: (listener) => {
+          publish = listener;
+          return () => undefined;
+        },
+      }),
+      view: savedView(),
+      initialSection: "view-filter",
+    });
+
+    const name = await screen.findByLabelText("View name");
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    fireEvent.change(name, { target: { value: "Unsaved name" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter value" }));
+    expect(screen.getByRole("option", { name: "Open" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "Review" })).toBeNull();
+
+    current = {
+      ...configuration,
+      statuses: [
+        ...statuses,
+        { ...statuses[0]!, value: "review", label: "Review" },
+      ],
+    };
+    await act(async () => publish({ kind: "configuration" }));
+    expect(await screen.findByRole("option", { name: "Review" })).toBeVisible();
+    current = configuration;
+    await act(async () => publish({ kind: "configuration" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("option", { name: "Review" })).toBeNull(),
+    );
+    expect(screen.getByRole("option", { name: "Open" })).toBeVisible();
+    expect(name).toHaveValue("Unsaved name");
+    expect(readViewSource).toHaveBeenCalledOnce();
+  });
 
   it.each(["layout", "view-filter", "view-group-sort", "view-fields"] as const)(
     "opens the existing editor directly at %s",

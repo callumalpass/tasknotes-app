@@ -805,6 +805,45 @@ it("rescans when a revisionless task definition changes only its match glob", as
   expect(f.query).toHaveBeenCalledOnce();
 });
 
+it("finishes a custom-path workflow save when its file change retires the confirmation read", async () => {
+  const f = await fixture(false, true);
+  const path = "fixture-types/task.md";
+  const source = await f.client.resources.get("_types/task.md");
+  f.catalog.types[0]!.path = path;
+  f.replica.seedResource(path, source.text!);
+  await f.repository.initialize({ deferTaskIndex: true });
+  const putResource = f.client.resources.put.bind(f.client.resources);
+  const describe = vi.mocked(f.client.describe);
+  const describeCurrent = describe.getMockImplementation()!;
+  const echo = vi.fn(() =>
+    f.push([
+      { id: "task-definition", path, entity: "file", kind: "put", version: 2 },
+    ]),
+  );
+  const put = vi
+    .spyOn(f.client.resources, "put")
+    .mockImplementation(async (...args) => {
+      const result = await putResource(...args);
+      f.replica.confirmAll();
+      // Deliver the acknowledged write while the save is rereading the model.
+      describe.mockImplementationOnce(async (...input) => {
+        const catalog = await describeCurrent(...input);
+        echo();
+        return catalog;
+      });
+      return result;
+    });
+
+  await expect(
+    f.repository.updateTaskModelSettings({ defaultStatus: "in-progress" }),
+  ).resolves.toMatchObject({ defaults: { status: "in-progress" } });
+  expect(echo).toHaveBeenCalledOnce();
+  expect(put).toHaveBeenCalledOnce();
+  expect(await f.repository.taskConfiguration()).toMatchObject({
+    defaults: { status: "in-progress" },
+  });
+});
+
 it.each(["_types/task.md", "_mdbase/types/task.md", "custom/types/task.md"])(
   "publishes new workflow choices after an external type edit at %s",
   async (path) => {
