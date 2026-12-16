@@ -4,11 +4,33 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { repository, signerRefs } from "./sdk-signer.mjs";
+// Reading npm's attestation or Sigstore's trust metadata is repeated when the read itself fails.
+// A refused signature, identity or HTTP answer is never repeated.
+const unreadTrust = new Set([
+  "TUF_REFRESH_METADATA_ERROR",
+  "TUF_FIND_TARGET_ERROR",
+]);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export async function repeatedRead(read, unanswered, pause = wait) {
+  for (const delay of [2000, 5000]) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!unanswered(error)) throw error;
+    }
+    await pause(delay);
+  }
+  return read();
+}
 async function registryJson(path) {
-  const response = await fetch("https://registry.npmjs.org/" + path, {
-    redirect: "error",
-    signal: AbortSignal.timeout(30000),
-  });
+  const response = await repeatedRead(
+    () =>
+      fetch("https://registry.npmjs.org/" + path, {
+        redirect: "error",
+        signal: AbortSignal.timeout(30000),
+      }),
+    () => true,
+  );
   assert(response.ok, "npm-evidence-unavailable");
   return response.json();
 }
@@ -71,7 +93,7 @@ export async function provenSource(
   return source;
 }
 
-export async function verifyProvenanceBundle(bundle, source, verifier) {
+export async function verifyProvenanceBundle(bundle, source, verifier, pause) {
   // Publish jobs install no workspace dependencies, so use the sigstore npm signs with.
   const npm = join(
     execFileSync("npm", ["root", "--global"], { encoding: "utf8" }).trim(),
@@ -79,12 +101,17 @@ export async function verifyProvenanceBundle(bundle, source, verifier) {
   );
   const verify = verifier ?? createRequire(npm)("sigstore").verify;
   // DSSE bundles use verify(bundle, options), not the detached-content overload.
-  await verify(bundle, {
-    certificateIssuer: "https://token.actions.githubusercontent.com",
-    certificateIdentityURI: source.identity,
-    tlogThreshold: 1,
-    ctLogThreshold: 1,
-    timeout: 15_000,
-    retry: { retries: 0 },
-  });
+  await repeatedRead(
+    () =>
+      verify(bundle, {
+        certificateIssuer: "https://token.actions.githubusercontent.com",
+        certificateIdentityURI: source.identity,
+        tlogThreshold: 1,
+        ctLogThreshold: 1,
+        timeout: 15_000,
+        retry: { retries: 0 },
+      }),
+    (error) => unreadTrust.has(error?.code),
+    pause,
+  );
 }
