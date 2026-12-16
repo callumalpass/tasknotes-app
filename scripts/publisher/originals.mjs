@@ -22,6 +22,7 @@ import {
 } from "./sdk-signer.mjs";
 import { assertSdkFloor } from "./release-gates.mjs";
 import { originalOfflineRuntime } from "../lib/native-offline-shell.mjs";
+import { readTarMember } from "../lib/tar-member.mjs";
 const hash = (bytes, algorithm = "sha256") =>
   createHash(algorithm)
     .update(bytes)
@@ -53,8 +54,7 @@ function member(bytes, path) {
     originalMembers(bytes).some((m) => m.path === path),
     "missing SDK original",
   );
-  return execFileSync("tar", ["-xOzf", "-", `package/${path}`], {
-    input: bytes,
+  return readTarMember(bytes, `package/${path}`, {
     maxBuffer: 128 * 1024 * 1024,
   });
 }
