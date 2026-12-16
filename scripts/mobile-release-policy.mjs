@@ -9,6 +9,7 @@ import {
   unifiedRelease,
   unifiedSigner,
 } from "./publisher/sdk-signer.mjs";
+import { readTarMember } from "./lib/tar-member.mjs";
 import { compatible } from "./publisher/compatibility.mjs";
 import {
   assertProductionTrustPin,
@@ -420,11 +421,9 @@ export async function qualifyCommit(source, platform) {
     // A unified stable names its own candidate and source, takes the protocol
     // from npm at its version, and moves the app's protocol, UI and i18n with it.
     const manifest = JSON.parse(
-      execFileSync("tar", ["-xzOf", "-", "package/package.json"], {
-        input: archive,
+      readTarMember(archive, "package/package.json", {
         encoding: "utf8",
         maxBuffer: 1048576,
-        stdio: ["pipe", "pipe", "pipe"],
       }),
     );
     requirePolicy(
@@ -440,11 +439,9 @@ export async function qualifyCommit(source, platform) {
     );
   }
   const embedded = JSON.parse(
-    execFileSync("tar", ["-xzOf", "-", "package/dist/native/provenance.json"], {
-      input: archive,
+    readTarMember(archive, "package/dist/native/provenance.json", {
       encoding: "utf8",
       maxBuffer: 65536,
-      stdio: ["pipe", "pipe", "pipe"],
     }),
   );
   requirePolicy(
