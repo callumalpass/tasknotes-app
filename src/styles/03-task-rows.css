@@ -824,6 +824,11 @@
   overflow-wrap: anywhere;
 }
 
+.task-row-repeat {
+  margin-inline-start: 5px;
+  vertical-align: middle;
+}
+
 /* Keyboard focus on a row's title marks the whole row: a soft fill inside a
    rounded accent ring, rather than a box around the title text. Never a
    leading-edge stripe: on a rounded row it bends around the corners.

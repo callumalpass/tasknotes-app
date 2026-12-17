@@ -15,11 +15,11 @@ import {
   mapTaskFromFrontmatter,
   mapTaskToFrontmatter,
   normalizeDependencyList,
+  DEFAULT_RECURRENCE_ORIGINAL_DATE_PROPERTY,
 } from "@tasknotes/model/mapping";
 import {
   applyFrontmatterPatch,
   buildRecurringTaskCompletePlan,
-  buildRecurringTaskSkippedPlan,
   buildMaterializeOccurrencePlan,
   buildMaterializedOccurrenceCompletePlan,
   buildMaterializedOccurrenceSkipPlan,
@@ -27,7 +27,6 @@ import {
   buildMaterializedOccurrenceUnskipPlan,
   buildTaskUpdatePlan,
   recurringCompletePlanToFrontmatterPatch,
-  recurringSkippedPlanToFrontmatterPatch,
 } from "@tasknotes/model/operations";
 import {
   buildDeleteTimeEntryPlan,
@@ -43,7 +42,9 @@ import {
   normalizeTaskDateTime,
   readTaskInstant,
   todayString,
+  taskDatePart,
 } from "./task";
+import { planRecurringSkip } from "./recurring-skip";
 import { expandTaskTemplate } from "./task-template";
 import { normalizeCollectionFolder, taskPath } from "./task-path-policy";
 import { isEmptyFieldValue as isEmptyCustomValue } from "./custom-field-value";
@@ -659,7 +660,7 @@ export class TaskNotesTaskModel {
 
   skip(
     current: Task,
-    context: { now?: string; currentDate?: string } = {},
+    context: { now?: string; currentDate?: string; skipped?: boolean } = {},
   ): Task {
     if (!current.recurrence) throw new Error("Task is not recurring.");
     const original = this.taskInfo(current);
@@ -667,27 +668,46 @@ export class TaskNotesTaskModel {
       context.now === undefined
         ? new Date().toISOString()
         : taskWriteInstant(context.now);
-    const plan = buildRecurringTaskSkippedPlan({
-      freshTask: this.withFloatingTaskTimes(original),
-      targetDate: this.recurringActionDate(original, now, context.currentDate),
-      currentTimestamp: now,
-      maintainDueDateOffsetInRecurring:
-        this.config.recurrence.maintainDueDateOffset,
-    });
-    this.advanceRecurringDates(plan.updatedTask, original, now);
-    const base = this.canonicalizeAliases(current.frontmatter, true);
-    const patched = applyFrontmatterPatch(
-      base,
-      recurringSkippedPlanToFrontmatterPatch(plan, this.config.fieldMapping),
+    const today = todayString(new Date(now), this.config.timezone);
+    const floating = this.withFloatingTaskTimes(original);
+    const day =
+      context.currentDate ??
+      (original.recurrence_anchor === "completion"
+        ? today
+        : original.recurrence_original_date ||
+          taskDatePart(floating.scheduled) ||
+          today);
+    const updated = planRecurringSkip(
+      floating,
+      day,
+      today,
+      this.config.recurrence.maintainDueDateOffset,
+      context.skipped,
     );
+    if (!updated) return current;
+    this.preserveUnchangedTaskTimes(updated, original);
+    updated.dateModified = now;
+
+    const fields = this.config.fieldMapping;
+    const base = this.canonicalizeAliases(current.frontmatter, true);
+    if (!updated.recurrence_original_date)
+      delete base[
+        fields.recurrenceOriginalDate ??
+          DEFAULT_RECURRENCE_ORIGINAL_DATE_PROPERTY
+      ];
+    if (!updated.googleCalendarExceptionOriginalScheduled)
+      delete base[fields.googleCalendarExceptionOriginalScheduled];
+    // The plugin persists both histories, including an empty list.
+    base[fields.skippedInstances] = updated.skipped_instances;
+    base[fields.completeInstances] = updated.complete_instances;
     const revision = current.revision + 1;
     const frontmatter = this.writeFrontmatter(
-      patched,
-      plan.updatedTask,
+      base,
+      updated,
       current.id,
       revision,
     );
-    return this.toTask(plan.updatedTask, frontmatter, revision);
+    return this.toTask(updated, frontmatter, revision);
   }
 
   async materializeOccurrence<Existing extends TaskSummary>(

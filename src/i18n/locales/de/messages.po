@@ -5014,6 +5014,7 @@ msgid "Repeat interval"
 msgstr "Wiederholungsintervall"
 
 #: src/components/task-actions.tsx
+#: src/components/task-row.tsx
 msgid "Repeating task"
 msgstr "Wiederkehrende Aufgabe"
 
@@ -5652,6 +5653,10 @@ msgstr "Angemeldet. Verbinde jetzt deine Kalender."
 #: src/app/task-screen.tsx
 msgid "Skip"
 msgstr "Überspringen"
+
+#: src/components/task-actions.tsx
+msgid "Skip instance"
+msgstr "Instanz überspringen"
 
 #: src/components/task-actions.tsx
 msgid "Skip occurrence"
@@ -6659,6 +6664,10 @@ msgstr "Ungespeicherte Aufgabenänderungen"
 #: src/app/task-screen.tsx
 msgid "Unskip"
 msgstr "Überspringen rückgängig machen"
+
+#: src/components/task-actions.tsx
+msgid "Unskip instance"
+msgstr "Instanz nicht überspringen"
 
 #: src/components/task-actions.tsx
 msgid "Unskip occurrence"

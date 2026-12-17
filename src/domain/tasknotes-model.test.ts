@@ -752,6 +752,73 @@ describe("TaskNotes task model app boundary", () => {
     }
   });
 
+  it.each([
+    {
+      name: "completion anchor",
+      frontmatter: {
+        recurrence: "DTSTART:20261209;FREQ=DAILY",
+        recurrence_anchor: "completion",
+        scheduled: "2026-12-09T09:00",
+        due: "2026-12-12T17:00",
+      },
+      nextScheduled: "2026-12-10T09:00",
+      nextDue: "2026-12-13T17:00",
+    },
+    {
+      name: "moved scheduled occurrence",
+      frontmatter: {
+        recurrence: "DTSTART:20261209;FREQ=WEEKLY",
+        recurrence_anchor: "scheduled",
+        recurrence_original_date: "2026-12-09",
+        scheduled: "2026-12-10T09:00",
+        due: "2026-12-11T17:00",
+      },
+      nextScheduled: "2026-12-16T09:00",
+      nextDue: "2026-12-17T17:00",
+    },
+    {
+      name: "moved Google Calendar occurrence",
+      frontmatter: {
+        recurrence: "DTSTART:20261209;FREQ=WEEKLY",
+        recurrence_anchor: "scheduled",
+        googleCalendarExceptionOriginalScheduled: "2026-12-09",
+        scheduled: "2026-12-10T09:00",
+        due: "2026-12-11T17:00",
+      },
+      nextScheduled: "2026-12-16T09:00",
+      nextDue: "2026-12-17T17:00",
+      skippedDay: "2026-12-10",
+      replacedDay: "2026-12-09",
+    },
+  ])(
+    "matches the plugin skip for a $name",
+    ({ frontmatter, nextScheduled, nextDue, skippedDay, replacedDay }) => {
+      const current = model.read({
+        path: "tasks/Recurring.md",
+        body: "",
+        frontmatter: { title: "Recurring", status: "todo", ...frontmatter },
+      });
+      const skipped = model.skip(current, { now: "2026-12-09T12:00:00Z" });
+      expect(skipped.frontmatter).toMatchObject({
+        recurrence: frontmatter.recurrence,
+        recurrence_anchor: frontmatter.recurrence_anchor,
+        scheduled: nextScheduled,
+        due: nextDue,
+        skipped_instances: [skippedDay ?? "2026-12-09"],
+        complete_instances: [],
+        ...(replacedDay
+          ? { googleCalendarMovedOriginalDates: [replacedDay] }
+          : {}),
+      });
+      expect(skipped.frontmatter).not.toHaveProperty(
+        "recurrence_original_date",
+      );
+      expect(skipped.frontmatter).not.toHaveProperty(
+        "googleCalendarExceptionOriginalScheduled",
+      );
+    },
+  );
+
   it("manages canonical time sessions without losing unknown frontmatter", () => {
     const task = model.read({
       path: "tasks/timed.md",

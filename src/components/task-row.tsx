@@ -13,6 +13,7 @@ import {
   Hash,
   Ellipsis,
   ListTree,
+  Repeat2,
   Square,
   Target,
   type LucideIcon,
@@ -291,6 +292,9 @@ export function TaskRow({
       detailRank(first, configuration) - detailRank(second, configuration),
   );
   const statusColor = distinctStatus ? status?.color : undefined;
+  const repeatLabel = task.recurrence ? t({ message: "Repeating task" }) : "";
+  const repeatDescriptionId =
+    repeatLabel && supportingText ? `${supportingId}-repeat` : undefined;
   const context = supportingText ? (
     <small id={supportingId} className="task-row-context">
       {supportingText}
@@ -473,6 +477,7 @@ export function TaskRow({
             aria-label={task.title}
             aria-description={
               [
+                repeatLabel,
                 blockedLabel,
                 subtasksLabel,
                 ...shownDetails.map(
@@ -483,13 +488,27 @@ export function TaskRow({
                 .join(", ") || undefined
             }
             aria-pressed={selection.selectable ? selection.selected : undefined}
-            aria-describedby={supportingText ? supportingId : undefined}
+            aria-describedby={
+              repeatDescriptionId
+                ? `${supportingId} ${repeatDescriptionId}`
+                : supportingText
+                  ? supportingId
+                  : undefined
+            }
             title={task.title}
             type="button"
             onClick={() => onOpen(task, occurrence?.date)}
           >
             <span className="task-row-title-text">
               <span>{task.title}</span>
+              {task.recurrence ? (
+                <Repeat2
+                  aria-hidden="true"
+                  className="task-row-glyph task-row-repeat"
+                  size={14}
+                  strokeWidth={1.8}
+                />
+              ) : null}
             </span>
             {marked || shownDetails.length ? (
               <span className="task-row-compact-metadata" aria-hidden="true">
@@ -526,6 +545,11 @@ export function TaskRow({
             ) : null}
           </button>
         </div>
+        {repeatDescriptionId ? (
+          <span id={repeatDescriptionId} hidden>
+            {repeatLabel}
+          </span>
+        ) : null}
         {context && !contextLeadsDetails ? context : null}
         {details ? (
           marked || shownDetails.length ? (

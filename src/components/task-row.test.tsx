@@ -125,6 +125,38 @@ const task = {
   priority: "normal",
   timeEntries: [],
 } as unknown as Task;
+it("marks only repeating rows beside the title without changing the title button's name", () => {
+  const { rerender } = render(
+    <TaskRow task={task} onOpen={vi.fn()} onToggle={vi.fn()} />,
+  );
+  const title = screen.getByRole("button", { name: task.title });
+  expect(title.querySelector(".task-row-repeat")).toBeNull();
+  rerender(
+    <TaskRow
+      task={{ ...task, recurrence: "FREQ=WEEKLY" }}
+      onOpen={vi.fn()}
+      onToggle={vi.fn()}
+    />,
+  );
+  expect(title.querySelector(".task-row-repeat")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(title).toHaveAccessibleDescription(
+    expect.stringContaining("Repeating task"),
+  );
+  expect(title).toHaveAccessibleName(task.title);
+  rerender(
+    <TaskRow
+      task={{ ...task, recurrence: "FREQ=WEEKLY" }}
+      supportingText="9:00 am"
+      onOpen={vi.fn()}
+      onToggle={vi.fn()}
+    />,
+  );
+  expect(title).toHaveAccessibleDescription("9:00 am Repeating task");
+});
+
 it("puts actionable dates before status and organisational metadata without losing values", () => {
   const { container } = render(
     <TaskRow

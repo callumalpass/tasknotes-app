@@ -457,16 +457,22 @@ export class DemoTaskRepository implements TaskRepository {
     return this.persist(task);
   }
 
-  async skip(id: string, occurrenceDate: string): Promise<Task> {
+  async skip(
+    id: string,
+    occurrenceDate: string,
+    skipped?: boolean,
+  ): Promise<Task> {
     const current = this.requireTask(id);
-    if (current.recurrenceParent && current.occurrenceDate)
+    if (current.recurrenceParent && current.occurrenceDate) {
+      if (current.skipped === skipped) return clone(current);
       return this.transitionMaterialized(current, "skip");
-    return this.persist(
-      this.model.skip(current, {
-        now: new Date().toISOString(),
-        currentDate: occurrenceDate,
-      }),
-    );
+    }
+    const next = this.model.skip(current, {
+      now: new Date().toISOString(),
+      currentDate: occurrenceDate,
+      skipped,
+    });
+    return next === current ? clone(current) : this.persist(next);
   }
 
   private async transitionMaterialized(

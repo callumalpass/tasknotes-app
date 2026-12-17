@@ -105,7 +105,11 @@ interface RepositoryContextValue {
     updates: readonly { id: string; input: UpdateTaskInput }[],
   ): Promise<Task[]>;
   toggleTask(id: string, occurrenceDate?: string): Promise<Task>;
-  skipTask(id: string, occurrenceDate: string): Promise<Task>;
+  skipTask(
+    id: string,
+    occurrenceDate: string,
+    skipped?: boolean,
+  ): Promise<Task>;
   materializeOccurrence(
     parentId: string,
     occurrenceDate: string,
@@ -664,8 +668,8 @@ export function RepositoryProvider({
     [toggleTask],
   );
   const skipTask = useCallback(
-    async (id: string, occurrenceDate: string) =>
-      acceptTask(await repository.skip(id, occurrenceDate)),
+    async (id: string, occurrenceDate: string, skipped?: boolean) =>
+      acceptTask(await repository.skip(id, occurrenceDate, skipped)),
     [acceptTask, repository],
   );
   const materializeOccurrence = useCallback(
