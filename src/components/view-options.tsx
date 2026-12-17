@@ -1,6 +1,7 @@
 import { useLingui, Trans } from "@lingui/react/macro";
 import { Ellipsis } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useOverlay } from "./overlays/use-overlay";
 
 /** Native disclosure containing ordinary buttons, not a partially implemented ARIA menu. */
 export function ViewOptions({
@@ -17,27 +18,21 @@ export function ViewOptions({
   const { t } = useLingui();
   const name = label ?? t({ message: "View options" });
   const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !ref.current?.contains(event.target))
-        ref.current?.removeAttribute("open");
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, []);
+  const summaryRef = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  useOverlay({
+    open,
+    rootRef: ref,
+    returnFocusRef: summaryRef,
+    onDismiss: () => ref.current?.removeAttribute("open"),
+  });
   return (
     <details
       className="view-options"
       ref={ref}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          ref.current?.removeAttribute("open");
-          ref.current?.querySelector("summary")?.focus();
-        }
-      }}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary aria-label={name} title={name}>
+      <summary aria-label={name} ref={summaryRef} title={name}>
         {icon ?? <Ellipsis aria-hidden="true" size={20} />}
       </summary>
       <div
@@ -45,7 +40,7 @@ export function ViewOptions({
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("button")) {
             ref.current?.removeAttribute("open");
-            ref.current?.querySelector("summary")?.focus();
+            summaryRef.current?.focus();
           }
         }}
       >

@@ -125,6 +125,7 @@ function lineNumber(id: string): number {
  * in one editor; a line with a checkbox is a draft that can become a task.
  */
 export function ScratchpadNote({
+  autoFocus,
   onOpenTask,
   onReactivate,
   onCollapse,
@@ -136,6 +137,7 @@ export function ScratchpadNote({
   registerFlusher,
   onDocumentUpdated,
 }: {
+  autoFocus: boolean;
   onOpenTask(task: TaskSummary): void;
   onReactivate?: () => void;
   /** An earlier note can be folded back into its row. */
@@ -1195,7 +1197,7 @@ export function ScratchpadNote({
         <ScratchpadNoteEditor
           actions={editorActions}
           ariaLabel={t({ message: "Scratchpad outline" })}
-          autoFocus={isCurrent}
+          autoFocus={autoFocus}
           capture={capture}
           completeRecords={completeRecords}
           handle={editorRef}

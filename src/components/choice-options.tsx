@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -29,6 +30,7 @@ export function ChoiceOptions({
   const defaultLabel = t`options`;
   const filterLabel = label ?? defaultLabel;
   const filterable = options.length > 6;
+  const focusFilter = filterable && Capacitor.getPlatform() !== "android";
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(() => {
     const selected = options.findIndex(
@@ -42,10 +44,12 @@ export function ChoiceOptions({
     option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   );
   useEffect(() => {
-    root.current
-      ?.querySelector<HTMLElement>("input, .is-active")
-      ?.focus({ preventScroll: true });
-  }, []);
+    const selector = focusFilter ? "input" : ".is-active:not(:disabled)";
+    const target =
+      root.current?.querySelector<HTMLElement>(selector) ??
+      root.current?.querySelector<HTMLElement>("button:not(:disabled)");
+    target?.focus({ preventScroll: true });
+  }, [focusFilter]);
   useEffect(() => {
     root.current
       ?.querySelector(".is-active")
@@ -53,7 +57,7 @@ export function ChoiceOptions({
   }, [active, query]);
   return (
     <div
-      className={`choice-options${options.length > 6 ? " is-long" : ""}`}
+      className={`choice-options${filterable ? " is-long" : ""}`}
       ref={root}
       onKeyDown={(event) => {
         if (
@@ -90,7 +94,7 @@ export function ChoiceOptions({
                   ];
           if (next !== undefined) {
             setActive(next);
-            if (!filterable)
+            if (!(event.target instanceof HTMLInputElement))
               root.current
                 ?.querySelector<HTMLElement>(`[id="${id}-${next}"]`)
                 ?.focus();

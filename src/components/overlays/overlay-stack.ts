@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+
 export interface OverlayOptions {
   root: HTMLElement;
   modal: boolean;
@@ -103,7 +105,7 @@ function keydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    top.dismiss("escape");
+    dismissTopOverlay();
     return;
   }
   if (event.key !== "Tab") return;
@@ -151,7 +153,7 @@ function keydown(event: KeyboardEvent) {
     (event.shiftKey ? last : first).focus();
   }
 }
-function pointerdown(event: PointerEvent) {
+function dismissOutside(event: PointerEvent) {
   const top = layers.at(-1);
   if (
     !top ||
@@ -168,6 +170,14 @@ function pointerdown(event: PointerEvent) {
 /** Whether any menu, popover, sheet, or dialog currently owns the keyboard. */
 export function hasOpenOverlay(): boolean {
   return layers.length > 0;
+}
+
+/** Dismiss the innermost layer and report whether it handled Back. */
+export function dismissTopOverlay(): boolean {
+  const top = layers.at(-1);
+  if (!top) return false;
+  top.dismiss("escape");
+  return true;
 }
 
 /** One owner for modal isolation, focus, scroll lock, and top-layer dismissal. */
@@ -198,9 +208,13 @@ export function registerOverlay(
     previous.restore = false;
     previous.dismiss("outside");
   }
+  // Android can send pointerdown to the WebView before claiming an edge
+  // swipe for Back. Only dismiss on release if that touch reached the app.
+  const outsideEvent =
+    Capacitor.getPlatform() === "android" ? "pointerup" : "pointerdown";
   if (!layers.length) {
     document.addEventListener("keydown", keydown);
-    document.addEventListener("pointerdown", pointerdown);
+    document.addEventListener(outsideEvent, dismissOutside);
   }
   // React mounts child effects before parents; don't put an ancestor above its popup.
   const descendant = layers.findIndex((existing) =>
@@ -218,7 +232,7 @@ export function registerOverlay(
     synchronize();
     if (!layers.length) {
       document.removeEventListener("keydown", keydown);
-      document.removeEventListener("pointerdown", pointerdown);
+      document.removeEventListener(outsideEvent, dismissOutside);
     }
     if (wasTop && layer.restore)
       queueMicrotask(() => {
