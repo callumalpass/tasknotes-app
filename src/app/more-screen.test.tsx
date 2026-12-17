@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MdbaseNotificationStatus } from "../native/mdbase-notifications";
 import { deferred } from "../test/deferred";
 import { defaultCalendarPreferences } from "./calendar-preferences";
+import type { RepositoryConnectionStatus } from "../application/ports/task-repository";
 import type { SettingsSection } from "./settings-sections";
 
 const fixture = vi.hoisted(() => ({
@@ -20,8 +21,11 @@ const fixture = vi.hoisted(() => ({
   disable: vi.fn(),
   reauthorize: vi.fn(),
   reminderAuthority: "connect",
-  connection: { state: "connected" } as { state: string; message?: string },
-  repository: {},
+  connection: { state: "connected" } as RepositoryConnectionStatus,
+  repository: {
+    retryRefusedWrite: vi.fn(async () => undefined),
+    dismissRefusedWrite: vi.fn(async () => undefined),
+  },
   retrySummary: vi.fn(),
   summaryError: null as Error | null,
   resume: null as ((event: { isActive: boolean }) => void) | null,
@@ -92,6 +96,8 @@ beforeEach(() => {
   fixture.reminderAuthority = "connect";
   fixture.reauthorize.mockReset();
   fixture.connection = { state: "connected" };
+  fixture.repository.retryRefusedWrite.mockClear();
+  fixture.repository.dismissRefusedWrite.mockClear();
   fixture.status
     .mockReset()
     .mockResolvedValue({ state: "off", optedIn: false });
@@ -180,6 +186,57 @@ it("merges collection identity and connection into one card", () => {
     within(collection).getByRole("button", { name: "Change collection" }),
   ).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Connection" })).toBeNull();
+});
+
+it("names refused changes and only offers retry when the archive intent is available", async () => {
+  fixture.connection = {
+    state: "connected",
+    sync: {
+      text: "Confirmed through 8, plus 0 pending, plus 0 held",
+      pending: 0,
+      held: 0,
+    },
+    refusedWrites: [
+      {
+        id: "archive",
+        action: "archive",
+        records: [{ title: "Pack bags", path: "tasks/pack.md" }],
+        message: "Archive refused",
+      },
+      {
+        id: "old",
+        records: [{ title: "Book train" }],
+        message: "Original change refused",
+      },
+    ],
+  };
+  render(settings("collection"));
+  expect(
+    screen.getByText("Confirmed through 8, plus 0 pending, plus 0 held"),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "2 changes need review" }),
+  ).toBeVisible();
+  expect(screen.getByText("Pack bags")).toBeVisible();
+  expect(screen.getByText("tasks/pack.md")).toBeVisible();
+  expect(screen.getByText("Book train")).toBeVisible();
+  expect(screen.getAllByRole("button", { name: /^Retry$/ })).toHaveLength(1);
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Retry$/ })),
+  );
+  expect(fixture.repository.retryRefusedWrite).toHaveBeenCalledWith("archive");
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Discard$/ })),
+  );
+  expect(fixture.repository.dismissRefusedWrite).toHaveBeenCalledWith(
+    "archive",
+  );
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss$/ })),
+  );
+  expect(fixture.repository.dismissRefusedWrite).toHaveBeenLastCalledWith(
+    "old",
+  );
 });
 
 it("turns reminders on and off with one switch", async () => {

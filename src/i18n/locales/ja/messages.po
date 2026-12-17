@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "承認が必要です"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "パスワードを変更"
 msgid "Change recovery password"
 msgstr "復元用パスワードを変更"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "変更が拒否されました"
@@ -1409,6 +1411,7 @@ msgstr "変更を保存できませんでした。このページを開いたま
 msgid "Changes every occurrence"
 msgstr "すべての発生分を変更"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "確認が必要な変更"
@@ -1695,6 +1698,7 @@ msgstr "コレクションの順序"
 msgid "Collection order is used."
 msgstr "コレクションの順序を使用します。"
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "方向"
 msgid "Disabled in system settings"
 msgstr "システム設定で無効になっています"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "破棄"
@@ -2419,6 +2424,7 @@ msgstr "このタブを切断しますか？先に未保存の変更をコピー
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "繰り返し"
 msgid "Restart TaskNotes"
 msgstr "TaskNotesを再起動"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "復元"
@@ -5081,6 +5088,7 @@ msgstr "再開中…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "再試行"

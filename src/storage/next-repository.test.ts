@@ -1,5 +1,5 @@
 import { buildCalendarEntries } from "@tasknotes/model/calendar";
-import { type PlainValue, type wire } from "@mdbase-dev/sdk";
+import { Write, type PlainValue, type wire } from "@mdbase-dev/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTaskFixture, taskQueryWhere } from "../test/next-task-fixture";
 import { heldEditFromHold, NextTaskRepository } from "./next-repository";
@@ -11,6 +11,7 @@ import {
   type TaskCreateIntent,
 } from "../application/ports/task-repository";
 import type { UpdateTaskInput } from "../domain/task";
+import { AutoArchiveActivity } from "../application/auto-archive-activity";
 import { TASKNOTES_REQUEST_BUDGETS } from "../cloud/request-budgets";
 
 const fixtures: Awaited<ReturnType<typeof nextTaskFixture>>[] = [];
@@ -871,20 +872,148 @@ describe("native TaskRepository operations (SDK stand-in, not LAB/Core/Noise)", 
     expect((await f.repository.get(s.portableId))!.completed).toBe(true);
   });
 
-  it("archives the field and path in one atomic native mutation", async () => {
+  it("archives and restores with one operation per mutation and updates links on each move", async () => {
     const f = await fixture({}, true);
     const s = await seed(f);
     await f.repository.initialize();
     const submit = vi.spyOn(f.client, "submit");
     const archived = await f.repository.setArchived(s.portableId, true);
-    expect(archived.archived).toBe(true);
+    expect(archived).toMatchObject({ archived: true, body: "Original body" });
     expect(archived.path).toMatch(/^TaskNotes\/Archive\//);
-    expect(submit).toHaveBeenCalledOnce();
-    expect(submit.mock.calls[0]![0].map((op) => op.kind)).toEqual([
-      "update",
-      "rename",
-    ]);
     expect((await f.client.get(s.nativeId)).path).toBe(archived.path);
+    const restored = await f.repository.setArchived(s.portableId, false);
+    expect(restored).toMatchObject({ archived: false, body: "Original body" });
+    expect(restored.path).not.toMatch(/^TaskNotes\/Archive\//);
+    expect(submit.mock.calls.map(([ops]) => ops)).toEqual([
+      [
+        expect.objectContaining({
+          kind: "rename",
+          id: s.nativeId,
+          updateRefs: true,
+          ifRevision: expect.any(String),
+        }),
+      ],
+      [
+        expect.objectContaining({
+          kind: "update",
+          id: s.nativeId,
+          requireLive: true,
+        }),
+      ],
+      [
+        expect.objectContaining({
+          kind: "rename",
+          id: s.nativeId,
+          updateRefs: true,
+          ifRevision: expect.any(String),
+        }),
+      ],
+      [
+        expect.objectContaining({
+          kind: "update",
+          id: s.nativeId,
+          requireLive: true,
+        }),
+      ],
+    ]);
+  });
+
+  it("processes an overdue auto-archive through separate move and flag mutations", async () => {
+    const f = await fixture({}, true);
+    const task = await f.repository.create({
+      title: "Completed fixture",
+      status: "done",
+    });
+    const config = await f.repository.taskConfiguration();
+    const configuration = () => ({
+      ...config,
+      statuses: config.statuses.map((status) =>
+        status.value === "done"
+          ? { ...status, autoArchive: true, autoArchiveDelay: 5 }
+          : status,
+      ),
+    });
+    const store = {
+      load: async () => [
+        {
+          taskId: task.id,
+          status: task.status,
+          revision: task.revision,
+          updatedAt: task.updatedAt,
+          archiveAt: 0,
+        },
+      ],
+      save: vi.fn(async () => {}),
+    };
+    const onError = vi.fn();
+    const submit = vi.spyOn(f.client, "submit");
+    const activity = new AutoArchiveActivity({
+      repository: f.repository,
+      configuration,
+      store,
+      onError,
+    });
+    try {
+      await activity.start();
+      await activity.reconcile();
+      expect(onError).not.toHaveBeenCalled();
+      expect(
+        submit.mock.calls.map(([ops]) => ops.map((op) => op.kind)),
+      ).toEqual([["rename"], ["update"]]);
+      expect(await f.repository.get(task.id)).toMatchObject({
+        archived: true,
+        path: expect.stringMatching(/^TaskNotes\/Archive\//),
+      });
+      expect(store.save).toHaveBeenLastCalledWith([]);
+    } finally {
+      activity.dispose();
+    }
+  });
+
+  it("retries a refused archive flag after a confirmed move without renaming twice", async () => {
+    const f = await fixture({}, true);
+    const task = await seed(f);
+    await f.repository.initialize();
+    const originalSubmit = f.client.submit.bind(f.client);
+    const submit = vi.spyOn(f.client, "submit");
+    submit
+      .mockImplementationOnce(originalSubmit)
+      .mockImplementationOnce(async (ops, options) => {
+        f.replica.stallConfirmations();
+        const write = await originalSubmit(ops, options);
+        void write.confirmed.catch(() => undefined);
+        f.replica.reject(write.receipt.mutation, {
+          code: "invalid_request",
+          recovery: "fix_request",
+          message: "Archive flag refused",
+        });
+        return new Write(await f.client.receipt(write.receipt.mutation));
+      });
+    await expect(
+      f.repository.setArchived(task.portableId, true),
+    ).rejects.toMatchObject({ code: "invalid_request" });
+    const moved = await f.repository.get(task.portableId);
+    expect(moved?.path).toMatch(/^TaskNotes\/Archive\//);
+    expect(moved?.archived).toBe(false);
+    const refused = (await f.repository.connectionStatus()).refusedWrites![0]!;
+    expect(refused).toMatchObject({
+      action: "archive",
+      message: "Archive flag refused",
+    });
+    expect(submit).toHaveBeenCalledTimes(2);
+
+    f.replica.stallConfirmations(false);
+    await f.repository.retryRefusedWrite(refused.id);
+    expect((await f.repository.get(task.portableId))?.archived).toBe(true);
+    expect(
+      (await f.repository.connectionStatus()).refusedWrites,
+    ).toBeUndefined();
+    expect(submit.mock.calls.map(([ops]) => ops[0]!.kind)).toEqual([
+      "rename",
+      "update",
+      "update",
+    ]);
+    expect(submit.mock.calls[2]![1]!.mutationId).not.toBe(refused.id);
   });
 
   it("deletes the observed native record, not a portable UUID guessed as native", async () => {
@@ -1015,6 +1144,40 @@ describe("protected edits and sync position (hold UX)", () => {
       ),
     ).rejects.toThrow(/no longer waiting/);
   });
+  it("shows an invalid request when replica pending and held counts are zero", async () => {
+    const f = await fixture();
+    const task = await seed(f);
+    await f.repository.initialize();
+    f.replica.stallConfirmations();
+    const submit = vi.spyOn(f.client, "submit");
+    await f.repository.update(task.portableId, { body: "Rejected change" });
+    const id = submit.mock.calls[0]![1]!.mutationId!;
+    f.replica.reject(id, {
+      code: "invalid_request",
+      recovery: "fix_request",
+      reason: "duplicate_batch_path",
+      message: "A batch names one record more than once.",
+    });
+    await vi.waitFor(async () => {
+      expect(await f.repository.connectionStatus()).toMatchObject({
+        sync: { pending: 0, held: 0 },
+        refusedWrites: [
+          {
+            id,
+            records: [{ title: task.task.title, path: task.task.path }],
+            message: "A batch names one record more than once.",
+          },
+        ],
+      });
+    });
+    await f.repository.dismissRefusedWrite(id);
+    expect(
+      (await f.repository.connectionStatus()).refusedWrites,
+    ).toBeUndefined();
+    expect((await f.client.receipt(id)).state).toBe("rejected");
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
   it("projects a hold as 'mdbase protected your edit' with the backend's own resolutions", () => {
     const edit = heldEditFromHold({
       id: "018f6d2e-1c3a-7b4d-9e1f-2a3b4c5d6e7f",

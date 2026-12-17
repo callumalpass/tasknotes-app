@@ -64,6 +64,47 @@ async function operations(page: Page) {
 
 // SDK protocol stand-ins port the application behaviours formerly tested via
 // classic encrypted relay routes. They are not native authorization/READ proof.
+test("reviews a rejected change from the collection banner", async ({
+  page,
+}) => {
+  const title = "Rejected fixture task";
+  await openFixture(page, {
+    records: [taskRecord(title, "rejected-fixture")],
+    slowConfirmation: true,
+  });
+  await page.getByRole("button", { name: `Task actions for ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Archive", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await operations(page)).filter((operation) => operation === "update")
+          .length,
+    )
+    .toBe(1);
+  expect(
+    await page.evaluate(() =>
+      window.__TASKNOTES_NEXT_SMOKE_CONTROL__!.rejectPending(),
+    ),
+  ).toBe(1);
+  const banner = page.getByTestId("collection-write-status");
+  await expect(banner).toContainText("Change rejected");
+  await banner.getByRole("button", { name: "Collection settings" }).click();
+  const settings = page.getByRole("region", { name: "Collection" });
+  await expect(settings.getByText(/plus 0 pending, plus 0 held/)).toBeVisible();
+  await expect(settings.getByText(title, { exact: true })).toBeVisible();
+  await expect(
+    settings.getByText("A batch names one record more than once."),
+  ).toBeVisible();
+  await expect(
+    settings.getByRole("button", { name: "Retry", exact: true }),
+  ).toBeVisible();
+  await settings.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(banner).toBeHidden();
+  expect(
+    (await operations(page)).filter((operation) => operation === "update"),
+  ).toHaveLength(1);
+});
+
 test("opens the original held client without relay traffic and preserves navigation across fixture owner recreation", async ({
   page,
 }) => {

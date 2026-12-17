@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "승인 필요"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "비밀번호 변경"
 msgid "Change recovery password"
 msgstr "복구 비밀번호 변경"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "변경 거부됨"
@@ -1409,6 +1411,7 @@ msgstr "변경 사항을 저장하지 못했습니다. 이 페이지를 열어 �
 msgid "Changes every occurrence"
 msgstr "모든 반복 항목 변경"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "변경 사항 검토 필요"
@@ -1695,6 +1698,7 @@ msgstr "컬렉션 순서"
 msgid "Collection order is used."
 msgstr "컬렉션 순서를 사용합니다."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "방향"
 msgid "Disabled in system settings"
 msgstr "시스템 설정에서 비활성화됨"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "폐기"
@@ -2419,6 +2424,7 @@ msgstr "이 탭의 연결을 끊을까요? 저장하지 않은 변경 사항을 
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "반복"
 msgid "Restart TaskNotes"
 msgstr "TaskNotes 다시 시작"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "복원"
@@ -5081,6 +5088,7 @@ msgstr "이어서 여는 중…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "다시 시도"

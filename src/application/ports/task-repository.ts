@@ -86,6 +86,9 @@ export interface TaskRepository {
   writeRejection?(target: RecordWriteTarget): RecordWriteRejection | undefined;
   /** Forget a refused change after the person chose to discard it. */
   dismissWriteRejection?(target: RecordWriteTarget): void;
+  autoArchiveRefused?(taskId: string): boolean;
+  retryRefusedWrite?(id: string): Promise<void>;
+  dismissRefusedWrite?(id: string): Promise<void>;
   /** Account/person discovery is unavailable in non-account demo repositories. */
   people?(
     signal?: AbortSignal,
@@ -282,6 +285,14 @@ export interface RepositoryConnectionStatus {
    * reach mdbase right now (offline, unreachable or busy). */
   savedOnDevice?: boolean;
   heldEdits?: HeldEdit[];
+  refusedWrites?: RefusedCollectionWrite[];
+}
+
+export interface RefusedCollectionWrite {
+  id: string;
+  action?: "archive" | "restore";
+  records: { title: string; path?: string }[];
+  message?: string;
 }
 
 /** The backend's resolve_hold vocabulary, not a second resolution protocol. */

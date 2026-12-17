@@ -1155,6 +1155,7 @@ msgid "Approval required"
 msgstr "Approvazione richiesta"
 
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 #: src/components/task-model-settings.tsx
 msgid "Archive"
@@ -1376,6 +1377,7 @@ msgstr "Modifica password"
 msgid "Change recovery password"
 msgstr "Cambia password di recupero"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "Change rejected"
 msgstr "Modifica rifiutata"
@@ -1409,6 +1411,7 @@ msgstr "Impossibile salvare le modifiche. Tieni aperta questa pagina e riprova."
 msgid "Changes every occurrence"
 msgstr "Modifica ogni ricorrenza"
 
+#: src/app/more-screen.tsx
 #: src/components/collection-write-status.tsx
 msgid "changes need review"
 msgstr "modifiche da verificare"
@@ -1695,6 +1698,7 @@ msgstr "Ordine della raccolta"
 msgid "Collection order is used."
 msgstr "Viene usato l'ordine della raccolta."
 
+#: src/components/collection-write-status.tsx
 #: src/components/task-model-settings.tsx
 msgctxt "settings access source label"
 msgid "Collection settings"
@@ -2369,6 +2373,7 @@ msgstr "Direzione"
 msgid "Disabled in system settings"
 msgstr "Disabilitato nelle impostazioni di sistema"
 
+#: src/app/more-screen.tsx
 #: src/components/task-model-settings.tsx
 msgid "Discard"
 msgstr "Scarta"
@@ -2419,6 +2424,7 @@ msgstr "Disconnettere questa scheda? Copia prima le modifiche non salvate. Per u
 
 #: src/app/bulk-task-actions.tsx
 #: src/app/direct-collection-gate.tsx
+#: src/app/more-screen.tsx
 #: src/app/running-timer.tsx
 #: src/app/scratchpad-note.tsx
 #: src/app/scratchpad-screen.tsx
@@ -5027,6 +5033,7 @@ msgstr "Si ripete"
 msgid "Restart TaskNotes"
 msgstr "Riavvia TaskNotes"
 
+#: src/app/more-screen.tsx
 #: src/components/task-actions.tsx
 msgid "Restore"
 msgstr "Ripristina"
@@ -5081,6 +5088,7 @@ msgstr "Ripresa in corso…"
 
 #: src/app/app-shell.tsx
 #: src/app/bulk-task-actions.tsx
+#: src/app/more-screen.tsx
 #: src/components/task-row.tsx
 msgid "Retry"
 msgstr "Riprova"

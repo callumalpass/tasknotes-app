@@ -150,6 +150,148 @@ describe("AutoArchiveActivity", () => {
     expect(store.schedules).toEqual([]);
   });
 
+  it("stops retrying a refused archive across reconciliation and restart", async () => {
+    const task = makeTask({ status: "done", completed: true });
+    const repository = taskRepository([task]);
+    const archive = vi.spyOn(repository, "setArchived").mockRejectedValue(
+      Object.assign(new Error("Invalid archive request"), {
+        code: "invalid_request",
+      }),
+    );
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const options = {
+      repository,
+      store,
+      clock,
+      configuration: autoArchiveConfiguration,
+      onError: vi.fn(),
+    };
+    const first = new AutoArchiveActivity(options);
+    await first.start();
+    clock.advance(5 * 60_000);
+    await first.reconcile();
+    expect(archive).toHaveBeenCalledOnce();
+    first.dispose();
+
+    clock.advance(6 * 60_000);
+    const restarted = new AutoArchiveActivity(options);
+    await restarted.start();
+    await restarted.reconcile();
+    expect(archive).toHaveBeenCalledOnce();
+    expect(task.archived).toBe(false);
+    restarted.dispose();
+  });
+
+  it("backs off a failed task read even when watch events immediately reconcile", async () => {
+    const unavailable = makeTask({
+      id: "unavailable",
+      status: "done",
+      completed: true,
+    });
+    const ready = makeTask({ id: "ready", status: "done", completed: true });
+    const repository = taskRepository([unavailable, ready]);
+    const getTask = repository.get.bind(repository);
+    const get = vi.spyOn(repository, "get").mockImplementationOnce(async () => {
+      throw new Error("Collection read interrupted");
+    });
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const onError = vi.fn();
+    const activity = new AutoArchiveActivity({
+      repository,
+      store,
+      clock,
+      onError,
+      configuration: autoArchiveConfiguration,
+    });
+    await activity.start();
+    clock.advance(5 * 60_000);
+    await activity.reconcile();
+    await activity.reconcile();
+    expect(get.mock.calls.filter(([id]) => id === unavailable.id)).toHaveLength(
+      1,
+    );
+    expect(onError).toHaveBeenCalledOnce();
+    expect(ready.archived).toBe(true);
+    expect(unavailable.archived).toBe(false);
+    expect(store.schedules).toMatchObject([
+      { taskId: unavailable.id, archiveAt: clock.now() + 60_000 },
+    ]);
+
+    clock.advance(60_000);
+    await activity.reconcile();
+    expect(await getTask(unavailable.id)).toMatchObject({ archived: true });
+    activity.dispose();
+  });
+
+  it("holds a refused backlog without resubmitting it during a burst or after reopening", async () => {
+    const tasks = Array.from({ length: 35 }, (_, index) =>
+      makeTask({ id: `done-${index}`, status: "done", completed: true }),
+    );
+    const repository = taskRepository(tasks);
+    const archive = vi
+      .spyOn(repository, "setArchived")
+      .mockImplementation(async () => {
+        void activity.reconcile();
+        throw Object.assign(
+          new Error("A batch names one record more than once"),
+          { code: "invalid_request", reason: "duplicate_batch_path" },
+        );
+      });
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const options = {
+      repository,
+      store,
+      clock,
+      configuration: autoArchiveConfiguration,
+      onError: vi.fn(),
+    };
+    const activity = new AutoArchiveActivity(options);
+    await activity.start();
+    clock.advance(5 * 60_000);
+    await activity.reconcile();
+    expect(archive.mock.calls.map(([id]) => id)).toEqual(
+      tasks.map(({ id }) => id),
+    );
+    expect(store.schedules).toHaveLength(tasks.length);
+    expect(store.schedules.every(({ refused }) => refused)).toBe(true);
+    activity.dispose();
+
+    clock.advance(60_000);
+    const reopened = new AutoArchiveActivity(options);
+    await reopened.start();
+    expect(archive).toHaveBeenCalledTimes(tasks.length);
+    reopened.dispose();
+  });
+
+  it("holds a scheduled archive if a previous capture was refused before its timer fires", async () => {
+    const task = makeTask({ status: "done", completed: true });
+    const repository = taskRepository([task]);
+    const archive = vi.spyOn(repository, "setArchived");
+    repository.autoArchiveRefused = vi
+      .fn()
+      .mockReturnValueOnce(false)
+      .mockReturnValue(true);
+    const store = new MemoryScheduleStore();
+    const clock = new ManualClock();
+    const activity = new AutoArchiveActivity({
+      repository,
+      store,
+      clock,
+      configuration: autoArchiveConfiguration,
+    });
+    await activity.start();
+    clock.advance(5 * 60_000);
+    await activity.reconcile();
+    expect(archive).not.toHaveBeenCalled();
+    expect(store.schedules).toEqual([
+      expect.objectContaining({ refused: true }),
+    ]);
+    activity.dispose();
+  });
+
   it("restarts the debounce when a watched task revision changes", async () => {
     const task = makeTask({ status: "done", completed: true });
     const clock = new ManualClock();

@@ -12,6 +12,7 @@ export interface AutoArchiveSchedule {
   revision: number;
   updatedAt: string;
   archiveAt: number;
+  refused?: true;
 }
 
 export interface AutoArchiveScheduleStore {
@@ -174,12 +175,16 @@ export class AutoArchiveActivity {
     if (!status) {
       return this.schedules.delete(task.id);
     }
+    const refused = this.repository.autoArchiveRefused?.(task.id);
     if (
       existing?.status === task.status &&
       existing.revision === task.revision &&
       existing.updatedAt === task.updatedAt
-    )
-      return false;
+    ) {
+      if (!refused || existing.refused) return false;
+      existing.refused = true;
+      return true;
+    }
     const delayMinutes = Math.max(0, status.autoArchiveDelay);
     this.schedules.set(task.id, {
       taskId: task.id,
@@ -187,6 +192,7 @@ export class AutoArchiveActivity {
       revision: task.revision,
       updatedAt: task.updatedAt,
       archiveAt: this.clock.now() + delayMinutes * MINUTE_MS,
+      ...(refused ? { refused: true } : {}),
     });
     return true;
   }
@@ -195,13 +201,22 @@ export class AutoArchiveActivity {
     if (this.disposed) return;
     const now = this.clock.now();
     const due = [...this.schedules.values()]
-      .filter((schedule) => schedule.archiveAt <= now)
+      .filter((schedule) => !schedule.refused && schedule.archiveAt <= now)
       .sort((left, right) => left.archiveAt - right.archiveAt);
     if (!due.length) return;
 
     let changed = false;
     for (const schedule of due) {
-      const current = await this.repository.get(schedule.taskId);
+      let current: TaskSummary | null;
+      try {
+        current = await this.repository.get(schedule.taskId);
+      } catch (reason) {
+        // A collection event can reconcile before the next timer fires.
+        schedule.archiveAt = this.clock.now() + MINUTE_MS;
+        changed = true;
+        this.onError(asError(reason));
+        continue;
+      }
       if (!current) {
         changed = this.schedules.delete(schedule.taskId) || changed;
         continue;
@@ -216,14 +231,27 @@ export class AutoArchiveActivity {
         changed = this.observeUnlocked(current) || changed;
         continue;
       }
+      if (this.repository.autoArchiveRefused?.(current.id)) {
+        schedule.refused = true;
+        changed = true;
+        continue;
+      }
       try {
         const archived = await this.repository.setArchived(current.id, true);
         changed = this.schedules.delete(current.id) || changed;
         await this.onArchived?.(archived);
       } catch (reason) {
         this.onError(asError(reason));
-        schedule.archiveAt = this.clock.now() + MINUTE_MS;
-        this.schedules.set(schedule.taskId, schedule);
+        if (
+          reason instanceof Error &&
+          "code" in reason &&
+          reason.code === "invalid_request"
+        ) {
+          // Keep the task/version so reconciliation cannot requeue this refused attempt.
+          schedule.refused = true;
+        } else {
+          schedule.archiveAt = this.clock.now() + MINUTE_MS;
+        }
         changed = true;
       }
     }
@@ -237,10 +265,12 @@ export class AutoArchiveActivity {
   private armTimerUnlocked(): void {
     if (this.timer !== null) this.clock.clearTimeout(this.timer);
     this.timer = null;
-    if (this.disposed || !this.schedules.size) return;
-    const next = Math.min(
-      ...[...this.schedules.values()].map((schedule) => schedule.archiveAt),
-    );
+    if (this.disposed) return;
+    let next = Infinity;
+    for (const schedule of this.schedules.values()) {
+      if (!schedule.refused) next = Math.min(next, schedule.archiveAt);
+    }
+    if (next === Infinity) return;
     const delay = Math.min(
       MAX_TIMEOUT_MS,
       Math.max(0, next - this.clock.now()),
