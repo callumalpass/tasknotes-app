@@ -36,6 +36,7 @@ import { loadViewEditorForm } from "./view-editor-loader";
 import type { ViewEditorSection } from "./view-editor-form";
 import { useOverlay } from "../components/overlays/use-overlay";
 import { useRepository } from "./repository-context";
+import { VIEW_REFRESH_COALESCE_MS } from "./use-view-execution";
 
 import type { TaskView, TaskViewSourceDocument } from "../domain/view";
 import type { TaskSummary } from "../domain/task";
@@ -62,7 +63,7 @@ export function ViewEditor({
   onChanged(): Promise<void>;
 }) {
   const { t } = useLingui();
-  const { configuration, repository } = useRepository();
+  const { configuration, invalidation, repository } = useRepository();
   useEffect(
     () =>
       registerReloadParticipant({
@@ -148,29 +149,46 @@ export function ViewEditor({
   }, [duplicate, repository, view]);
 
   useEffect(() => {
-    let active = true;
-    void repository
-      .listSummaries({ status: "all", archived: "include", limit: 50_000 })
-      .then((loadedTasks) => {
-        if (active) setTasks(loadedTasks);
-      })
-      .catch(() => undefined);
-    if (view && typeof repository.executeView === "function")
-      void repository.executeView(view).then(
-        (execution) => {
-          if (!active) return;
-          setCurrentPreview({
-            kind: "current",
-            count: execution.totalCount,
-            tasks: execution.rows.slice(0, 3).map(({ task }) => task),
-          });
-        },
-        () => undefined,
-      );
+    let generation = 0;
+    let refreshTimer: number | undefined;
+    function loadPreview() {
+      const request = generation;
+      void repository
+        .listSummaries({ status: "all", archived: "include", limit: 50_000 })
+        .then((loadedTasks) => {
+          if (request === generation) setTasks(loadedTasks);
+        })
+        .catch(() => undefined);
+      if (view && typeof repository.executeView === "function")
+        void repository.executeView(view).then(
+          (execution) => {
+            if (request !== generation) return;
+            setCurrentPreview({
+              kind: "current",
+              count: execution.totalCount,
+              tasks: execution.rows.slice(0, 3).map(({ task }) => task),
+            });
+          },
+          () => undefined,
+        );
+    }
+    // A committed write and its change-feed echo can both invalidate tasks.
+    // Retire earlier reads immediately, then coalesce their replacements.
+    const unsubscribe = invalidation.subscribe(
+      "tasks:view-editor-preview",
+      () => {
+        generation++;
+        window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(loadPreview, VIEW_REFRESH_COALESCE_MS);
+      },
+    );
+    loadPreview();
     return () => {
-      active = false;
+      unsubscribe();
+      generation++;
+      window.clearTimeout(refreshTimer);
     };
-  }, [repository, view]);
+  }, [invalidation, repository, view]);
 
   useEffect(() => {
     if (!draft || !view || initialSection || focusedInitialEditor.current)
