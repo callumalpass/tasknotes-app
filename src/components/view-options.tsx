@@ -24,7 +24,12 @@ export function ViewOptions({
     open,
     rootRef: ref,
     returnFocusRef: summaryRef,
-    onDismiss: () => ref.current?.removeAttribute("open"),
+    onDismiss: () => {
+      ref.current?.removeAttribute("open");
+      // The native toggle event arrives a task later; release the overlay now so
+      // a shortcut pressed straight after Escape is not swallowed (#906).
+      setOpen(false);
+    },
   });
   return (
     <details
