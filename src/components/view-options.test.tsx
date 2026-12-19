@@ -22,3 +22,23 @@ it("lets Back close the view-options disclosure and restore focus", async () => 
     expect(hasOpenOverlay()).toBe(false);
   });
 });
+
+it("releases the overlay as soon as Escape dismisses it", async () => {
+  const { container } = render(
+    <ViewOptions>
+      <button type="button">Example action</button>
+    </ViewOptions>,
+  );
+  const details = container.querySelector("details")!;
+  fireEvent.click(details.querySelector("summary")!);
+  await waitFor(() => expect(hasOpenOverlay()).toBe(true));
+
+  // The native toggle event follows a task later; shortcuts must not wait for it.
+  act(() => {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+  });
+  expect(details).not.toHaveAttribute("open");
+  expect(hasOpenOverlay()).toBe(false);
+});
