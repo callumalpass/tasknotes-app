@@ -7,14 +7,18 @@ import {
   within,
 } from "../test/render";
 import { parse } from "yaml";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TaskNotesTaskModel } from "../domain/tasknotes-model";
 import { defaultTaskCollectionConfiguration } from "../domain/task-configuration";
+import { deferred } from "../test/deferred";
 import { taskRepositoryStub } from "../test/task-repository-stub";
 import { suggestedFilterAndSortFields } from "../domain/view-document";
-import { RepositoryProvider } from "./repository-context";
+import { DeletionFeedback } from "./app-shell";
+import { RepositoryProvider, useRepository } from "./repository-context";
 import { ViewEditor } from "./view-editor";
+import { loadViewEditorForm } from "./view-editor-loader";
 
 import type {
   CreateTaskViewSourceInput,
@@ -26,10 +30,127 @@ import type {
   RepositoryChange,
   TaskRepository,
 } from "../application/ports/task-repository";
+import type { TaskSummary } from "../domain/task";
 import { MemoryMutationJournal } from "../test/memory-mutation-journal";
 
 describe("ViewEditor", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it.each(["expires", "is undone"] as const)(
+    "keeps an open preview current when a pending deletion %s",
+    async (outcome) => {
+      const model = new TaskNotesTaskModel();
+      const removed = model.create(
+        { title: "Recoverable task" },
+        { id: "one" },
+      );
+      const kept = model.create({ title: "Other task" }, { id: "two" });
+      let tasks = [removed, kept];
+      let publish!: (change: RepositoryChange) => void;
+      const listSummaries = vi.fn(async () => tasks);
+      const deleteTask = vi.fn(async (id: string) => {
+        tasks = tasks.filter((task) => task.id !== id);
+        publish({ kind: "data" });
+      });
+      const supplied = repository({
+        collectionInfo: async () => ({
+          kind: "direct",
+          name: "View editor test",
+          location: "view-editor-test",
+          runtime: "browser",
+        }),
+        getSummary: async (id) => tasks.find((task) => task.id === id) ?? null,
+        listSummaries,
+        delete: deleteTask,
+        subscribe: (listener) => {
+          publish = listener;
+          return () => undefined;
+        },
+      });
+      render(
+        <RepositoryProvider
+          mutationJournal={new MemoryMutationJournal()}
+          repository={supplied}
+        >
+          <DeletionControls taskId={removed.id} />
+        </RepositoryProvider>,
+      );
+
+      const remove = screen.getByRole("button", { name: "Delete test task" });
+      await waitFor(() => expect(remove).toBeEnabled());
+      await loadViewEditorForm();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      try {
+        await act(async () => fireEvent.click(remove));
+        await act(async () => fireEvent.click(screen.getByText("Create view")));
+        const name = screen.getByLabelText("View name");
+        fireEvent.change(name, { target: { value: "Unsaved name" } });
+        const previewToggle = screen.getByText("2 tasks match this draft");
+        fireEvent.click(previewToggle);
+        const preview = screen.getByRole("list", { name: "Preview tasks" });
+        expect(within(preview).getByText(removed.title)).toBeVisible();
+        const undo = screen.getByRole("button", { name: "Undo" });
+        expect(deleteTask).not.toHaveBeenCalled();
+        expect(listSummaries).toHaveBeenCalledOnce();
+
+        if (outcome === "is undone") {
+          await act(async () =>
+            fireEvent.keyDown(previewToggle, { key: "z", ctrlKey: true }),
+          );
+        }
+        await act(async () => vi.advanceTimersByTimeAsync(30_000));
+        await act(async () => vi.advanceTimersByTimeAsync(500));
+
+        expect(undo).not.toBeInTheDocument();
+        expect(name).toHaveValue("Unsaved name");
+        expect(within(preview).getByText(kept.title)).toBeVisible();
+        if (outcome === "expires") {
+          expect(deleteTask).toHaveBeenCalledExactlyOnceWith(removed.id);
+          expect(within(preview).queryByText(removed.title)).toBeNull();
+          expect(screen.getByText("1 task match this draft")).toBeVisible();
+          expect(listSummaries).toHaveBeenCalledTimes(2);
+        } else {
+          expect(deleteTask).not.toHaveBeenCalled();
+          expect(within(preview).getByText(removed.title)).toBeVisible();
+          expect(screen.getByText("2 tasks match this draft")).toBeVisible();
+          expect(listSummaries).toHaveBeenCalledOnce();
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("ignores a preview read that finishes after its replacement", async () => {
+    const model = new TaskNotesTaskModel();
+    const removed = model.create({ title: "Deleted task" }, { id: "one" });
+    const kept = model.create({ title: "Other task" }, { id: "two" });
+    const earlier = deferred<TaskSummary[]>();
+    let publish!: (change: RepositoryChange) => void;
+    const listSummaries = vi
+      .fn<TaskRepository["listSummaries"]>(async () => [kept])
+      .mockReturnValueOnce(earlier.promise);
+    renderEditor({
+      repository: repository({
+        listSummaries,
+        subscribe: (listener) => {
+          publish = listener;
+          return () => undefined;
+        },
+      }),
+    });
+
+    await screen.findByLabelText("View name");
+    expect(listSummaries).toHaveBeenCalledOnce();
+    act(() => publish({ kind: "data" }));
+    fireEvent.click(await screen.findByText("1 task match this draft"));
+    await act(async () => earlier.resolve([removed, kept]));
+
+    const preview = screen.getByRole("list", { name: "Preview tasks" });
+    expect(within(preview).getByText(kept.title)).toBeVisible();
+    expect(within(preview).queryByText(removed.title)).toBeNull();
+    expect(screen.getByText("1 task match this draft")).toBeVisible();
+  });
 
   it("updates an open status filter from the collection without resetting the view draft", async () => {
     const configuration = defaultTaskCollectionConfiguration();
@@ -673,6 +794,41 @@ views:
     );
   });
 });
+
+function DeletionControls({ taskId }: { taskId: string }) {
+  const [editing, setEditing] = useState(false);
+  const {
+    deleteTask,
+    deletionError,
+    pendingDeletion,
+    retryTaskDeletion,
+    status,
+    undoTaskDeletion,
+  } = useRepository();
+  return (
+    <>
+      <button
+        disabled={status !== "ready"}
+        onClick={() => void deleteTask(taskId)}
+      >
+        Delete test task
+      </button>
+      <button onClick={() => setEditing(true)}>Create view</button>
+      <DeletionFeedback
+        error={deletionError}
+        pendingDeletion={pendingDeletion}
+        onRetry={retryTaskDeletion}
+        onUndo={undoTaskDeletion}
+      />
+      {editing ? (
+        <ViewEditor
+          onClose={() => setEditing(false)}
+          onChanged={async () => undefined}
+        />
+      ) : null}
+    </>
+  );
+}
 
 function renderEditor({
   initialSection,
