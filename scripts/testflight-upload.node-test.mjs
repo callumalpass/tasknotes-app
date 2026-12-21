@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
   BUILD_LOOKUP_FAILED,
   BUILD_NOT_VISIBLE,
+  BUILD_NOT_VISIBLE_UNREPORTED,
   BUILD_NUMBER_TAKEN,
   checkBuildNumberUnused,
   confirmUpload,
@@ -120,10 +121,10 @@ test("a build for another bundle, version or number is not a match", async () =>
 });
 
 test("altool exit 0 with the build never visible refuses with a bounded wait", async () => {
-  for (const log of [
-    "UPLOAD SUCCEEDED with no errors",
-    "No errors uploading 'TaskNotes.ipa'",
-    "UPLOAD FINISHED",
+  for (const [log, reason] of [
+    ["UPLOAD SUCCEEDED with no errors", BUILD_NOT_VISIBLE],
+    ["No errors uploading 'TaskNotes.ipa'", BUILD_NOT_VISIBLE],
+    ["UPLOAD FINISHED", BUILD_NOT_VISIBLE_UNREPORTED],
   ]) {
     const client = fakeClient();
     const sleeps = [];
@@ -137,7 +138,7 @@ test("altool exit 0 with the build never visible refuses with a bounded wait", a
       intervalMs: 30_000,
       sleepImpl: async (ms) => sleeps.push(ms),
     });
-    assert.deepEqual(result, { confirmed: false, reason: BUILD_NOT_VISIBLE });
+    assert.deepEqual(result, { confirmed: false, reason });
     assert.equal(client.requests.length, 4);
     assert.deepEqual(sleeps, [30_000, 30_000, 30_000]);
   }
@@ -167,6 +168,29 @@ test("altool exit 0 with the build never visible refuses with a bounded wait", a
     }),
     { confirmed: false, reason: BUILD_LOOKUP_FAILED },
   );
+});
+
+test("the default wait outlasts slow App Store Connect processing", async () => {
+  let waited = 0;
+  const confirm = (visibleAfter) => {
+    waited = 0;
+    return confirmUpload({
+      client: fakeClient({ visibleAfter }),
+      log: "UPLOAD SUCCEEDED",
+      status: "0",
+      version: "1.0.70",
+      build: "113",
+      sleepImpl: async (ms) => (waited += ms),
+    });
+  };
+  // Past the former 20-lookup bound.
+  assert.deepEqual(await confirm(40), { confirmed: true });
+  assert.equal(waited, 20 * 60_000);
+  assert.deepEqual(await confirm(Infinity), {
+    confirmed: false,
+    reason: BUILD_NOT_VISIBLE,
+  });
+  assert.equal(waited, 29.5 * 60_000);
 });
 
 test("a non-zero altool exit keeps the existing classification and never asks Apple", async () => {

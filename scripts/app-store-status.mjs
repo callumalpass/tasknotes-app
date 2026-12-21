@@ -31,6 +31,23 @@ function buildOf(build) {
   };
 }
 
+// A build can reach App Store Connect before its App Store version record
+// exists, for example after an unconfirmed TestFlight upload. Report the newest
+// upload whatever its version so that write can be reconciled.
+function uploadOf(page) {
+  if (page.data.length > 1)
+    throw new Error("Newest upload query returned multiple builds");
+  const build = page.data[0];
+  if (!build) return null;
+  const ref = build.relationships?.preReleaseVersion?.data;
+  const version = (page.included ?? []).find(
+    (item) => ref && item.type === ref.type && item.id === ref.id,
+  )?.attributes?.version;
+  if (!/^\d+(?:\.\d+){1,2}$/.test(version ?? ""))
+    throw new Error("Unexpected uploaded build version");
+  return { version, ...buildOf(build) };
+}
+
 function required(value, name) {
   if (typeof value !== "string" || !value.trim())
     throw new Error(`${name} is required`);
@@ -138,6 +155,18 @@ export async function readAppStoreStatus(client) {
       ).data;
   if (builds.length > 1)
     throw new Error("Latest build query returned multiple builds");
+  const upload = await client.get(
+    `builds?${new URLSearchParams({
+      "filter[app]": APP_ID,
+      "filter[preReleaseVersion.platform]": "IOS",
+      "fields[builds]":
+        "version,processingState,uploadedDate,preReleaseVersion",
+      "fields[preReleaseVersions]": "version",
+      include: "preReleaseVersion",
+      sort: "-uploadedDate",
+      limit: "1",
+    })}`,
+  );
   return {
     version: version ?? "NOT_FOUND",
     liveVersion: live ?? "NONE",
@@ -152,13 +181,14 @@ export async function readAppStoreStatus(client) {
       : "NONE",
     attachedBuild: buildOf(attached),
     latestBuild: buildOf(builds[0]),
+    newestUpload: uploadOf(upload),
   };
 }
 
 export function statusSummary(status) {
   const build = (value) =>
     value ? `${value.buildNumber} (${value.processingState})` : "NONE";
-  return `${status.version}: ${status.appStoreState} (${status.releaseType})\n\nLive version: ${status.liveVersion}. Review submission: ${status.reviewSubmissionState}. Attached build: ${build(status.attachedBuild)}. Latest uploaded build: ${build(status.latestBuild)}.\n`;
+  return `${status.version}: ${status.appStoreState} (${status.releaseType})\n\nLive version: ${status.liveVersion}. Review submission: ${status.reviewSubmissionState}. Attached build: ${build(status.attachedBuild)}. Latest build for this version: ${build(status.latestBuild)}. Newest upload for any version: ${status.newestUpload ? `${status.newestUpload.version} build ` : ""}${build(status.newestUpload)}.\n`;
 }
 
 async function main() {

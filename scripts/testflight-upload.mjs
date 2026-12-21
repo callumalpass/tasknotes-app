@@ -17,6 +17,10 @@ import {
 // the only output is a fixed class code.
 export const SUCCESS_HINT = /No errors uploading|UPLOAD SUCCEEDED/i;
 export const BUILD_NOT_VISIBLE = "testflight-build-not-visible";
+// Same outcome, but altool exited 0 without any known success phrase, so the
+// upload itself is in doubt rather than only Apple's processing.
+export const BUILD_NOT_VISIBLE_UNREPORTED =
+  "testflight-build-not-visible-unreported";
 export const BUILD_LOOKUP_FAILED = "testflight-build-lookup-failed";
 export const BUILD_NUMBER_TAKEN = "testflight-build-number-taken";
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -63,7 +67,9 @@ export async function confirmUpload({
   status,
   version,
   build,
-  attempts = 20,
+  // Successful uploads have taken over 8 minutes to appear, close to the old
+  // 9.5-minute bound, which two uploads then exceeded. Wait about 30 minutes.
+  attempts = 60,
   intervalMs = 30_000,
   sleepImpl = sleep,
 }) {
@@ -85,7 +91,11 @@ export async function confirmUpload({
   // No success phrase and a recognisable Apple refusal: report that instead.
   if (typeof log === "string" && !SUCCESS_HINT.test(log)) {
     const reason = uploadRefusalClass(log, status);
-    if (reason !== BUILD_NOT_VISIBLE) return { confirmed: false, reason };
+    return {
+      confirmed: false,
+      reason:
+        reason === BUILD_NOT_VISIBLE ? BUILD_NOT_VISIBLE_UNREPORTED : reason,
+    };
   }
   return { confirmed: false, reason: BUILD_NOT_VISIBLE };
 }
