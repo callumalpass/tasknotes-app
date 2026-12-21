@@ -366,6 +366,15 @@ describe("sentence punctuation after capture fields", () => {
       { tags: ["home"], contexts: ["shop"] },
     ],
     ["Shopping: #home", "Shopping:", { tags: ["home"] }],
+    // Punctuation inside quotes is text; only what follows the quote separates.
+    ['"Hello," #tag', "Hello,", { tags: ["tag"] }],
+    ['"Hello,", #tag, @desk', "Hello,", { tags: ["tag"], contexts: ["desk"] }],
+    ['"Hello," #tag!', "Hello,!", { tags: ["tag"] }],
+    ['"Hello,"! #tag', "Hello,!", { tags: ["tag"] }],
+    ["Say `a;` #tag", "Say a;", { tags: ["tag"] }],
+    ['"Hello", #tag', "Hello", { tags: ["tag"] }],
+    ["Ask the boys', #tag", "Ask the boys'", { tags: ["tag"] }],
+    ['Cut 5," #tag', 'Cut 5,"', { tags: ["tag"] }],
   ] as const)(
     "saves %s with the expected title and fields",
     async (text, title, fields) => {

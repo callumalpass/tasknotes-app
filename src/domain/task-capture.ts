@@ -127,12 +127,16 @@ export async function parseTaskCapture(
 const FIELD_PUNCTUATION = /^[.,;:!?，。；：！？、\s]*$/u;
 const TRAILING_PUNCTUATION = /[.,;:!?，。；：！？、\s]*$/u;
 const SEPARATORS = /[,;:，；：、\s]+/gu;
+/** Wikilinks and quoted text, which the core never reads as fields. */
+const LITERALS =
+  /\[\[[\s\S]*?\]\]|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(?<![\p{L}\p{N}\p{M}_])'(?:\\.|[^'\\])*'(?![\p{L}\p{N}\p{M}_])/gu;
 
 /**
  * The core removes trailing fields but leaves the punctuation typed around them,
  * so "Call Ana #phone, @desk!" would be saved as "Call Ana, !". Commas between
  * fields separated the fields and go with them; a closing "." "!" or "?" ends
- * the title, unless the title already had its own.
+ * the title, unless the title already had its own. Punctuation inside quotes is
+ * part of the text, so 'Say "Hello," #tag' keeps its comma.
  */
 function closeTrailingFieldPunctuation(
   title: string,
@@ -150,16 +154,23 @@ function closeTrailingFieldPunctuation(
   }
   if (first === undefined) return title;
 
-  // Quotes are unwrapped in the title, so look past them for its own ending.
-  const typed = source
-    .slice(0, first)
-    .trimEnd()
-    .replace(/["'`]+$/u, "");
-  if (!typed.trim()) return title;
-  const own = TRAILING_PUNCTUATION.exec(typed)![0].replace(
-    /[,;，；、\s]+$/u,
-    "",
-  );
+  const typed = source.slice(0, first).trimEnd();
+  if (!typed) return title;
+  const outside = TRAILING_PUNCTUATION.exec(typed)![0];
+  // The title has its quotes removed, so remove them here to find its ending.
+  const unquoted = typed
+    .slice(0, typed.length - outside.length)
+    .replace(LITERALS, (literal) =>
+      literal.startsWith("[[") || !literal.slice(1, -1).trim()
+        ? literal
+        : literal.slice(1, -1),
+    );
+  const own = (
+    TRAILING_PUNCTUATION.exec(unquoted)![0] +
+    outside.replace(/[,;，；、\s]+$/u, "")
+  )
+    .replace(/\s+/gu, " ")
+    .trimEnd();
   return (
     title.replace(TRAILING_PUNCTUATION, "") +
     own +
@@ -204,9 +215,8 @@ function captureProjectRanges(
   // The portable parser interprets only the first nonblank line and treats
   // wikilinks and quoted text as literals. Keep their offsets while scanning.
   const line = /^\s*[^\n]*/u.exec(text)![0];
-  const searchable = line.replace(
-    /\[\[[\s\S]*?\]\]|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(?<![\p{L}\p{N}\p{M}_])'(?:\\.|[^'\\])*'(?![\p{L}\p{N}\p{M}_])/gu,
-    (literal) => " ".repeat(literal.length),
+  const searchable = line.replace(LITERALS, (literal) =>
+    " ".repeat(literal.length),
   );
   const names = projects
     .filter((name) => /\s/u.test(name))

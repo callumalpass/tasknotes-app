@@ -262,12 +262,8 @@ test("row keys act on the whole selection and keep the list place", async ({
     .click();
   const moved = page.locator(`[data-task-id="${first}"]`);
   if (isMobile) {
-    const metadata = moved.getByRole("button", {
-      name: /^Properties for /,
-    });
-    await expect(metadata).toHaveAccessibleDescription(
-      /Scheduled: Tomorrow.*Due: .*ago/,
-    );
+    // Touch rows show their dates as text; "…" opens the actions.
+    const metadata = moved.locator(".task-row-compact-metadata");
     await expect(metadata.locator('[data-property="scheduled"]')).toHaveText(
       /^Tomorrow(?:,|$)/,
     );
