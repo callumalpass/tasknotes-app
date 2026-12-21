@@ -268,7 +268,7 @@ it("shows a finished day when tasks exist but none remain for today", async () =
   expect(
     await screen.findByText("Nothing is scheduled after today."),
   ).toBeVisible();
-  expect(screen.getByText(/· 1 of 1 done/)).toBeVisible();
+  expect(screen.getByText(/^1 of 1 done$/)).toBeVisible();
 });
 
 it("counts tasks completed today that were planned for today", async () => {
@@ -299,7 +299,7 @@ it("counts tasks completed today that were planned for today", async () => {
   ];
   renderToday(repository([open], { summaries }));
 
-  expect(await screen.findByText(/· 1 of 2 done/)).toBeVisible();
+  expect(await screen.findByText(/^1 of 2 done$/)).toBeVisible();
 });
 
 const todayView: TaskView = {
