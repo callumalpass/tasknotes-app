@@ -188,7 +188,8 @@ body:has(.bulk-actions) .workspace-feedback > .undo-toast {
     scroll-margin-bottom: calc(var(--task-selection-height, 160px) + 32px);
   }
   .bulk-actions {
-    left: 210px;
+    /* Centred over the list, clear of the 232px sidebar. */
+    left: 252px;
     right: 20px;
     bottom: 20px;
   }
@@ -224,7 +225,7 @@ body:has(.bulk-actions) .workspace-feedback > .undo-toast {
     left: 92px;
   }
 }
-@media (min-width: 840px) and (max-width: 1099px) {
+@media (min-width: 840px) and (max-width: 1159px) {
   .bulk-actions {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;

@@ -113,6 +113,8 @@ interface TaskActionsProps {
   occurrenceDate?: string;
   context?: "row" | "detail";
   beforeAction?(): Promise<void>;
+  /** Opens the row's property sheet, which touch rows offer in this menu. */
+  onEditProperties?(): void;
   onOpen?(task: TaskSummary, occurrenceDate?: string): void;
   onToggle(task: TaskSummary, occurrenceDate?: string): void | Promise<unknown>;
   onArchived?(): void;
@@ -125,6 +127,7 @@ export function TaskActions({
   occurrenceDate,
   context = "row",
   beforeAction,
+  onEditProperties,
   onOpen,
   onToggle,
   onArchived,
@@ -167,6 +170,7 @@ export function TaskActions({
   const [localError, setError] = useState("");
   const error = localError || command.error?.message || "";
   const [mobile, setMobile] = useState(false);
+  const [touch, setTouch] = useState(false);
   const menuId = useId();
   const headingId = `${menuId}-heading`;
   const panelHeadingId = `${menuId}-panel-heading`;
@@ -230,6 +234,15 @@ export function TaskActions({
     const query = window.matchMedia?.("(max-width: 839px)");
     if (!query) return;
     const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia?.("(pointer: coarse)");
+    if (!query) return;
+    const update = () => setTouch(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
@@ -418,6 +431,11 @@ export function TaskActions({
   function openEditor() {
     closeMenu();
     onOpen?.(task, occurrenceDate);
+  }
+
+  function openProperties() {
+    closeMenu();
+    onEditProperties?.();
   }
 
   async function toggle() {
@@ -958,7 +976,7 @@ export function TaskActions({
           ),
         ),
       );
-      void run(() => change(input, movedDueNotice(input)));
+      void run(() => change(input, movedDueNotice(input) ?? dateNotice(input)));
     };
     // A collection can define any number of priorities; only a short list fits
     // a row of icons, and the Priority panel always offers all of them.
@@ -978,24 +996,28 @@ export function TaskActions({
                 disabled={busy}
                 icon={Sun}
                 label={t({ message: "Schedule today" })}
+                caption={t({ message: "Today" })}
                 onClick={() => scheduleTo("today")}
               />
               <QuickAction
                 disabled={busy}
                 icon={Sunrise}
                 label={t({ message: "Schedule tomorrow" })}
+                caption={t({ message: "Tomorrow" })}
                 onClick={() => scheduleTo("tomorrow")}
               />
               <QuickAction
                 disabled={busy}
                 icon={CalendarDays}
                 label={t({ message: "Schedule next week" })}
+                caption={t({ message: "Next week" })}
                 onClick={() => scheduleTo("next-week")}
               />
               <QuickAction
                 disabled={busy || !task.scheduled}
                 icon={CalendarOff}
                 label={t({ message: "Clear scheduled date" })}
+                caption={t({ message: "No date" })}
                 onClick={() => void run(() => change({ scheduled: null }))}
               />
             </div>
@@ -1105,7 +1127,15 @@ export function TaskActions({
             )
           }
         />
-        {context === "row" && onOpen ? (
+        {touch && onEditProperties && !series ? (
+          // Tapping a touch row already opens its details, and its values
+          // cannot be tapped one by one, so offer them all together instead.
+          <MenuAction
+            icon={Pencil}
+            label={t({ message: "Task properties" })}
+            onClick={openProperties}
+          />
+        ) : context === "row" && onOpen ? (
           <MenuAction
             icon={Pencil}
             label={
@@ -1315,6 +1345,7 @@ function typeAheadMatch(
 }
 
 function QuickAction({
+  caption,
   checked,
   color,
   disabled = false,
@@ -1322,6 +1353,8 @@ function QuickAction({
   label,
   onClick,
 }: {
+  /** Shown under the icon on phones and touch, where no tooltip can name it. */
+  caption?: string;
   checked?: boolean;
   color?: string;
   disabled?: boolean;
@@ -1374,6 +1407,11 @@ function QuickAction({
         strokeWidth={1.7}
         style={color ? { color } : undefined}
       />
+      {caption ? (
+        <span aria-hidden="true" className="quick-action-caption">
+          {caption}
+        </span>
+      ) : null}
       {anchor
         ? createPortal(
             <span

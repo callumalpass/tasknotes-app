@@ -21,17 +21,24 @@ const triggerProperties: Partial<Record<ParsedSpan["kind"], string>> = {
   priority: "priority",
 };
 
-/** Highlights for the spans the parser reported, with trigger values. */
+/**
+ * Highlights for the spans the parser reported, with trigger values. A date can
+ * reach over the field typed after it ("friday #phone,"); it stops at that field
+ * so the text under the highlights is drawn once.
+ */
 export function captureHighlightsFromSpans(
   spans: readonly ParsedSpan[],
   triggers: readonly NlpTriggerConfig[],
 ): CaptureHighlight[] {
-  return spans.map((span) => {
+  const ordered = [...spans].sort((left, right) => left.start - right.start);
+  return ordered.map((span, index) => {
+    const reach = (ordered[index + 1]?.start ?? Infinity) - span.start;
+    const length = span.text.slice(0, Math.max(reach, 0)).trimEnd().length;
     const propertyId =
       span.kind === "field" ? span.field : triggerProperties[span.kind];
     const highlight: CaptureHighlight = {
       start: span.start,
-      end: span.end,
+      end: reach < span.end - span.start ? span.start + length : span.end,
       kind: span.kind,
     };
     if (!propertyId) return highlight;

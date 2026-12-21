@@ -1116,15 +1116,6 @@
     background: var(--accent-soft);
   }
 
-  .task-row .task-actions-trigger {
-    opacity: 0;
-  }
-
-  .task-row:hover .task-actions-trigger,
-  .task-row:focus-within .task-actions-trigger {
-    opacity: 1;
-  }
-
   .navigation-rail > button.global-capture-navigation kbd {
     color: var(--paper);
   }
@@ -1630,8 +1621,10 @@
 
   .filter-rule > .quiet-icon {
     grid-row: 2;
-    grid-column: 3;
-    align-self: end;
+  }
+
+  .filter-rule:not(:has(> label:nth-of-type(3))) > .quiet-icon {
+    grid-row: 1;
   }
 
   .view-kind-options {

@@ -369,6 +369,50 @@ describe("TaskActions", () => {
     }
   });
 
+  it("offers a touch row's properties together and returns focus to its button", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("coarse") || query.includes("max-width"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      renderRow();
+      await openMenu();
+      expect(
+        screen.queryByRole("menuitem", { name: "Edit details" }),
+      ).toBeNull();
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Task properties" }),
+      );
+      expect(
+        screen.getByRole("dialog", { name: "Task properties" }),
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Task actions for Menu parent" }),
+        ).toHaveFocus(),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("names the new date after a quick reschedule", async () => {
+    clearUndoHistory();
+    const notices: (string | undefined)[] = [];
+    const stop = onUndoNotice((notice) => notices.push(notice?.notice));
+    renderRow();
+    await openMenu();
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Schedule tomorrow" }),
+    );
+    await waitFor(() =>
+      expect(notices).toContain("Scheduled “Menu parent” for Tomorrow"),
+    );
+    stop();
+  });
+
   function renderReportingRow(report: (completion: TaskCompletion) => void) {
     render(
       <RepositoryProvider

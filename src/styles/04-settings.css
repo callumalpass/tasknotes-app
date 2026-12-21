@@ -59,8 +59,8 @@
 /* Focus belongs to the whole field so the icon and text share one boundary. */
 .search-field:focus-within {
   color: var(--accent);
-  border-bottom-color: var(--accent);
-  box-shadow: 0 1px 0 var(--accent);
+  margin-bottom: -1px;
+  border-bottom: 2px solid var(--accent);
 }
 
 .search-field input:focus-visible {

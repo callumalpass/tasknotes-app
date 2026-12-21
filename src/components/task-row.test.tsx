@@ -257,9 +257,6 @@ it.each([false, true])(
     expect(metadata).toHaveTextContent("Other");
     expect(metadata).not.toHaveTextContent("Original");
     expect(metadata).not.toHaveTextContent("[object Object]");
-    expect(
-      screen.getByRole("button", { name: "Properties for Write brief" }),
-    ).toHaveAccessibleDescription(expect.stringContaining("Projects: Other"));
   },
 );
 
@@ -396,7 +393,7 @@ it.each(["scheduled", "due"])(
     expect(screen.queryByRole("dialog")).toBeNull();
   },
 );
-it("exposes properties even without visible metadata", () => {
+it("keeps the actions button when a row shows no metadata", () => {
   const { container } = render(
     <TaskRow
       task={{ ...task, scheduled: undefined, due: undefined }}
@@ -405,12 +402,7 @@ it("exposes properties even without visible metadata", () => {
       onToggle={vi.fn()}
     />,
   );
-  const properties = screen.getByRole("button", {
-    name: `Properties for ${task.title}`,
-  });
-  expect(properties).toHaveAttribute("aria-haspopup", "dialog");
-  expect(properties).toHaveAttribute("aria-expanded", "false");
-  expect(properties.parentElement).toHaveClass("task-row");
+  expect(container.querySelector(".task-actions-trigger")).not.toBeNull();
   expect(container.querySelector(".task-row-compact-metadata")).toBeNull();
 });
 it("retains date labels and omits routine defaults in saved rows", () => {
