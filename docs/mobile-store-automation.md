@@ -293,7 +293,7 @@ phase (`app-info-localizations` or
 
 App Store Connect, not altool's wording, confirms a TestFlight upload. After
 altool exits 0, `scripts/testflight-upload.mjs confirm` polls the API (about
-ten minutes) for the exact build: the TaskNotes app and bundle id, the marketing
+30 minutes) for the exact build: the TaskNotes app and bundle id, the marketing
 version and the build number. A listed build is success even when altool's
 success phrase is missing; "No errors uploading" and "UPLOAD SUCCEEDED" are only
 hints. A non-zero altool exit keeps the log-based classification. Before signing,
@@ -310,7 +310,8 @@ retains only `{outcome: "testflight-upload-refused", reason, run_id}` as
 `testflight-upload-limit`, `testflight-agreement-required`,
 `testflight-auth-refused`, `testflight-service-unavailable`,
 `testflight-transport`, `testflight-validation-itms-<code>`,
-`testflight-build-not-visible`, `testflight-build-lookup-failed`,
+`testflight-build-not-visible`, `testflight-build-not-visible-unreported`
+(altool also printed no known success phrase), `testflight-build-lookup-failed`,
 `testflight-build-number-taken`, `testflight-upload-log-missing` or
 `testflight-upload-unclassified`. Receipts from older runs may still carry
 `testflight-success-unconfirmed`. For a failed `ios-release.yml` run, the

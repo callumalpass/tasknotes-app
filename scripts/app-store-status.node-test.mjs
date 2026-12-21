@@ -58,6 +58,15 @@ function fixture() {
     items: { review: [item("target")], other: [item("old")] },
     builds: [{ attributes: { version: "27", processingState: "VALID" } }],
     attached: { attributes: { version: "26", processingState: "VALID" } },
+    uploads: [
+      {
+        attributes: { version: "28", processingState: "PROCESSING" },
+        relationships: {
+          preReleaseVersion: { data: { type: "preReleaseVersions", id: "p" } },
+        },
+      },
+    ],
+    uploadVersion: "1.0.32",
   };
   f.client = createStatusClient(credentials, {
     fetchImpl: async (url, init) => {
@@ -67,6 +76,7 @@ function fixture() {
       f.requests.push(url);
       let data;
       let next;
+      let included;
       if (url.pathname === `/v1/apps/${APP_ID}`)
         data = { attributes: { bundleId: f.bundleId, contactEmail: secret } };
       else if (url.pathname === `/v1/apps/${APP_ID}/appStoreVersions`) {
@@ -79,7 +89,27 @@ function fixture() {
         data = f.attached;
       else if (/^\/v1\/reviewSubmissions\/[^/]+\/items$/.test(url.pathname))
         data = f.items[url.pathname.split("/")[3]];
-      else if (url.pathname === "/v1/builds") {
+      else if (
+        url.pathname === "/v1/builds" &&
+        !url.searchParams.has("filter[preReleaseVersion.version]")
+      ) {
+        // The newest upload may belong to a version with no store record yet.
+        data = f.uploads;
+        included = [
+          {
+            type: "preReleaseVersions",
+            id: "p",
+            attributes: { version: f.uploadVersion },
+          },
+        ];
+        assert.equal(url.searchParams.get("filter[app]"), APP_ID);
+        assert.equal(
+          url.searchParams.get("filter[preReleaseVersion.platform]"),
+          "IOS",
+        );
+        assert.equal(url.searchParams.get("sort"), "-uploadedDate");
+        assert.equal(url.searchParams.get("limit"), "1");
+      } else if (url.pathname === "/v1/builds") {
         data = f.builds;
         // Latest-build lookup must not follow a second page of older builds.
         next = "https://api.appstoreconnect.apple.com/v1/builds?older=1";
@@ -96,7 +126,7 @@ function fixture() {
         assert.equal(url.searchParams.get("limit"), "1");
         assert.ok(!url.searchParams.has("older"));
       } else throw new Error("Unexpected fixture endpoint");
-      return new Response(JSON.stringify({ data, links: { next } }), {
+      return new Response(JSON.stringify({ data, included, links: { next } }), {
         status: 200,
       });
     },
@@ -116,7 +146,16 @@ test("GET-only status reads the requested version, its active review and latest 
     reviewSubmissionState: "WAITING_FOR_REVIEW",
     attachedBuild: { buildNumber: "26", processingState: "VALID" },
     latestBuild: { buildNumber: "27", processingState: "VALID" },
+    newestUpload: {
+      version: "1.0.32",
+      buildNumber: "28",
+      processingState: "PROCESSING",
+    },
   });
+  assert.match(
+    statusSummary(result),
+    /Newest upload for any version: 1\.0\.32 build 28 \(PROCESSING\)/,
+  );
   assert.match(
     statusSummary(result),
     new RegExp(
@@ -130,7 +169,7 @@ test("GET-only status reads the requested version, its active review and latest 
   assert.equal(f.client.patch, undefined);
   assert.equal(
     f.requests.filter((url) => url.pathname === "/v1/builds").length,
-    1,
+    2,
   );
   assert.ok(
     !f.requests.some((url) => url.pathname.includes("/complete/items")),
@@ -166,6 +205,7 @@ test("reports missing version/build without manufacturing a review state", async
   const f = fixture();
   f.versions = [];
   f.builds = [];
+  f.uploads = [];
   assert.deepEqual(await f.run(), {
     version: "NOT_FOUND",
     liveVersion: "NONE",
@@ -174,6 +214,7 @@ test("reports missing version/build without manufacturing a review state", async
     reviewSubmissionState: "NONE",
     attachedBuild: null,
     latestBuild: null,
+    newestUpload: null,
   });
 });
 
@@ -235,6 +276,12 @@ for (const [label, change] of [
     "invalid status text",
     (f) => {
       f.versions[2].attributes.appStoreState = secret;
+    },
+  ],
+  [
+    "invalid uploaded version",
+    (f) => {
+      f.uploadVersion = secret;
     },
   ],
   [
