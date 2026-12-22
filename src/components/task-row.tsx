@@ -11,7 +11,6 @@ import {
   Folder,
   Flag,
   Hash,
-  Ellipsis,
   ListTree,
   Repeat2,
   Square,
@@ -181,7 +180,6 @@ export function TaskRow({
     : "";
   const marked = tracking || Boolean(blockers) || Boolean(subtaskTotal);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
-  const propertiesTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<{
     detail: TaskRowDetail;
     anchor: TaskPropertyEditorAnchor;
@@ -667,23 +665,10 @@ export function TaskRow({
           target={{ kind: "task", id: task.id }}
         />
       </div>
-      <button
-        className="task-row-properties-trigger"
-        type="button"
-        ref={propertiesTrigger}
-        aria-label={t`Properties for ${task.title}`}
-        aria-description={shownDetails
-          .map((detail) => `${detail.label}: ${detail.value}`)
-          .join(", ")}
-        aria-haspopup="dialog"
-        aria-expanded={propertiesOpen}
-        onClick={() => setPropertiesOpen(true)}
-      >
-        <Ellipsis aria-hidden="true" size={18} />
-      </button>
       <TaskActions
         task={task}
         occurrenceDate={occurrence?.date}
+        onEditProperties={() => setPropertiesOpen(true)}
         onOpen={onOpen}
         onToggle={onToggle}
       />
@@ -692,7 +677,11 @@ export function TaskRow({
           task={task}
           onClose={() => {
             setPropertiesOpen(false);
-            requestAnimationFrame(() => propertiesTrigger.current?.focus());
+            requestAnimationFrame(() =>
+              rowRef.current
+                ?.querySelector<HTMLButtonElement>(".task-actions-trigger")
+                ?.focus(),
+            );
           }}
         />
       ) : null}

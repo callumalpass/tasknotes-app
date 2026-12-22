@@ -1285,7 +1285,18 @@
     minmax(120px, 1fr) minmax(130px, 1fr) minmax(110px, 1fr)
     32px;
   gap: 8px;
-  align-items: end;
+  align-items: start;
+}
+
+/* Choices and typed values share one height, so a condition reads as a line. */
+.filter-rule .tasknotes-control-trigger {
+  padding-block: 6px;
+}
+
+/* Beside the fields, below their labels, in the same column on every row. */
+.filter-rule > .quiet-icon {
+  grid-column: -2;
+  margin-top: 25px;
 }
 
 .quiet-icon,
@@ -1951,10 +1962,10 @@
   flex-wrap: wrap;
   gap: 0 0.35em;
 }
+/* Progress appears with the first finished task, so it takes no room of its
+   own: the end of the line, or on phones the space under it. */
 .today-progress {
-  position: absolute;
-  top: 100%;
-  left: 0;
+  order: 1;
   white-space: nowrap;
 }
 
@@ -2060,7 +2071,12 @@
     padding-bottom: calc(var(--fab-height) + 16px + 32px);
   }
   .view-date .today-progress {
-    flex-basis: 100%;
+    position: absolute;
+    top: 100%;
+    left: 0;
+  }
+  .today-progress-separator {
+    display: none;
   }
   .views-screen:has(.full-calendar-view.is-agenda) > .view-header {
     margin-bottom: 8px;

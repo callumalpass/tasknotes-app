@@ -372,7 +372,8 @@
   align-items: center;
   gap: 0 8px;
   min-height: 43px;
-  padding: 2px 0;
+  /* On the title's text column, like the hint it replaces. */
+  padding: 2px 0 2px 30px;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.35;
@@ -816,7 +817,8 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 8px 0 8px 30px;
+  padding: 0 0 0 30px;
+  min-height: 36px;
   color: var(--ink-soft);
   font-size: var(--type-supporting);
 }
@@ -886,7 +888,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-bottom: var(--space-sm);
+  padding-block: 8px var(--space-sm);
   background: var(--paper-raised);
 }
 .capture-footer .capture-discard {
@@ -947,11 +949,5 @@
   .capture-interpretation {
     flex-wrap: wrap;
     gap: var(--space-xs);
-  }
-  .capture-interpretation > div {
-    flex-basis: 100%;
-  }
-  .capture-interpretation > .text-action {
-    margin-inline-start: auto;
   }
 }

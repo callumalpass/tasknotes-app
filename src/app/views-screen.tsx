@@ -1528,7 +1528,13 @@ export function ViewsScreen({
                 <span className="today-progress">
                   {todayProgress ? (
                     <>
-                      · {todayProgress.done} <Trans>of </Trans>
+                      <span
+                        aria-hidden="true"
+                        className="today-progress-separator"
+                      >
+                        {"· "}
+                      </span>
+                      {todayProgress.done} <Trans>of </Trans>
                       {todayProgress.total} <Trans>done</Trans>
                     </>
                   ) : null}

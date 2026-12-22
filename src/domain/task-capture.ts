@@ -90,7 +90,10 @@ export async function parseTaskCapture(
     (project) => projectNames.get(project) ?? project,
   );
   data.title = restoreTitleWords(
-    closeTrailingFieldPunctuation(data.title, source, spans),
+    closeTrailingFieldPunctuation(data.title, source, [
+      ...spans,
+      ...(monthly ? [monthly] : []),
+    ]),
     titleWords,
     text,
   );
@@ -121,32 +124,58 @@ export async function parseTaskCapture(
   };
 }
 
-/** The core blanks metadata with spaces. Keep punctuation that followed a removed field. */
+const FIELD_PUNCTUATION = /^[.,;:!?，。；：！？、\s]*$/u;
+const TRAILING_PUNCTUATION = /[.,;:!?，。；：！？、\s]*$/u;
+const SEPARATORS = /[,;:，；：、\s]+/gu;
+/** Wikilinks and quoted text, which the core never reads as fields. */
+const LITERALS =
+  /\[\[[\s\S]*?\]\]|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(?<![\p{L}\p{N}\p{M}_])'(?:\\.|[^'\\])*'(?![\p{L}\p{N}\p{M}_])/gu;
+
+/**
+ * The core removes trailing fields but leaves the punctuation typed around them,
+ * so "Call Ana #phone, @desk!" would be saved as "Call Ana, !". Commas between
+ * fields separated the fields and go with them; a closing "." "!" or "?" ends
+ * the title, unless the title already had its own. Punctuation inside quotes is
+ * part of the text, so 'Say "Hello," #tag' keeps its comma.
+ */
 function closeTrailingFieldPunctuation(
   title: string,
   source: string,
-  spans: readonly ParsedSpan[],
+  fields: readonly Pick<ParsedSpan, "start" | "end" | "inTitle">[],
 ): string {
-  const trailing = / +([.,;:!?，。；：！？、]+)$/u.exec(title);
-  if (!trailing) return title;
-
-  // A field after the punctuation (e.g. "+R&D. #ops") can also have been removed.
-  let end: number | undefined;
-  for (let i = spans.length - 1; i >= 0; i--) {
-    const span = spans[i];
-    if (span.inTitle) break;
-    const after = source.slice(span.end, end).split("\n", 1)[0].trim();
-    if (after) {
-      if (
-        after === trailing[1] &&
-        ["project", "tag", "context", "field"].includes(span.kind)
-      )
-        return title.slice(0, trailing.index) + after;
-      break;
-    }
-    end = span.start;
+  let first: number | undefined;
+  let closing = "";
+  for (const field of [...fields].sort((a, b) => b.start - a.start)) {
+    if (field.inTitle) break;
+    const after = source.slice(field.end, first).split("\n", 1)[0];
+    if (!FIELD_PUNCTUATION.test(after)) break;
+    closing ||= after.replace(SEPARATORS, "");
+    first = field.start;
   }
-  return title;
+  if (first === undefined) return title;
+
+  const typed = source.slice(0, first).trimEnd();
+  if (!typed) return title;
+  const outside = TRAILING_PUNCTUATION.exec(typed)![0];
+  // The title has its quotes removed, so remove them here to find its ending.
+  const unquoted = typed
+    .slice(0, typed.length - outside.length)
+    .replace(LITERALS, (literal) =>
+      literal.startsWith("[[") || !literal.slice(1, -1).trim()
+        ? literal
+        : literal.slice(1, -1),
+    );
+  const own = (
+    TRAILING_PUNCTUATION.exec(unquoted)![0] +
+    outside.replace(/[,;，；、\s]+$/u, "")
+  )
+    .replace(/\s+/gu, " ")
+    .trimEnd();
+  return (
+    title.replace(TRAILING_PUNCTUATION, "") +
+    own +
+    (/[.!?。！？]/u.test(own) ? "" : closing)
+  );
 }
 
 /** "every 1st", "every month on the 15th": a repeating day of the month. */
@@ -186,9 +215,8 @@ function captureProjectRanges(
   // The portable parser interprets only the first nonblank line and treats
   // wikilinks and quoted text as literals. Keep their offsets while scanning.
   const line = /^\s*[^\n]*/u.exec(text)![0];
-  const searchable = line.replace(
-    /\[\[[\s\S]*?\]\]|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(?<![\p{L}\p{N}\p{M}_])'(?:\\.|[^'\\])*'(?![\p{L}\p{N}\p{M}_])/gu,
-    (literal) => " ".repeat(literal.length),
+  const searchable = line.replace(LITERALS, (literal) =>
+    " ".repeat(literal.length),
   );
   const names = projects
     .filter((name) => /\s/u.test(name))

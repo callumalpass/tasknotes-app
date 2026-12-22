@@ -564,6 +564,37 @@
   color: var(--ink-soft);
 }
 
+.quick-action-caption {
+  display: none;
+}
+
+/* Phones and touch have no hover to explain an icon, so each choice is named. */
+@media (max-width: 839px), (pointer: coarse) {
+  .task-actions-items
+    .task-actions-quick-row
+    button:has(.quick-action-caption) {
+    align-content: start;
+    gap: 5px;
+    padding: 8px 2px;
+  }
+
+  .task-actions-items .task-actions-quick-row .quick-action-caption {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+@media (pointer: coarse) {
+  .quick-action-tooltip {
+    display: none;
+  }
+}
+
 .task-actions-items .task-actions-quick-row button[aria-checked="true"] {
   background: var(--paper-soft);
 }
@@ -1421,9 +1452,6 @@
 .task-row-metadata-unit.is-overdue {
   color: var(--danger);
 }
-.task-row-properties-trigger {
-  display: none;
-}
 .task-properties-sheet-scrim {
   display: grid;
   place-items: center;
@@ -1479,19 +1507,9 @@
     margin-top: 0;
   }
   .task-row > .task-actions-trigger {
-    display: none;
-  }
-  .task-row > .task-row-properties-trigger {
-    display: grid;
-    place-items: center;
-    align-self: start;
     width: 36px;
-    height: var(--task-row-lead);
-    padding: 0;
     color: var(--ink-muted);
-    background: transparent;
-    border: 0;
-    cursor: pointer;
+    opacity: 1;
   }
 }
 

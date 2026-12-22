@@ -314,7 +314,7 @@ describe.each(["new", "known"])("%s project tokens", (state) => {
         state === "known" ? [name] : [],
       );
       expect(input).toEqual({
-        title: `Check budget${punctuation}`,
+        title: `Check budget${punctuation === "." ? "." : ""}`,
         projects: [name],
         tags: ["ops"],
       });
@@ -338,6 +338,43 @@ describe("sentence punctuation after capture fields", () => {
     ],
     ['Ask #ops to write "wait !"', "Ask to write wait !", { tags: ["ops"] }],
     ["Keep this space ! #ops", "Keep this space !", { tags: ["ops"] }],
+    ['Say "done!" #ops', "Say done!", { tags: ["ops"] }],
+    // Commas between fields go with the fields (#814).
+    [
+      "Call Ana #phone, @desk, +Operations! !high",
+      "Call Ana!",
+      {
+        tags: ["phone"],
+        contexts: ["desk"],
+        projects: ["Operations"],
+        priority: "high",
+      },
+    ],
+    [
+      "Prêt ? #café, @maison, +étude! !high",
+      "Prêt ?",
+      {
+        tags: ["café"],
+        contexts: ["maison"],
+        projects: ["étude"],
+        priority: "high",
+      },
+    ],
+    [
+      "Buy eggs, #home, @shop",
+      "Buy eggs",
+      { tags: ["home"], contexts: ["shop"] },
+    ],
+    ["Shopping: #home", "Shopping:", { tags: ["home"] }],
+    // Punctuation inside quotes is text; only what follows the quote separates.
+    ['"Hello," #tag', "Hello,", { tags: ["tag"] }],
+    ['"Hello,", #tag, @desk', "Hello,", { tags: ["tag"], contexts: ["desk"] }],
+    ['"Hello," #tag!', "Hello,!", { tags: ["tag"] }],
+    ['"Hello,"! #tag', "Hello,!", { tags: ["tag"] }],
+    ["Say `a;` #tag", "Say a;", { tags: ["tag"] }],
+    ['"Hello", #tag', "Hello", { tags: ["tag"] }],
+    ["Ask the boys', #tag", "Ask the boys'", { tags: ["tag"] }],
+    ['Cut 5," #tag', 'Cut 5,"', { tags: ["tag"] }],
   ] as const)(
     "saves %s with the expected title and fields",
     async (text, title, fields) => {
@@ -345,6 +382,16 @@ describe("sentence punctuation after capture fields", () => {
       expect(input).toEqual({ title, ...fields });
     },
   );
+});
+
+it("ends a date's highlight where the next field begins", async () => {
+  const text = "Call Ana friday #phone, @desk";
+  const { highlights } = await parseTaskCapture(text, configuration, "en");
+  expect(highlights!.map(({ start, end }) => text.slice(start, end))).toEqual([
+    "friday",
+    "#phone",
+    "@desk",
+  ]);
 });
 
 it("respects literal text, linked projects and the details line", async () => {

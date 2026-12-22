@@ -148,8 +148,14 @@ test("touch property editing saves, is truly modal and restores its trigger", as
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("?demo=60");
-  const trigger = page.locator(".task-row-properties-trigger").first();
-  await trigger.tap();
+  const trigger = page.locator(".task-actions-trigger").first();
+  const openProperties = async () => {
+    await trigger.tap();
+    await page
+      .getByRole("menuitem", { name: "Task properties", exact: true })
+      .tap();
+  };
+  await openProperties();
   const dialog = page.getByRole("dialog", {
     name: "Task properties",
     exact: true,
@@ -160,7 +166,7 @@ test("touch property editing saves, is truly modal and restores its trigger", as
   await dialog.getByRole("button", { name: "Done", exact: true }).tap();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  await trigger.tap();
+  await openProperties();
   await expect(
     dialog.getByRole("combobox", { name: "Priority", exact: true }),
   ).toContainText("Low");
@@ -184,6 +190,33 @@ test("touch property editing saves, is truly modal and restores its trigger", as
   expect(
     await page.locator("#root").evaluate((root) => (root as HTMLElement).inert),
   ).toBe(false);
+});
+
+test("a row's actions reschedule in two taps and Undo puts the task back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 713 });
+  await page.goto("?demo=60");
+  const today = page
+    .locator(".task-section")
+    .filter({ has: page.getByRole("heading", { name: /^Today/ }) });
+  const row = today.locator(".task-row", { hasText: "Review demo task 43" });
+  await row.locator(".task-actions-trigger").tap();
+  const tomorrow = page.getByRole("menuitem", {
+    name: "Schedule tomorrow",
+    exact: true,
+  });
+  // A phone has no hover to explain an icon, so each choice is named.
+  await expect(tomorrow.getByText("Tomorrow", { exact: true })).toBeVisible();
+  await tomorrow.tap();
+  await expect(row).toHaveCount(0);
+  const notice = page.locator(".workspace-feedback");
+  await expect(notice).toContainText(
+    "Scheduled “Review demo task 43” for Tomorrow",
+  );
+  await notice.getByRole("button", { name: "Undo", exact: true }).tap();
+  await expect(row).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 });
 
 test("touch month selection consumes its compatibility click, not the next intentional tap", async ({
