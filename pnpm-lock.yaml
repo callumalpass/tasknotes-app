@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@mdbase-dev/sdk':
-      specifier: 0.9.119
-      version: 0.9.119
+      specifier: 0.9.121
+      version: 0.9.121
     '@tasknotes/model':
       specifier: 0.3.2
       version: 0.3.2
@@ -80,20 +80,20 @@ importers:
         specifier: 6.9.0
         version: 6.9.0(@babel/core@7.29.7)(react@19.2.8)
       '@mdbase-dev/connect-protocol':
-        specifier: 0.9.119
-        version: 0.9.119
+        specifier: 0.9.121
+        version: 0.9.121
       '@mdbase-dev/i18n':
-        specifier: 0.9.119
-        version: 0.9.119(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)
+        specifier: 0.9.121
+        version: 0.9.121(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)
       '@mdbase-dev/obsidian-runtime':
         specifier: file:vendor/mdbase-dev-obsidian-runtime-app-storage-0.0.0-07ae574c-991106d7.tgz
         version: file:vendor/mdbase-dev-obsidian-runtime-app-storage-0.0.0-07ae574c-991106d7.tgz
       '@mdbase-dev/sdk':
-        specifier: file:vendor/sdk-949ac122-production-0.9.119.tgz
-        version: file:vendor/sdk-949ac122-production-0.9.119.tgz
+        specifier: file:vendor/sdk-28df55f5-production-0.9.121.tgz
+        version: file:vendor/sdk-28df55f5-production-0.9.121.tgz
       '@mdbase-dev/ui':
-        specifier: 0.9.119
-        version: 0.9.119(@codemirror/commands@6.11.0)(@codemirror/language@6.12.4)(@codemirror/state@6.7.1)(@codemirror/view@6.43.9)(@lezer/common@1.5.2)(@lezer/markdown@1.7.2)(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(@mdbase-dev/i18n@0.9.119(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19))(@mdbase-dev/sdk@file:vendor/sdk-949ac122-production-0.9.119.tgz)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.9.121
+        version: 0.9.121(@codemirror/commands@6.11.0)(@codemirror/language@6.12.4)(@codemirror/state@6.7.1)(@codemirror/view@6.43.9)(@lezer/common@1.5.2)(@lezer/markdown@1.7.2)(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(@mdbase-dev/i18n@0.9.121(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19))(@mdbase-dev/sdk@file:vendor/sdk-28df55f5-production-0.9.121.tgz)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@sqlite.org/sqlite-wasm':
         specifier: 3.53.4-build2
         version: 3.53.4-build2
@@ -265,7 +265,7 @@ importers:
         version: 5.3.0
       '@mdbase-dev/sdk':
         specifier: 'catalog:'
-        version: 0.9.119
+        version: 0.9.121
       '@tasknotes/model':
         specifier: 'catalog:'
         version: 0.3.2(patch_hash=e22feca1b93fc1b74551c5b6789cf08fbe35a2b9a79945f12c3aedf1958ae68d)
@@ -1477,11 +1477,11 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@mdbase-dev/connect-protocol@0.9.119':
-    resolution: {integrity: sha512-dPlPvimHVDOkUlZklVXDCDqAkVuiiQiIB5xvG5EPmd1M9H0uYpzw+LbYXFvRAx64aI0TxI3z46NQXUOlSw4mpQ==}
+  '@mdbase-dev/connect-protocol@0.9.121':
+    resolution: {integrity: sha512-hP1IGvxF31VjnXVIV3jReGhVR5u/P54mXLkXYrWjnK5PxM30+Ncx4e2G45v/Ugni2zsywz2Rf5xukRzwY+9dwg==}
 
-  '@mdbase-dev/i18n@0.9.119':
-    resolution: {integrity: sha512-e8wwphuxPqncqUsKl7HKNjoowJ+ISwE0LFDQ6E2F4uopsD302uCSpD+UX3R505ZfcKhdNIuDFEef+7cbU79cHQ==}
+  '@mdbase-dev/i18n@0.9.121':
+    resolution: {integrity: sha512-gDYpx2ss9nIsbbJdlNF4wxHxpxo9261rBLSwIxAI6UVj1Qx9vyRDHojdagDes2UVUTmZSajht90Tb1Mbf/hlkg==}
     hasBin: true
     peerDependencies:
       '@lingui/core': 6.9.0
@@ -1493,8 +1493,8 @@ packages:
     version: 0.0.0
     engines: {node: '>=20'}
 
-  '@mdbase-dev/sdk@0.9.119':
-    resolution: {integrity: sha512-ElEizf+lXlE4z+9lU3YPIKPZCCMnrdLsxmjDn+N8Q/FnrI2F9mPZ16FxoVARFpQbpkr5JZk0Nj7z6vaIRT0cKg==}
+  '@mdbase-dev/sdk@0.9.121':
+    resolution: {integrity: sha512-waKLaghWfDDRyx4vlrQlhQR6OerPb/eGW8U/2mtZwLqwdML690k4nbrm1zLHm/oAXzLjbd72DRUO4Lkb6gY+2g==}
     engines: {node: '>=20'}
     peerDependencies:
       yjs: ^13.6.0
@@ -1502,9 +1502,9 @@ packages:
       yjs:
         optional: true
 
-  '@mdbase-dev/sdk@file:vendor/sdk-949ac122-production-0.9.119.tgz':
-    resolution: {integrity: sha512-ElEizf+lXlE4z+9lU3YPIKPZCCMnrdLsxmjDn+N8Q/FnrI2F9mPZ16FxoVARFpQbpkr5JZk0Nj7z6vaIRT0cKg==, tarball: file:vendor/sdk-949ac122-production-0.9.119.tgz}
-    version: 0.9.119
+  '@mdbase-dev/sdk@file:vendor/sdk-28df55f5-production-0.9.121.tgz':
+    resolution: {integrity: sha512-waKLaghWfDDRyx4vlrQlhQR6OerPb/eGW8U/2mtZwLqwdML690k4nbrm1zLHm/oAXzLjbd72DRUO4Lkb6gY+2g==, tarball: file:vendor/sdk-28df55f5-production-0.9.121.tgz}
+    version: 0.9.121
     engines: {node: '>=20'}
     peerDependencies:
       yjs: ^13.6.0
@@ -1519,9 +1519,9 @@ packages:
     bundledDependencies:
       - '@mdbase-dev/connect-protocol'
 
-  '@mdbase-dev/ui@0.9.119':
-    resolution: {integrity: sha512-IIgRyZROkklsW79r3JauK6xzjcLbRZ7r353pgoj3pG36jtpwNZTq5T86hMN8438Bq6ZXRQ+Rc9Zii76VDwXzVw==}
-    version: 0.9.119
+  '@mdbase-dev/ui@0.9.121':
+    resolution: {integrity: sha512-i4tJ1vp3J9nxy4Og+Z0QIpBZWrZyFYoNHgEHn8Bzd8dsYq/z421TWMQa/XExEApQwgz0qJF9RaNqeVjFLgh8zQ==}
+    version: 0.9.121
     peerDependencies:
       '@codemirror/commands': ^6.0.0
       '@codemirror/language': ^6.0.0
@@ -1531,8 +1531,8 @@ packages:
       '@lezer/markdown': ^1.0.0
       '@lingui/core': 6.9.0
       '@lingui/react': 6.9.0
-      '@mdbase-dev/i18n': 0.9.119
-      '@mdbase-dev/sdk': 0.9.119
+      '@mdbase-dev/i18n': 0.9.121
+      '@mdbase-dev/sdk': 0.9.121
       react: ^19.2.0
       react-dom: ^19.2.0
       yjs: ^13.6.0
@@ -6120,12 +6120,12 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@mdbase-dev/connect-protocol@0.9.119':
+  '@mdbase-dev/connect-protocol@0.9.121':
     dependencies:
       '@noble/hashes': 2.4.0
       yaml: 2.9.1
 
-  '@mdbase-dev/i18n@0.9.119(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)':
+  '@mdbase-dev/i18n@0.9.121(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)':
     dependencies:
       '@lingui/cli': 6.9.0(esbuild@0.28.1)(rolldown@1.2.19)
       '@lingui/conf': 6.9.0
@@ -6145,16 +6145,16 @@ snapshots:
     dependencies:
       '@sqlite.org/sqlite-wasm': 3.53.4-build2
 
-  '@mdbase-dev/sdk@0.9.119':
+  '@mdbase-dev/sdk@0.9.121':
     dependencies:
-      '@mdbase-dev/connect-protocol': 0.9.119
+      '@mdbase-dev/connect-protocol': 0.9.121
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@mdbase-dev/sdk@file:vendor/sdk-949ac122-production-0.9.119.tgz':
+  '@mdbase-dev/sdk@file:vendor/sdk-28df55f5-production-0.9.121.tgz':
     dependencies:
-      '@mdbase-dev/connect-protocol': 0.9.119
+      '@mdbase-dev/connect-protocol': 0.9.121
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
@@ -6165,13 +6165,13 @@ snapshots:
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@mdbase-dev/ui@0.9.119(@codemirror/commands@6.11.0)(@codemirror/language@6.12.4)(@codemirror/state@6.7.1)(@codemirror/view@6.43.9)(@lezer/common@1.5.2)(@lezer/markdown@1.7.2)(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(@mdbase-dev/i18n@0.9.119(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19))(@mdbase-dev/sdk@file:vendor/sdk-949ac122-production-0.9.119.tgz)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@mdbase-dev/ui@0.9.121(@codemirror/commands@6.11.0)(@codemirror/language@6.12.4)(@codemirror/state@6.7.1)(@codemirror/view@6.43.9)(@lezer/common@1.5.2)(@lezer/markdown@1.7.2)(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(@mdbase-dev/i18n@0.9.121(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19))(@mdbase-dev/sdk@file:vendor/sdk-28df55f5-production-0.9.121.tgz)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@fontsource/azeret-mono': 5.3.0
       '@fontsource/ibm-plex-sans': 5.3.0
       '@lingui/core': 6.9.0(@babel/core@7.29.7)
       '@lingui/react': 6.9.0(@babel/core@7.29.7)(react@19.2.8)
-      '@mdbase-dev/i18n': 0.9.119(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)
+      '@mdbase-dev/i18n': 0.9.121(@lingui/core@6.9.0(@babel/core@7.29.7))(@lingui/react@6.9.0(@babel/core@7.29.7)(react@19.2.8))(esbuild@0.28.1)(react@19.2.8)(rolldown@1.2.19)
       katex: 0.19.1
       pele: 1.13.0
       react: 19.2.8
@@ -6182,7 +6182,7 @@ snapshots:
       '@codemirror/view': 6.43.9
       '@lezer/common': 1.5.2
       '@lezer/markdown': 1.7.2
-      '@mdbase-dev/sdk': file:vendor/sdk-949ac122-production-0.9.119.tgz
+      '@mdbase-dev/sdk': file:vendor/sdk-28df55f5-production-0.9.121.tgz
       react-dom: 19.2.8(react@19.2.8)
 
   '@messageformat/date-skeleton@1.1.0': {}
