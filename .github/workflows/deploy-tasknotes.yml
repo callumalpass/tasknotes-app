@@ -34,13 +34,25 @@ jobs:
     # Validate dispatch shape before acquiring an environment.
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-admit-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-admit-1.outcome == 'failure'
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 3
       - env:
           TARGET: ${{ inputs.target }}
           SOURCE_SHA: ${{ inputs.source_sha }}
@@ -58,16 +70,28 @@ jobs:
   inputs:
     needs: admit
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 6
     environment: ${{ inputs.target }}
     outputs:
       trust: ${{ steps.hashes.outputs.trust }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-inputs-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-inputs-1.outcome == 'failure'
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 3
       - name: Workflow-owned ancestry check before reading environment inputs
         env:
           TARGET: ${{ inputs.target }}
@@ -102,11 +126,24 @@ jobs:
       self-hosted: ${{ steps.self-hosted.outputs.planned }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-build-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
         with:
           ref: ${{ github.sha }}
           path: publisher
           fetch-depth: 0
           persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-build-1.outcome == 'failure'
+        with:
+          ref: ${{ github.sha }}
+          path: publisher
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 3
       - name: Workflow-owned ancestry check before candidate checkout or execution
         working-directory: publisher
         env:
@@ -122,11 +159,24 @@ jobs:
           case "$planned" in true|false) ;; *) exit 1 ;; esac
           echo "planned=$planned" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-build-2
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
         with:
           ref: ${{ inputs.source_sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-build-2.outcome == 'failure'
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 3
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -177,7 +227,7 @@ jobs:
       ready: ${{ steps.compatibility.outputs.ready }}
     runs-on: ubuntu-24.04
     # Upload has a separate 7-minute bound; leave time for checks and recovery.
-    timeout-minutes: 60
+    timeout-minutes: 65
     defaults:
       run:
         working-directory: publisher
@@ -203,6 +253,18 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: test "$GITHUB_RUN_ATTEMPT" = 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-publish-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
+        with:
+          ref: ${{ github.sha }}
+          path: publisher
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-publish-1.outcome == 'failure'
         with:
           ref: ${{ github.sha }}
           path: publisher
@@ -215,6 +277,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/publisher/refs.mjs
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-publish-2
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-publish-2.outcome == 'failure'
         with:
           ref: ${{ inputs.source_sha }}
           path: candidate
@@ -365,9 +439,20 @@ jobs:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.tasknotes-smoke-browsers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-smoke-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-smoke-1.outcome == 'failure'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+        timeout-minutes: 3
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -457,6 +542,18 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: test "$GITHUB_RUN_ATTEMPT" = 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-self-hosted-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
+        with:
+          ref: ${{ github.sha }}
+          path: publisher
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-self-hosted-1.outcome == 'failure'
         with:
           ref: ${{ github.sha }}
           path: publisher
@@ -469,6 +566,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/publisher/refs.mjs
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-self-hosted-2
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-self-hosted-2.outcome == 'failure'
         with:
           ref: ${{ inputs.source_sha }}
           path: candidate
@@ -582,6 +691,17 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-production-recovery-1
+        # Read-only clone. GitHub checkouts intermittently stall (ops#2853,
+        # #2854, #2867, #2870, #2871); bound it and retry once below.
+        continue-on-error: true
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+        timeout-minutes: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-production-recovery-1.outcome == 'failure'
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
