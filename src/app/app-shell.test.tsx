@@ -50,6 +50,7 @@ it("names view files discovery could not read instead of saying there are no vie
       onStarterViewsAdded={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByText("Views availability (1)"));
   expect(screen.getByRole("status")).toHaveTextContent(
     "Couldn't read this file, so any views in it aren't shown:",
   );
@@ -62,10 +63,31 @@ it("names view files discovery could not read instead of saying there are no vie
   expect(screen.queryByText("No views yet.")).toBeNull();
 });
 
-it("counts several unreadable view files alongside loaded views", () => {
+it("keeps partial discovery warnings off individual views", () => {
   render(
     <ViewDiscoveryNotice
       outcome="ok"
+      unreadableFiles={[
+        {
+          path: "Views/a.base",
+          reason: "view_unsupported_construct",
+          detail: "unrecognized_projection",
+        },
+      ]}
+      refreshing={false}
+      onRetry={vi.fn()}
+      onCreate={vi.fn()}
+    />,
+  );
+  expect(screen.queryByText(/Views availability/)).toBeNull();
+  expect(screen.queryByText("Views/a.base")).toBeNull();
+});
+
+it("keeps skipped files collapsed in the views manager", () => {
+  render(
+    <ViewDiscoveryNotice
+      outcome="ok"
+      managingViews
       unreadableFiles={[
         ...["Views/a.base", "Views/b.base"].map((path) => ({
           path,
@@ -83,6 +105,9 @@ it("counts several unreadable view files alongside loaded views", () => {
       onCreate={vi.fn()}
     />,
   );
+  const summary = screen.getByText("Views availability (190)");
+  expect(screen.getByText("Views/a.base")).not.toBeVisible();
+  fireEvent.click(summary);
   expect(
     screen.getByText(
       /Files skipped because their types could not be resolved: 188/,
@@ -95,6 +120,8 @@ it("counts several unreadable view files alongside loaded views", () => {
     "Views/a.base — unrecognized_projection",
     "Views/b.base — unrecognized_projection",
   ]);
+  fireEvent.click(summary);
+  expect(screen.getByText("Views/a.base")).not.toBeVisible();
 });
 
 it("says a view file is at fault when an older replica refuses all views", () => {
