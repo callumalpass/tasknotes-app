@@ -488,6 +488,7 @@ export function AppShell() {
       outcome={discovery}
       failure={discoveryFailure}
       unreadableFiles={unreadableViewFiles}
+      managingViews={route.page === "views" && !route.key}
       refreshing={discoveringViews}
       onRetry={() => void refreshViews()}
       onStarterViewsAdded={refreshViews}
@@ -871,6 +872,7 @@ export function ViewDiscoveryNotice({
   outcome,
   failure = null,
   unreadableFiles = [],
+  managingViews = false,
   refreshing,
   onRetry,
   onCreate,
@@ -881,6 +883,7 @@ export function ViewDiscoveryNotice({
   /** Files discovery skipped (whether they hold views is unknown); named
    * instead of the empty-views notice. */
   unreadableFiles?: readonly UnreadableViewFile[];
+  managingViews?: boolean;
   refreshing: boolean;
   onRetry(): void;
   onCreate(): void;
@@ -889,7 +892,10 @@ export function ViewDiscoveryNotice({
 }) {
   const waitingForComputer = useContext(WaitingForComputerContext);
   if (waitingForComputer && outcome === "error") return null;
-  if ((outcome === "ok" || outcome === "empty") && unreadableFiles.length)
+  if (
+    (outcome === "empty" || (outcome === "ok" && managingViews)) &&
+    unreadableFiles.length
+  )
     return <UnreadableViewsNotice files={unreadableFiles} />;
   if (outcome === "empty" && onStarterViewsAdded)
     return (
@@ -948,10 +954,10 @@ function UnreadableViewsNotice({
   );
   const unresolved = files.length - unreadable.length;
   return (
-    <section
-      className="view-discovery-notice"
-      aria-label={translate({ message: "Views availability" })}
-    >
+    <details className="view-discovery-notice view-discovery-details">
+      <summary>
+        {translate({ message: "Views availability" })} ({files.length})
+      </summary>
       {unresolved > 0 && (
         <p role="status">
           {translate`Files skipped because their types could not be resolved: ${unresolved}. Check the type definitions if these files contain views.`}
@@ -983,7 +989,7 @@ function UnreadableViewsNotice({
           </ul>
         </>
       )}
-    </section>
+    </details>
   );
 }
 

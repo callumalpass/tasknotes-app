@@ -19,10 +19,25 @@
   white-space: normal;
 }
 
+.view-discovery-details {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--type-supporting);
+}
+
+.view-discovery-details summary {
+  cursor: pointer;
+}
+
+.view-discovery-details[open] summary {
+  margin-bottom: var(--space-sm);
+}
+
 /* Collection-relative paths of view files discovery could not read. */
 .view-discovery-sources {
-  flex-basis: 100%;
-  margin: 0;
+  max-height: 30vh;
+  overflow: auto;
+  margin: var(--space-sm) 0 0;
   padding: 0;
   list-style: none;
   color: var(--ink-muted);
